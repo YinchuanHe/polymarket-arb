@@ -7,7 +7,9 @@
 It rests one small virtual bid and ask at the best prices of a handful of
 markets and decides fills from the public trade tape, pessimistically:
 
-- a virtual order joins the back of the queue shown in the book when it is placed;
+- a virtual order that joins a price level goes to the back of the queue shown there;
+- one that improves the best price by a tick starts a new level with nothing ahead of it
+  (optimistic: a real order there could be outbid before it trades);
 - trades at its price eat that queue first, and only the remainder fills it;
 - a trade through its price fills it, but never for more than the trade's size;
 - trades in the same second as the placement are ignored.
@@ -48,6 +50,8 @@ class Config:
     cooldown_s: int = 600
     poll_s: float = 20.0
     reselect_hours: float = 6.0
+    improve: bool = True  # step one tick inside the spread when there is room, to be first in line
+    max_queue_frac: float = 0.02  # when joining, skip a side whose queue is worth more than this share of 24h volume
 
 
 @dataclass
@@ -69,6 +73,8 @@ class Book:
     yes_token: str
     category: str
     min_size: float = 5.0
+    tick: float = 0.01
+    volume24hr: float = 0.0
     pos: float = 0.0  # YES shares; negative is short YES (long NO)
     cash: float = 0.0  # cash flow from fills in this market
     orders: dict = field(default_factory=dict)  # side -> Order
@@ -111,7 +117,7 @@ def select_markets(markets: list[dict], cfg: Config, now: datetime) -> list[dict
             or category(m) in cfg.exclude
             or not token_ids(m)
             or float(m.get("volume24hr") or 0) < cfg.min_volume
-            or not 0 < ask - bid <= cfg.max_spread
+            or not 0 < ask - bid <= cfg.max_spread + 1e-9  # 0.40 - 0.37 is slightly over 0.03 in floating point
             or not cfg.mid_band[0] <= mid <= cfg.mid_band[1]
             or end - now < timedelta(hours=cfg.min_hours_to_end)
             or event in events
@@ -154,18 +160,40 @@ def exposure(pos: float, mid: float) -> float:
     return pos * mid if pos >= 0 else -pos * (1 - mid)
 
 
-def desired_quotes(bid: float, ask: float, pos: float, cfg: Config, min_size: float) -> dict[str, tuple[float, float]]:
-    """side -> (price, shares) to rest. Joins the best price; never adds to a full position."""
+def desired_quotes(
+    bid: float, bid_size: float, ask: float, ask_size: float, pos: float, cfg: Config,
+    min_size: float = 5.0, tick: float = 0.01, volume24hr: float = float("inf"),
+) -> dict[str, tuple[float, float, float]]:
+    """side -> (price, shares, queue ahead) to rest. Never adds to a full position.
+
+    With three or more ticks of spread both sides step one tick inside it; with two,
+    only the side with the longer queue does. A side that can only join the best
+    price is skipped when the queue there is too deep to expect a fill.
+    """
     spread = ask - bid
     mid = (bid + ask) / 2
-    if not 0 < spread <= cfg.max_spread or not cfg.mid_band[0] <= mid <= cfg.mid_band[1]:
+    if not 0 < spread <= cfg.max_spread + 1e-9 or not cfg.mid_band[0] <= mid <= cfg.mid_band[1]:
         return {}
+    ticks = round(spread / tick) if cfg.improve else 1
+    step = {"bid": ticks >= 3 or (ticks == 2 and bid_size * bid >= ask_size * (1 - ask)),
+            "ask": ticks >= 3 or (ticks == 2 and bid_size * bid < ask_size * (1 - ask))}
     full = exposure(pos, mid) >= cfg.max_pos_usd
     out = {}
-    if not (full and pos > 0):
-        out["bid"] = (bid, max(min_size, round(cfg.quote_usd / bid, 1)))
-    if not (full and pos < 0):
-        out["ask"] = (ask, max(min_size, round(cfg.quote_usd / (1 - ask), 1)))
+    for side, blocked, price, size, cost in (
+        ("bid", full and pos > 0, bid, bid_size, bid),
+        ("ask", full and pos < 0, ask, ask_size, 1 - ask),
+    ):
+        if blocked:
+            continue
+        if step[side]:
+            price = round(price + tick if side == "bid" else price - tick, 6)
+            cost = price if side == "bid" else 1 - price
+            queue = 0.0
+        elif size * cost > cfg.max_queue_frac * volume24hr:
+            continue  # too many shares ahead of us at this level
+        else:
+            queue = size
+        out[side] = (price, max(min_size, round(cfg.quote_usd / cost, 1)), queue)
     return out
 
 
@@ -209,8 +237,11 @@ class Paper:
                 b.active, b.orders = False, {}
         for m in picked:
             cid = m["conditionId"]
+            tick = float(m.get("orderPriceMinTickSize") or 0.01)
+            volume = float(m.get("volume24hr") or 0)
             if cid in self.books:
-                self.books[cid].active = True
+                b = self.books[cid]
+                b.active, b.tick, b.volume24hr = True, tick, volume
                 continue
             self.books[cid] = Book(
                 slug=m.get("slug", ""),
@@ -219,6 +250,8 @@ class Paper:
                 yes_token=token_ids(m)[0],
                 category=category(m),
                 min_size=float(m.get("orderMinSize") or 5),
+                tick=tick,
+                volume24hr=volume,
                 last_trade_ts=int(time.time()),
             )
         self.last_select = time.time()
@@ -291,15 +324,19 @@ class Paper:
             b.orders = {}
             return
 
-        want = desired_quotes(bid, ask, b.pos, cfg, b.min_size)
-        displayed = {"bid": bid_size, "ask": ask_size}
+        want = desired_quotes(bid, bid_size, ask, ask_size, b.pos, cfg, b.min_size, b.tick, b.volume24hr)
+        best = {"bid": bid, "ask": ask}
         for side in ("bid", "ask"):
             have = b.orders.get(side)
             if side not in want:
                 b.orders.pop(side, None)
-            elif have is None or abs(have.price - want[side][0]) > 1e-9:
-                price, size = want[side]
-                b.orders[side] = Order(side, price, size, displayed[side], now)
+                continue
+            price, size, queue = want[side]
+            # Leave an order alone while it is still where we want it, or while the market has
+            # come to its level (someone joined behind us): replacing it would give up its place.
+            keep = have is not None and (abs(have.price - price) <= 1e-9 or abs(have.price - best[side]) <= 1e-9)
+            if not keep:
+                b.orders[side] = Order(side, price, size, queue, now)
 
     def run(self, cycles: int | None) -> None:
         n = 0

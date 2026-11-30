@@ -50,7 +50,7 @@ python -m pmarb.paper
 python -m pmarb.paper --report
 ```
 
-Tests the small-size maker strategy without placing orders. It rests a virtual $20 bid and ask at the best prices of up to 20 liquid, tight, fee-paying markets, skipping the categories where makers lost in the markout study and anything within a day of resolution or kick-off. Fills come from the public trade tape under pessimistic queue rules (see the module docstring). Quotes are pulled for ten minutes after a $2,000 taker trade or a 2c move between polls, and everything halts at a $200 loss. State and logs live in `data/paper/`, so a restart carries on.
+Tests the small-size maker strategy without placing orders. It rests a virtual $20 bid and ask at the best prices of up to 20 liquid, tight, fee-paying markets, skipping the categories where makers lost in the markout study and anything within a day of resolution or kick-off. When the spread is three ticks or more it quotes one tick inside it on both sides, so it is first in line; with two ticks only the side with the longer queue steps in. Where it can only join the best price, it skips a side whose queue is worth more than 2% of the market's 24h volume. Fills come from the public trade tape under pessimistic queue rules for joined levels and an optimistic one for improved levels (see the module docstring). Quotes are pulled for ten minutes after a $2,000 taker trade or a 2c move between polls, and everything halts at a $200 loss. State and logs live in `data/paper/`, so a restart carries on.
 
 It polls over REST every 20 seconds, so it reacts slower than a live bot would. That makes the adverse-selection side of the result pessimistic and the fill side roughly fair.
 
