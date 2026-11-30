@@ -1,0 +1,45 @@
+# polymarket-arb
+
+Read-only scanner for structural arbitrage on Polymarket. It places no orders and uses no credentials.
+
+## Run
+
+```bash
+pip install -r requirements.txt
+```
+
+```bash
+python -m pmarb.scan
+```
+
+```bash
+python -m pmarb.scan --loop 120
+```
+
+Each pass prints a summary and appends one JSON line to `data/scans-YYYYMMDD.jsonl`.
+A full pass over every open event takes one to two minutes over REST.
+
+## What it checks
+
+For every negRisk (multi-outcome, mutually exclusive) event whose quoted prices are within 3 cents of an arbitrage, it fetches live order books and walks the depth, net of taker fees:
+
+- `neg_no_set`: buy one NO on each of k outcomes. At most one loses, so the set pays at least k-1. Safe on any subset of outcomes.
+- `neg_yes_set`: buy one YES on every outcome for less than $1. Only safe when the listed outcomes are exhaustive, so it is marked unsafe if the event is augmented, or if any market has closed, stopped trading or has a resolution proposed.
+
+Single-market YES + NO sets are not scanned: Polymarket's book is unified (a YES bid at p is a NO ask at 1-p), so they cannot be bought below $1 from a resting book.
+
+It also writes a maker watchlist: markets with a wide spread and real 24h volume, which is where resting limit orders could earn the spread.
+
+Fees follow the published formula, `shares * rate * (p * (1 - p)) ** exponent`, using each market's own `feeSchedule`.
+
+## Tests
+
+```bash
+python -m pytest -q
+```
+
+## Limits
+
+- REST polling only, so opportunities that live for seconds are missed. A websocket feed is the next step and needs a host that allows websockets.
+- A positive result is a snapshot, not a fill: the legs are separate orders and prices can move between them.
+- Order minimums and gas are not modelled.
