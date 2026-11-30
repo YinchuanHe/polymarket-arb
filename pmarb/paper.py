@@ -13,13 +13,15 @@ markets and decides fills from the public trade tape, pessimistically:
 - trades in the same second as the placement are ignored.
 
 It pulls its quotes for a cooldown after a large taker trade or a fast move.
-State lives in data/paper/ so a restart carries on where it stopped.
+State lives in data/paper/ so a restart carries on where it stopped. Set
+STATUS_TOKEN to also serve a read-only HTTP view of the run (pmarb/status.py).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -354,6 +356,13 @@ def main() -> None:
     if args.report:
         print(report(Path(args.out), cfg))
         return
+    token = os.environ.get("STATUS_TOKEN")
+    if token:  # optional read-only view of the run; see pmarb/status.py
+        from .status import serve
+
+        port = int(os.environ.get("PORT", "8080"))
+        serve(Path(args.out), cfg, token, port)
+        print(f"status endpoint listening on :{port}", flush=True)
     Paper(Api(), cfg, Path(args.out)).run(args.cycles)
 
 
