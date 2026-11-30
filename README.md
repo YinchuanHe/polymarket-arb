@@ -32,6 +32,14 @@ It also writes a maker watchlist: markets with a wide spread and real 24h volume
 
 Fees follow the published formula, `shares * rate * (p * (1 - p)) ** exponent`, using each market's own `feeSchedule`.
 
+## Maker markout study
+
+```bash
+python -m pmarb.markout --per-tier 130 --pool 2100 --days 5
+```
+
+Samples markets across volume tiers, pulls their taker fills and per-minute midpoints, and measures what resting orders made after each fill: the spread earned minus how far the price then moved against the maker. It reports the result against two reference prices, by category, volume tier, spread and taker trade size, plus the edge for a quoter who takes at most $20 of each trade. See the module docstring for what the numbers leave out. `reports/` keeps dated outputs.
+
 ## Tests
 
 ```bash
