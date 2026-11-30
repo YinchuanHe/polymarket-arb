@@ -54,6 +54,16 @@ Tests the small-size maker strategy without placing orders. It rests a virtual $
 
 It polls over REST every 20 seconds, so it reacts slower than a live bot would. That makes the adverse-selection side of the result pessimistic and the fill side roughly fair.
 
+### Watching a remote run
+
+Set `STATUS_TOKEN` in the environment and the paper trader also serves a read-only HTTP view on `$PORT` (default 8080):
+
+```bash
+curl -H "Authorization: Bearer $STATUS_TOKEN" https://your-host/status
+```
+
+`/status` returns the config, running commit, latest equity, positions and resting orders. `/fills?since=TS` and `/equity?since=TS` return logged rows after a timestamp. `/health` needs no token. Nothing can be changed through it; strategy changes go through git.
+
 ## Tests
 
 ```bash
