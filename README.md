@@ -40,6 +40,20 @@ python -m pmarb.markout --per-tier 130 --pool 2100 --days 5
 
 Samples markets across volume tiers, pulls their taker fills and per-minute midpoints, and measures what resting orders made after each fill: the spread earned minus how far the price then moved against the maker. It reports the result against two reference prices, by category, volume tier, spread and taker trade size, plus the edge for a quoter who takes at most $20 of each trade. See the module docstring for what the numbers leave out. `reports/` keeps dated outputs.
 
+## Paper trader
+
+```bash
+python -m pmarb.paper
+```
+
+```bash
+python -m pmarb.paper --report
+```
+
+Tests the small-size maker strategy without placing orders. It rests a virtual $20 bid and ask at the best prices of up to 20 liquid, tight, fee-paying markets, skipping the categories where makers lost in the markout study and anything within a day of resolution or kick-off. Fills come from the public trade tape under pessimistic queue rules (see the module docstring). Quotes are pulled for ten minutes after a $2,000 taker trade or a 2c move between polls, and everything halts at a $200 loss. State and logs live in `data/paper/`, so a restart carries on.
+
+It polls over REST every 20 seconds, so it reacts slower than a live bot would. That makes the adverse-selection side of the result pessimistic and the fill side roughly fair.
+
 ## Tests
 
 ```bash

@@ -1,0 +1,361 @@
+"""Paper trader for the small-size maker strategy. It places no real orders.
+
+    python -m pmarb.paper                 # run until stopped
+    python -m pmarb.paper --cycles 20     # run a fixed number of polling cycles
+    python -m pmarb.paper --report        # summarise what has been logged so far
+
+It rests one small virtual bid and ask at the best prices of a handful of
+markets and decides fills from the public trade tape, pessimistically:
+
+- a virtual order joins the back of the queue shown in the book when it is placed;
+- trades at its price eat that queue first, and only the remainder fills it;
+- a trade through its price fills it, but never for more than the trade's size;
+- trades in the same second as the placement are ignored.
+
+It pulls its quotes for a cooldown after a large taker trade or a fast move.
+State lives in data/paper/ so a restart carries on where it stopped.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from .api import Api, token_ids
+from .markout import normalize
+
+
+@dataclass
+class Config:
+    quote_usd: float = 20.0  # cash at risk per resting order
+    max_pos_usd: float = 50.0  # stop adding to a position beyond this
+    max_markets: int = 20
+    start_cash: float = 1000.0
+    stop_loss: float = 200.0  # halt everything once equity is down this much
+    max_spread: float = 0.03
+    mid_band: tuple[float, float] = (0.15, 0.85)
+    min_volume: float = 20_000.0
+    min_hours_to_end: float = 24.0
+    exclude: tuple[str, ...] = ("zero", "tech", "weather")  # categories where makers lost in the markout study
+    big_trade_usd: float = 2000.0
+    fast_move: float = 0.02  # midpoint change between two polls
+    cooldown_s: int = 600
+    poll_s: float = 20.0
+    reselect_hours: float = 6.0
+
+
+@dataclass
+class Order:
+    side: str  # "bid" or "ask", in YES terms
+    price: float
+    size: float  # shares still resting
+    queue: float  # shares ahead of us at this price
+    ts: int  # when it was placed
+
+
+@dataclass
+class Book:
+    """One market's paper position and resting orders."""
+
+    slug: str
+    question: str
+    condition_id: str
+    yes_token: str
+    category: str
+    min_size: float = 5.0
+    pos: float = 0.0  # YES shares; negative is short YES (long NO)
+    cash: float = 0.0  # cash flow from fills in this market
+    orders: dict = field(default_factory=dict)  # side -> Order
+    last_mid: float | None = None
+    last_trade_ts: int = 0
+    seen: list = field(default_factory=list)  # recent transaction hashes
+    cooldown_until: int = 0
+    active: bool = True  # False once dropped from the selection; position is kept and marked
+
+
+def category(m: dict) -> str:
+    return (m.get("feeType") or "no_fee").replace("_fees", "").split("_v")[0]
+
+
+def _when(stamp: str) -> datetime:
+    """Parse Gamma's two timestamp styles: 2026-12-01T01:00:00Z and 2026-12-01 01:00:00+00."""
+    stamp = stamp.strip().replace(" ", "T").replace("Z", "+00:00")
+    if stamp[-3] in "+-":  # "+00" -> "+00:00"
+        stamp += ":00"
+    return datetime.fromisoformat(stamp)
+
+
+def select_markets(markets: list[dict], cfg: Config, now: datetime) -> list[dict]:
+    """Liquid, tight, fee-paying markets away from resolution or kick-off, one per event, by 24h volume."""
+    picked, events = [], set()
+    for m in sorted(markets, key=lambda m: float(m.get("volume24hr") or 0), reverse=True):
+        try:
+            bid, ask = float(m["bestBid"]), float(m["bestAsk"])
+            end = _when(m["endDate"])
+            # A game market can list an end date days after the match; the start is what matters.
+            if m.get("gameStartTime"):
+                end = min(end, _when(m["gameStartTime"]))
+        except (KeyError, TypeError, ValueError, IndexError, AttributeError):
+            continue
+        mid = (bid + ask) / 2
+        event = ((m.get("events") or [{}])[0].get("id")) or m.get("conditionId")
+        if (
+            not m.get("acceptingOrders")
+            or not m.get("feesEnabled")
+            or category(m) in cfg.exclude
+            or not token_ids(m)
+            or float(m.get("volume24hr") or 0) < cfg.min_volume
+            or not 0 < ask - bid <= cfg.max_spread
+            or not cfg.mid_band[0] <= mid <= cfg.mid_band[1]
+            or end - now < timedelta(hours=cfg.min_hours_to_end)
+            or event in events
+        ):
+            continue
+        events.add(event)
+        picked.append(m)
+        if len(picked) >= cfg.max_markets:
+            break
+    return picked
+
+
+def apply_trades(order: Order, trades) -> float:
+    """Shares of `order` filled by taker trades (ts, YES price, direction, shares, cash). Mutates the order."""
+    filled = 0.0
+    for ts, price, direction, shares, _ in trades:
+        if order.size <= 1e-9:
+            break
+        if ts <= order.ts:
+            continue
+        hits_us = direction == (-1 if order.side == "bid" else 1)  # a taker sell hits bids
+        if not hits_us:
+            continue
+        through = price < order.price - 1e-9 if order.side == "bid" else price > order.price + 1e-9
+        if through:
+            take = min(order.size, shares)
+        elif abs(price - order.price) <= 1e-9:
+            ahead = min(order.queue, shares)
+            order.queue -= ahead
+            take = min(order.size, shares - ahead)
+        else:
+            continue
+        order.size -= take
+        filled += take
+    return filled
+
+
+def exposure(pos: float, mid: float) -> float:
+    """Cash tied up in a position: YES shares at mid, or NO shares at 1 - mid."""
+    return pos * mid if pos >= 0 else -pos * (1 - mid)
+
+
+def desired_quotes(bid: float, ask: float, pos: float, cfg: Config, min_size: float) -> dict[str, tuple[float, float]]:
+    """side -> (price, shares) to rest. Joins the best price; never adds to a full position."""
+    spread = ask - bid
+    mid = (bid + ask) / 2
+    if not 0 < spread <= cfg.max_spread or not cfg.mid_band[0] <= mid <= cfg.mid_band[1]:
+        return {}
+    full = exposure(pos, mid) >= cfg.max_pos_usd
+    out = {}
+    if not (full and pos > 0):
+        out["bid"] = (bid, max(min_size, round(cfg.quote_usd / bid, 1)))
+    if not (full and pos < 0):
+        out["ask"] = (ask, max(min_size, round(cfg.quote_usd / (1 - ask), 1)))
+    return out
+
+
+class Paper:
+    def __init__(self, api: Api, cfg: Config, out: Path):
+        self.api, self.cfg, self.out = api, cfg, out
+        self.books: dict[str, Book] = {}
+        self.started = int(time.time())
+        self.last_select = 0.0
+        self.halted = False
+        out.mkdir(parents=True, exist_ok=True)
+        self._load()
+
+    # --- persistence
+    def _load(self) -> None:
+        path = self.out / "state.json"
+        if not path.exists():
+            return
+        state = json.loads(path.read_text())
+        self.started, self.halted = state["started"], state["halted"]
+        for b in state["books"]:
+            b["orders"] = {k: Order(**v) for k, v in b["orders"].items()}
+            self.books[b["condition_id"]] = Book(**b)
+
+    def _save(self) -> None:
+        state = {"started": self.started, "halted": self.halted, "books": [asdict(b) for b in self.books.values()]}
+        tmp = self.out / "state.json.tmp"
+        tmp.write_text(json.dumps(state))
+        tmp.replace(self.out / "state.json")
+
+    def _log(self, name: str, row: dict) -> None:
+        with (self.out / name).open("a") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+    # --- one polling cycle
+    def reselect(self) -> None:
+        picked = select_markets(self.api.top_markets(1000), self.cfg, datetime.now(timezone.utc))
+        chosen = {m["conditionId"] for m in picked}
+        for cid, b in self.books.items():
+            if cid not in chosen and b.active:
+                b.active, b.orders = False, {}
+        for m in picked:
+            cid = m["conditionId"]
+            if cid in self.books:
+                self.books[cid].active = True
+                continue
+            self.books[cid] = Book(
+                slug=m.get("slug", ""),
+                question=m.get("question", ""),
+                condition_id=cid,
+                yes_token=token_ids(m)[0],
+                category=category(m),
+                min_size=float(m.get("orderMinSize") or 5),
+                last_trade_ts=int(time.time()),
+            )
+        self.last_select = time.time()
+
+    def cycle(self) -> dict:
+        now = int(time.time())
+        if time.time() - self.last_select > self.cfg.reselect_hours * 3600:
+            self.reselect()
+        live = [b for b in self.books.values() if b.active or abs(b.pos) > 1e-9]
+        books = self.api.books([b.yes_token for b in live])
+        equity = self.cfg.start_cash
+        deployed = 0.0
+        for b in live:
+            ob = books.get(b.yes_token)
+            if not ob or not ob["bids"] or not ob["asks"]:
+                b.orders = {}
+                equity += b.cash + b.pos * (b.last_mid or 0.5)
+                continue
+            (bid, bid_size), (ask, ask_size) = ob["bids"][0], ob["asks"][0]
+            mid = (bid + ask) / 2
+            if b.active and not self.halted:
+                self._trade(b, now, bid, bid_size, ask, ask_size, mid)
+            b.last_mid = mid
+            equity += b.cash + b.pos * mid
+            deployed += exposure(b.pos, mid)
+        if equity <= self.cfg.start_cash - self.cfg.stop_loss and not self.halted:
+            self.halted = True
+            for b in self.books.values():
+                b.orders = {}
+        snap = {
+            "ts": now,
+            "equity": round(equity, 2),
+            "pnl": round(equity - self.cfg.start_cash, 2),
+            "deployed": round(deployed, 2),
+            "markets": sum(b.active for b in self.books.values()),
+            "resting": sum(len(b.orders) for b in self.books.values()),
+            "halted": self.halted,
+        }
+        self._log("equity.jsonl", snap)
+        self._save()
+        return snap
+
+    def _trade(self, b: Book, now: int, bid: float, bid_size: float, ask: float, ask_size: float, mid: float) -> None:
+        cfg = self.cfg
+        raw = [t for t in self.api.taker_trades(b.condition_id, b.last_trade_ts, max_pages=1) if t["transaction_hash"] not in b.seen]
+        trades = normalize(raw)
+        if raw:
+            b.last_trade_ts = max(t["timestamp"] for t in raw)
+            b.seen = (b.seen + [t["transaction_hash"] for t in raw])[-500:]
+
+        for side, order in list(b.orders.items()):
+            filled = apply_trades(order, trades)
+            if filled > 0:
+                sign = 1 if side == "bid" else -1
+                b.pos += sign * filled
+                b.cash -= sign * filled * order.price
+                self._log(
+                    "fills.jsonl",
+                    {"ts": now, "slug": b.slug, "category": b.category, "side": side, "price": order.price,
+                     "shares": round(filled, 2), "mid": mid, "pos": round(b.pos, 2)},
+                )
+            if order.size <= 1e-9:
+                del b.orders[side]
+
+        big = any(cash >= cfg.big_trade_usd for *_, cash in trades)
+        fast = b.last_mid is not None and abs(mid - b.last_mid) >= cfg.fast_move
+        if big or fast:
+            b.cooldown_until = now + cfg.cooldown_s
+        if now < b.cooldown_until:
+            b.orders = {}
+            return
+
+        want = desired_quotes(bid, ask, b.pos, cfg, b.min_size)
+        displayed = {"bid": bid_size, "ask": ask_size}
+        for side in ("bid", "ask"):
+            have = b.orders.get(side)
+            if side not in want:
+                b.orders.pop(side, None)
+            elif have is None or abs(have.price - want[side][0]) > 1e-9:
+                price, size = want[side]
+                b.orders[side] = Order(side, price, size, displayed[side], now)
+
+    def run(self, cycles: int | None) -> None:
+        n = 0
+        while cycles is None or n < cycles:
+            t0 = time.time()
+            try:
+                snap = self.cycle()
+                print(f"[{datetime.fromtimestamp(snap['ts'], timezone.utc):%H:%M:%S}] equity ${snap['equity']:.2f} "
+                      f"pnl {snap['pnl']:+.2f} deployed ${snap['deployed']:.0f} markets {snap['markets']} "
+                      f"resting {snap['resting']}{' HALTED' if snap['halted'] else ''}", flush=True)
+            except Exception as e:  # stay up through API hiccups
+                print(f"cycle failed: {e}", flush=True)
+            n += 1
+            if cycles is None or n < cycles:
+                time.sleep(max(0.0, self.cfg.poll_s - (time.time() - t0)))
+
+
+def report(out: Path, cfg: Config) -> str:
+    def rows(name):
+        path = out / name
+        return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+
+    fills, equity = rows("fills.jsonl"), rows("equity.jsonl")
+    if not equity:
+        return "no paper-trading data yet"
+    hours = (equity[-1]["ts"] - equity[0]["ts"]) / 3600
+    volume = sum(f["shares"] * f["price"] for f in fills)
+    # Spread captured at the fill, against the midpoint seen in the same poll.
+    captured = sum(f["shares"] * (f["mid"] - f["price"]) * (1 if f["side"] == "bid" else -1) for f in fills)
+    last = equity[-1]
+    lines = [
+        f"Paper run: {hours:.1f} h, {len(equity)} polls, {last['markets']} markets quoted{' (HALTED by stop-loss)' if last['halted'] else ''}",
+        f"Fills: {len(fills)}  traded ${volume:,.2f}  spread captured at fill ${captured:+.2f}",
+        f"P&L: {last['pnl']:+.2f} on ${cfg.start_cash:,.0f}  (deployed now ${last['deployed']:.2f}, "
+        f"worst {min(e['pnl'] for e in equity):+.2f}, best {max(e['pnl'] for e in equity):+.2f})",
+    ]
+    by = {}
+    for f in fills:
+        g = by.setdefault(f["slug"], [0, 0.0])
+        g[0] += 1
+        g[1] += f["shares"] * f["price"]
+    for slug, (n, vol) in sorted(by.items(), key=lambda kv: -kv[1][1])[:10]:
+        lines.append(f"  {n:>3} fills  ${vol:>8,.2f}  {slug[:70]}")
+    return "\n".join(lines)
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="Paper trader for the small-size maker strategy (no real orders)")
+    p.add_argument("--cycles", type=int, help="stop after this many polls")
+    p.add_argument("--report", action="store_true")
+    p.add_argument("--out", default="data/paper")
+    args = p.parse_args()
+    cfg = Config()
+    if args.report:
+        print(report(Path(args.out), cfg))
+        return
+    Paper(Api(), cfg, Path(args.out)).run(args.cycles)
+
+
+if __name__ == "__main__":
+    main()
