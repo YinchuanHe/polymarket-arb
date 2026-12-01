@@ -14,6 +14,14 @@ markets and decides fills from the public trade tape, pessimistically:
 - a trade through its price fills it, but never for more than the trade's size;
 - trades in the same second as the placement are ignored.
 
+The public trade tape runs a minute or two behind the order book, so two more rules
+stop the fills that hurt most from going missing:
+
+- when the other side of the book reaches an order's price, the order is filled there
+  and then: a real order at that price would have been hit before the book got there;
+- an order that is pulled or moved still takes the trades that happened while it was
+  resting, for as long as the tape may be late in reporting them.
+
 It pulls its quotes for a cooldown after a large taker trade or a fast move.
 State lives in data/paper/ so a restart carries on where it stopped. Set
 STATUS_TOKEN to also serve a read-only HTTP view of the run (pmarb/status.py).
@@ -52,6 +60,7 @@ class Config:
     reselect_hours: float = 6.0
     improve: bool = True  # step one tick inside the spread when there is room, to be first in line
     max_queue_frac: float = 0.02  # when joining, skip a side whose queue is worth more than this share of 24h volume
+    tape_lag_s: int = 300  # how late the trade tape can be in reporting a trade
 
 
 @dataclass
@@ -61,6 +70,7 @@ class Order:
     size: float  # shares still resting
     queue: float  # shares ahead of us at this price
     ts: int  # when it was placed
+    end: int = 0  # when it was pulled; 0 while it is resting
 
 
 @dataclass
@@ -78,6 +88,7 @@ class Book:
     pos: float = 0.0  # YES shares; negative is short YES (long NO)
     cash: float = 0.0  # cash flow from fills in this market
     orders: dict = field(default_factory=dict)  # side -> Order
+    retired: list = field(default_factory=list)  # pulled orders the tape may still report trades against
     last_mid: float | None = None
     last_trade_ts: int = 0
     seen: list = field(default_factory=list)  # recent transaction hashes
@@ -136,7 +147,7 @@ def apply_trades(order: Order, trades) -> float:
     for ts, price, direction, shares, _ in trades:
         if order.size <= 1e-9:
             break
-        if ts <= order.ts:
+        if ts <= order.ts or (order.end and ts >= order.end):
             continue
         hits_us = direction == (-1 if order.side == "bid" else 1)  # a taker sell hits bids
         if not hits_us:
@@ -153,6 +164,21 @@ def apply_trades(order: Order, trades) -> float:
         order.size -= take
         filled += take
     return filled
+
+
+def crossed_fill(order: Order, bid: float, bid_size: float, ask: float, ask_size: float) -> float:
+    """Shares of `order` filled because the other side of the book now rests at or through its price.
+
+    A real order there would have been matched first, so this is a fill the tape has not
+    reported yet. It is capped at the size showing on the other side. Mutates the order.
+    """
+    if order.side == "bid":
+        reached, showing = ask <= order.price + 1e-9, ask_size
+    else:
+        reached, showing = bid >= order.price - 1e-9, bid_size
+    take = min(order.size, showing) if reached else 0.0
+    order.size -= take
+    return take
 
 
 def exposure(pos: float, mid: float) -> float:
@@ -216,6 +242,7 @@ class Paper:
         self.started, self.halted = state["started"], state["halted"]
         for b in state["books"]:
             b["orders"] = {k: Order(**v) for k, v in b["orders"].items()}
+            b["retired"] = [Order(**v) for v in b.get("retired", [])]
             self.books[b["condition_id"]] = Book(**b)
 
     def _save(self) -> None:
@@ -234,7 +261,7 @@ class Paper:
         chosen = {m["conditionId"] for m in picked}
         for cid, b in self.books.items():
             if cid not in chosen and b.active:
-                b.active, b.orders = False, {}
+                b.active, b.orders, b.retired = False, {}, []
         for m in picked:
             cid = m["conditionId"]
             tick = float(m.get("orderPriceMinTickSize") or 0.01)
@@ -280,7 +307,7 @@ class Paper:
         if equity <= self.cfg.start_cash - self.cfg.stop_loss and not self.halted:
             self.halted = True
             for b in self.books.values():
-                b.orders = {}
+                b.orders, b.retired = {}, []
         snap = {
             "ts": now,
             "equity": round(equity, 2),
@@ -294,34 +321,53 @@ class Paper:
         self._save()
         return snap
 
+    def _fill(self, b: Book, order: Order, shares: float, now: int, mid: float, via: str) -> None:
+        sign = 1 if order.side == "bid" else -1
+        b.pos += sign * shares
+        b.cash -= sign * shares * order.price
+        self._log(
+            "fills.jsonl",
+            {"ts": now, "slug": b.slug, "category": b.category, "side": order.side, "price": order.price,
+             "shares": round(shares, 2), "mid": mid, "pos": round(b.pos, 2), "via": via},
+        )
+
+    def _pull(self, b: Book, side: str, now: int) -> None:
+        """Cancel a resting order, but keep it around for the trades the tape has yet to report."""
+        order = b.orders.pop(side, None)
+        if order is not None:
+            order.end = now
+            b.retired.append(order)
+
     def _trade(self, b: Book, now: int, bid: float, bid_size: float, ask: float, ask_size: float, mid: float) -> None:
         cfg = self.cfg
-        raw = [t for t in self.api.taker_trades(b.condition_id, b.last_trade_ts, max_pages=1) if t["transaction_hash"] not in b.seen]
+        # Trades can show up late and out of order, so look back past the newest one seen.
+        since = b.last_trade_ts - cfg.tape_lag_s
+        raw = [t for t in self.api.taker_trades(b.condition_id, since, max_pages=1) if t["transaction_hash"] not in b.seen]
         trades = normalize(raw)
         if raw:
-            b.last_trade_ts = max(t["timestamp"] for t in raw)
-            b.seen = (b.seen + [t["transaction_hash"] for t in raw])[-500:]
+            b.last_trade_ts = max(b.last_trade_ts, max(t["timestamp"] for t in raw))
+            b.seen = (b.seen + [t["transaction_hash"] for t in raw])[-1000:]  # one page of the tape
 
         for side, order in list(b.orders.items()):
-            filled = apply_trades(order, trades)
-            if filled > 0:
-                sign = 1 if side == "bid" else -1
-                b.pos += sign * filled
-                b.cash -= sign * filled * order.price
-                self._log(
-                    "fills.jsonl",
-                    {"ts": now, "slug": b.slug, "category": b.category, "side": side, "price": order.price,
-                     "shares": round(filled, 2), "mid": mid, "pos": round(b.pos, 2)},
-                )
+            for via, filled in (("tape", apply_trades(order, trades)),
+                                ("book", crossed_fill(order, bid, bid_size, ask, ask_size))):
+                if filled > 0:
+                    self._fill(b, order, filled, now, mid, via)
             if order.size <= 1e-9:
                 del b.orders[side]
+        for order in b.retired:
+            filled = apply_trades(order, trades)
+            if filled > 0:
+                self._fill(b, order, filled, now, mid, "late")
+        b.retired = [o for o in b.retired if o.size > 1e-9 and now - o.end <= cfg.tape_lag_s]
 
         big = any(cash >= cfg.big_trade_usd for *_, cash in trades)
         fast = b.last_mid is not None and abs(mid - b.last_mid) >= cfg.fast_move
         if big or fast:
             b.cooldown_until = now + cfg.cooldown_s
         if now < b.cooldown_until:
-            b.orders = {}
+            for side in list(b.orders):
+                self._pull(b, side, now)
             return
 
         want = desired_quotes(bid, bid_size, ask, ask_size, b.pos, cfg, b.min_size, b.tick, b.volume24hr)
@@ -329,13 +375,16 @@ class Paper:
         for side in ("bid", "ask"):
             have = b.orders.get(side)
             if side not in want:
-                b.orders.pop(side, None)
+                self._pull(b, side, now)
                 continue
             price, size, queue = want[side]
-            # Leave an order alone while it is still where we want it, or while the market has
-            # come to its level (someone joined behind us): replacing it would give up its place.
-            keep = have is not None and (abs(have.price - price) <= 1e-9 or abs(have.price - best[side]) <= 1e-9)
+            # Leave an order alone while it is still where we want it, or while it is first in
+            # line at the best price (someone joined behind us): replacing it would give up its
+            # place. One stuck behind a queue has no place worth keeping, so it moves.
+            first_in_line = have is not None and have.queue <= 1e-9 and abs(have.price - best[side]) <= 1e-9
+            keep = have is not None and (abs(have.price - price) <= 1e-9 or first_in_line)
             if not keep:
+                self._pull(b, side, now)
                 b.orders[side] = Order(side, price, size, queue, now)
 
     def run(self, cycles: int | None) -> None:

@@ -2,7 +2,7 @@ import json
 import math
 from datetime import datetime, timezone
 
-from pmarb.paper import Book, Config, Order, Paper, apply_trades, desired_quotes, exposure, select_markets
+from pmarb.paper import Book, Config, Order, Paper, apply_trades, crossed_fill, desired_quotes, exposure, select_markets
 
 CFG = Config()
 
@@ -36,6 +36,22 @@ def test_trades_that_cannot_reach_us_do_nothing():
     assert apply_trades(order, [buy(11, 0.50, 99)]) == 0  # taker buys lift asks, not bids
     assert apply_trades(order, [sell(11, 0.51, 99)]) == 0  # sold at a better bid than ours
     assert order.size == 40
+
+
+def test_a_pulled_order_only_takes_trades_from_while_it_rested():
+    order = Order("bid", 0.50, 40, queue=0, ts=10, end=30)
+    assert apply_trades(order, [sell(30, 0.50, 99), sell(45, 0.50, 99)]) == 0  # at or after the pull
+    assert apply_trades(order, [sell(29, 0.50, 15)]) == 15
+
+
+def test_the_book_reaching_our_price_fills_us():
+    bid = Order("bid", 0.41, 48, queue=0, ts=0)
+    assert crossed_fill(bid, 0.39, 500, 0.42, 500) == 0  # the ask is still above us
+    assert crossed_fill(bid, 0.39, 500, 0.41, 30) == 30  # only 30 shares are offered at our price
+    assert crossed_fill(bid, 0.37, 500, 0.40, 500) == 18 and bid.size == 0
+    ask = Order("ask", 0.42, 34, queue=200, ts=0)  # the queue ahead of us must have gone first
+    assert crossed_fill(ask, 0.41, 500, 0.43, 500) == 0
+    assert crossed_fill(ask, 0.44, 500, 0.47, 500) == 34
 
 
 def quotes(bid, ask, pos=0.0, bid_size=100, ask_size=100, tick=0.01, volume=float("inf"), cfg=CFG):
@@ -114,28 +130,105 @@ def test_selection_filters_and_takes_one_market_per_event():
     assert [m["conditionId"] for m in select_markets(markets, CFG, now)] == ["a", "i"]
 
 
-class NoTrades:
-    def taker_trades(self, *args, **kwargs):
-        return []
+class Tape:
+    """Stands in for the trade tape: returns whatever rows have been 'published' so far."""
+
+    def __init__(self):
+        self.rows, self.asked = [], []
+
+    def publish(self, ts, side, price, shares):  # a taker order in the YES token
+        self.rows.append({"transaction_hash": f"0x{len(self.rows)}", "timestamp": ts, "side": side,
+                          "outcome_index": 0, "price": price, "size": shares})
+
+    def taker_trades(self, condition_id, since_ts, max_pages=1):
+        self.asked.append(since_ts)
+        return [r for r in self.rows if r["timestamp"] >= since_ts]
+
+
+def paper_book(tmp_path, tape=None, **kw):
+    paper = Paper(tape or Tape(), CFG, tmp_path)
+    book = Book("s", "q", "0x1", "tok", "economics", tick=0.01, volume24hr=1e9, **kw)
+    return paper, book
+
+
+def fills(tmp_path):
+    path = tmp_path / "fills.jsonl"
+    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
 
 
 def test_resting_orders_keep_their_place_until_the_market_leaves_them(tmp_path):
-    paper = Paper(NoTrades(), CFG, tmp_path)
-    book = Book("s", "q", "0x1", "tok", "economics", tick=0.01, volume24hr=1e9)
+    paper, book = paper_book(tmp_path)
     paper._trade(book, 100, 0.40, 500, 0.43, 500, 0.415)
     assert (book.orders["bid"].price, book.orders["bid"].ts) == (0.41, 100)
     # Someone joins at our improved level: we stay put instead of stepping up again.
     paper._trade(book, 120, 0.41, 80, 0.43, 500, 0.42)
     assert (book.orders["bid"].price, book.orders["bid"].ts) == (0.41, 100)
-    # The market moves away: the stale quote is replaced.
-    paper._trade(book, 140, 0.37, 500, 0.40, 500, 0.385)
-    assert (book.orders["bid"].price, book.orders["bid"].ts) == (0.38, 140)
+    # The market moves up and away: the stale bid is replaced.
+    paper._trade(book, 140, 0.44, 500, 0.47, 500, 0.455)
+    assert (book.orders["bid"].price, book.orders["bid"].ts) == (0.45, 140)
+
+
+def test_an_order_stuck_behind_a_queue_steps_inside_when_the_spread_opens(tmp_path):
+    paper, book = paper_book(tmp_path)
+    paper._trade(book, 100, 0.40, 500, 0.41, 500, 0.405)  # one tick: join behind 500 shares
+    assert (book.orders["bid"].price, book.orders["bid"].queue) == (0.40, 500)
+    paper._trade(book, 120, 0.40, 500, 0.43, 500, 0.415)  # the ask backs off: no reason to stay behind them
+    assert (book.orders["bid"].price, book.orders["bid"].queue, book.orders["bid"].ts) == (0.41, 0, 120)
+
+
+def test_a_move_through_our_quote_is_a_fill_even_before_the_tape_reports_it(tmp_path):
+    paper, book = paper_book(tmp_path)
+    paper._trade(book, 100, 0.40, 500, 0.43, 500, 0.415)
+    shares = book.orders["bid"].size
+    paper._trade(book, 120, 0.37, 500, 0.40, 500, 0.385)  # the market drops through our 0.41 bid
+    assert math.isclose(book.pos, shares) and math.isclose(book.cash, -shares * 0.41)
+    assert [(f["side"], f["price"], f["via"]) for f in fills(tmp_path)] == [("bid", 0.41, "book")]
+    assert book.orders["bid"].price == 0.38  # and we quote the new market
+
+
+def test_a_late_trade_report_still_fills_the_order_that_was_resting(tmp_path):
+    tape = Tape()
+    paper, book = paper_book(tmp_path, tape, last_trade_ts=100)
+    paper._trade(book, 100, 0.40, 500, 0.41, 500, 0.405)  # join the 0.41 ask behind 500 shares
+    ask_shares = book.orders["ask"].size
+    paper._trade(book, 120, 0.38, 500, 0.39, 500, 0.385)  # the market drops and our ask moves down with it
+    assert book.orders["ask"].price == 0.39 and [f["side"] for f in fills(tmp_path)] == ["bid"]
+    tape.publish(110, "BUY", 0.41, 500 + ask_shares)  # a buy that reached us before the drop, reported late
+    tape.publish(120, "BUY", 0.41, 999)  # in the second we moved: neither the old order's nor the new one's
+    paper._trade(book, 200, 0.38, 500, 0.39, 500, 0.385)
+    assert [(f["side"], f["price"], f["via"]) for f in fills(tmp_path)] == [("bid", 0.40, "book"), ("ask", 0.41, "late")]
+    assert tape.asked[-1] == 100 - CFG.tape_lag_s  # it looks back past the newest trade seen
+    paper._trade(book, 220, 0.38, 500, 0.39, 500, 0.385)
+    assert len(fills(tmp_path)) == 2  # the same report is not counted twice
+
+
+def test_a_fill_taken_from_the_book_is_not_counted_again_when_the_tape_reports_it(tmp_path):
+    tape = Tape()
+    paper, book = paper_book(tmp_path, tape, last_trade_ts=100)
+    paper._trade(book, 100, 0.40, 500, 0.41, 500, 0.405)
+    shares = book.orders["ask"].size
+    paper._trade(book, 120, 0.41, 500, 0.42, 500, 0.415)  # the 0.41 ask was bought out: we were filled
+    assert math.isclose(book.pos, -shares)
+    tape.publish(110, "BUY", 0.41, 500 + shares)
+    paper._trade(book, 200, 0.41, 500, 0.42, 500, 0.415)
+    assert math.isclose(book.pos, -shares) and [f["via"] for f in fills(tmp_path)] == ["book"]
+
+
+def test_pulled_orders_are_forgotten_once_the_tape_has_caught_up(tmp_path):
+    paper, book = paper_book(tmp_path)
+    paper._trade(book, 100, 0.40, 500, 0.41, 500, 0.405)
+    paper._trade(book, 120, 0.42, 500, 0.43, 500, 0.425)
+    assert {o.end for o in book.retired} == {120}
+    paper._trade(book, 120 + CFG.tape_lag_s + 1, 0.42, 500, 0.43, 500, 0.425)
+    assert book.retired == []
 
 
 def test_state_saved_before_these_fields_existed_still_loads(tmp_path):
     old = {"slug": "s", "question": "q", "condition_id": "0x1", "yes_token": "tok", "category": "economics",
-           "min_size": 5.0, "pos": 3.0, "cash": -1.2, "orders": {}, "last_mid": 0.4, "last_trade_ts": 0,
+           "min_size": 5.0, "pos": 3.0, "cash": -1.2, "last_mid": 0.4, "last_trade_ts": 0,
+           "orders": {"bid": {"side": "bid", "price": 0.4, "size": 50.0, "queue": 10.0, "ts": 5}},
            "seen": [], "cooldown_until": 0, "active": True}
     (tmp_path / "state.json").write_text(json.dumps({"started": 1, "halted": False, "books": [old]}))
-    book = Paper(NoTrades(), CFG, tmp_path).books["0x1"]
+    book = Paper(Tape(), CFG, tmp_path).books["0x1"]
     assert book.pos == 3.0 and book.tick == 0.01 and book.volume24hr == 0.0
+    assert book.orders["bid"].end == 0 and book.retired == []
