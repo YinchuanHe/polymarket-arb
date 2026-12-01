@@ -1,0 +1,4 @@
+# Extra packages for the scripts under research/ (the paper trader itself needs only requirements.txt).
+duckdb
+numpy
+pyarrow

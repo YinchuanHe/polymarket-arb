@@ -1,0 +1,28 @@
+
+=== decision time t12: 385 events, 40 stations, 2026-11-30..2026-11-30, error sd ~1.73 deg
+log loss  market 1.227   model 1.795   50/50 blend 1.397   (lower is better)
+top pick right  market 47.8%   model 30.9%;  avg market price of winner 0.349, model 0.207
+  highest: n 343  market 1.212  model 1.775
+  lowest: n 42  market 1.357  model 1.951
+trading rule: buy a bucket when model probability exceeds its cost by the threshold; cost = raw price + 1c + fee; $1 per trade
+  model threshold 0.03: trades   608 in  371 events  return per $   -51.5%  per-event mean   -48.3% (se 10.7)  days positive 0/9
+  model threshold 0.06: trades   471 in  344 events  return per $   -55.3%  per-event mean   -55.8% (se 10.8)  days positive 0/9
+  model threshold 0.10: trades   316 in  264 events  return per $   -68.6%  per-event mean   -70.4% (se 10.7)  days positive 0/9
+  model threshold 0.15: trades   173 in  156 events  return per $   -71.3%  per-event mean   -68.1% (se 14.5)  days positive 0/9
+  blend threshold 0.03: trades   412 in  318 events  return per $   -63.4%  per-event mean   -62.0% (se 10.6)  days positive 0/9
+  blend threshold 0.06: trades   213 in  191 events  return per $   -62.7%  per-event mean   -58.4% (se 19.4)  days positive 1/9
+  blend threshold 0.10: trades    34 in   33 events  return per $   -84.5%  per-event mean   -84.1% (se 11.1)  days positive 0/9
+
+=== decision time t0: 389 events, 40 stations, 2026-11-30..2026-11-30, error sd ~1.61 deg
+log loss  market 1.141   model 1.699   50/50 blend 1.296   (lower is better)
+top pick right  market 53.7%   model 34.7%;  avg market price of winner 0.383, model 0.226
+  highest: n 343  market 1.133  model 1.698
+  lowest: n 46  market 1.204  model 1.708
+trading rule: buy a bucket when model probability exceeds its cost by the threshold; cost = raw price + 1c + fee; $1 per trade
+  model threshold 0.03: trades   546 in  368 events  return per $   -34.5%  per-event mean   -32.4% (se 13.8)  days positive 2/9
+  model threshold 0.06: trades   444 in  352 events  return per $   -32.1%  per-event mean   -30.6% (se 16.6)  days positive 3/9
+  model threshold 0.10: trades   324 in  280 events  return per $   -31.8%  per-event mean   -28.5% (se 19.9)  days positive 2/9
+  model threshold 0.15: trades   203 in  188 events  return per $   -21.1%  per-event mean   -17.8% (se 28.4)  days positive 3/9
+  blend threshold 0.03: trades   389 in  321 events  return per $   -32.3%  per-event mean   -30.7% (se 17.9)  days positive 3/9
+  blend threshold 0.06: trades   249 in  227 events  return per $   -23.0%  per-event mean   -19.5% (se 24.3)  days positive 2/9
+  blend threshold 0.10: trades    69 in   66 events  return per $   -13.7%  per-event mean    -9.8% (se 51.7)  days positive 3/9
