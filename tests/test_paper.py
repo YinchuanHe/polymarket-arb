@@ -140,7 +140,8 @@ class Tape:
         self.rows.append({"transaction_hash": f"0x{len(self.rows)}", "timestamp": ts, "side": side,
                           "outcome_index": 0, "price": price, "size": shares})
 
-    def taker_trades(self, condition_id, since_ts, max_pages=1):
+    def taker_trades(self, condition_id, since_ts, max_pages=1, fresh=False):
+        assert fresh  # the cached tape can be five minutes old
         self.asked.append(since_ts)
         return [r for r in self.rows if r["timestamp"] >= since_ts]
 

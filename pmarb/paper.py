@@ -14,8 +14,9 @@ markets and decides fills from the public trade tape, pessimistically:
 - a trade through its price fills it, but never for more than the trade's size;
 - trades in the same second as the placement are ignored.
 
-The public trade tape runs a minute or two behind the order book, so two more rules
-stop the fills that hurt most from going missing:
+The trade tape is served from a five-minute cache, so each poll asks for a fresh copy.
+Even then it trails the order book by a few seconds, so two more rules stop the fills
+that hurt most from going missing:
 
 - when the other side of the book reaches an order's price, the order is filled there
   and then: a real order at that price would have been hit before the book got there;
@@ -60,7 +61,7 @@ class Config:
     reselect_hours: float = 6.0
     improve: bool = True  # step one tick inside the spread when there is room, to be first in line
     max_queue_frac: float = 0.02  # when joining, skip a side whose queue is worth more than this share of 24h volume
-    tape_lag_s: int = 300  # how late the trade tape can be in reporting a trade
+    tape_lag_s: int = 60  # how late a fresh copy of the trade tape can be in reporting a trade
 
 
 @dataclass
@@ -342,7 +343,8 @@ class Paper:
         cfg = self.cfg
         # Trades can show up late and out of order, so look back past the newest one seen.
         since = b.last_trade_ts - cfg.tape_lag_s
-        raw = [t for t in self.api.taker_trades(b.condition_id, since, max_pages=1) if t["transaction_hash"] not in b.seen]
+        raw = [t for t in self.api.taker_trades(b.condition_id, since, max_pages=1, fresh=True)
+               if t["transaction_hash"] not in b.seen]
         trades = normalize(raw)
         if raw:
             b.last_trade_ts = max(b.last_trade_ts, max(t["timestamp"] for t in raw))
