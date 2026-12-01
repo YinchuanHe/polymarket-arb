@@ -23,6 +23,11 @@ What keeps it small and stoppable:
 - a loss beyond the stop, a file named STOP in the output directory, Ctrl-C or SIGTERM all cancel
   the orders this program placed. It never cancels orders it did not place.
 
+With STATUS_TOKEN set it also serves an HTTP view on $PORT for watching the run from elsewhere:
+GET /status, /fills, /orders, /equity and /scoring are read-only, and POST /stop does the one
+thing a remote party may do, which is to stop it (the same as the STOP file). Nothing else can be
+changed over HTTP; limits and strategy change through git.
+
 Credentials are read from the environment and never logged: POLYMARKET_PRIVATE_KEY, and
 POLYMARKET_RELAYER_API_KEY with POLYMARKET_RELAYER_API_KEY_ADDRESS (POLYMARKET_API_KEY and
 POLYMARKET_API_ADDRESS are accepted too). POLYMARKET_WALLET_ADDRESS is optional.
@@ -32,13 +37,17 @@ It needs `pip install -r requirements-live.txt`. Nothing here has been run again
 from __future__ import annotations
 
 import argparse
+import hmac
 import json
 import os
 import signal
+import threading
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 import requests
 
@@ -469,6 +478,65 @@ def report(out: Path, broker) -> str:
     return "\n".join(lines)
 
 
+def serve(out: Path, token: str, port: int, host: str = "0.0.0.0") -> ThreadingHTTPServer:
+    """Serve the run's records read-only, plus POST /stop, which can only cancel and halt."""
+    if not token:
+        raise ValueError("refusing to serve status without a token")
+
+    def rows(name: str, since: int) -> list[dict]:
+        path = out / name
+        found = [json.loads(line) for line in path.read_text().splitlines() if line.strip()] if path.exists() else []
+        return [r for r in found if r.get("ts", 0) > since][-500:]
+
+    class Handler(BaseHTTPRequestHandler):
+        def _send(self, code: int, body) -> None:
+            data = body.encode() if isinstance(body, str) else json.dumps(body, ensure_ascii=False).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "text/plain" if isinstance(body, str) else "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _authorized(self) -> bool:
+            return hmac.compare_digest(self.headers.get("Authorization", "").encode(), f"Bearer {token}".encode())
+
+        def do_GET(self) -> None:  # noqa: N802 (http.server's naming)
+            url = urlparse(self.path)
+            if url.path == "/health":
+                return self._send(200, "ok")
+            if not self._authorized():
+                return self._send(401, {"error": "unauthorized"})
+            try:
+                since = int(parse_qs(url.query).get("since", ["0"])[0])
+            except ValueError:
+                return self._send(400, {"error": "since must be an integer"})
+            if url.path == "/status":
+                state = out / "state.json"
+                latest = rows("equity.jsonl", 0)
+                return self._send(200, {"version": os.environ.get("RAILWAY_GIT_COMMIT_SHA", "unknown")[:12],
+                                        "state": json.loads(state.read_text()) if state.exists() else None,
+                                        "latest": latest[-1] if latest else None, "stop_requested": (out / "STOP").exists()})
+            if url.path in ("/fills", "/orders", "/equity", "/scoring"):
+                return self._send(200, rows(f"{url.path[1:]}.jsonl", since))
+            self._send(404, {"error": "not found"})
+
+        def do_POST(self) -> None:  # noqa: N802
+            if not self._authorized():
+                return self._send(401, {"error": "unauthorized"})
+            if urlparse(self.path).path != "/stop":
+                return self._send(404, {"error": "not found"})
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "STOP").write_text(f"requested over HTTP at {int(time.time())}\n")
+            self._send(200, {"stopping": True})
+
+        def log_message(self, *args) -> None:
+            pass
+
+    server = ThreadingHTTPServer((host, port), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Small real-money test of the reward farm (dry run unless told twice)")
     p.add_argument("command", choices=["preflight", "run", "cancel", "report"])
@@ -505,6 +573,8 @@ def main() -> None:
             print(f"{len(trader.orders)} orders still tracked")
         else:
             print(f"{'LIVE: real orders will be sent' if broker.live else 'dry run: nothing will be sent'}; {broker.describe()}; output in {out}", flush=True)
+            if os.environ.get("STATUS_TOKEN"):
+                serve(out, os.environ["STATUS_TOKEN"], int(os.environ.get("PORT", "8080")))
             Live(Api(), broker, cfg, out).run(args.cycles)
     finally:
         broker.close()

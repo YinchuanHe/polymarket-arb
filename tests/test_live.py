@@ -3,7 +3,10 @@ import time
 
 import pytest
 
-from pmarb.live import DryBroker, Live, LiveConfig, location_allowed, make_broker, report
+import urllib.error
+import urllib.request
+
+from pmarb.live import DryBroker, Live, LiveConfig, location_allowed, make_broker, report, serve
 
 CFG = LiveConfig()
 
@@ -190,3 +193,35 @@ def test_report_puts_the_estimate_beside_what_was_paid(tmp_path):
     text = report(tmp_path, t.broker)
     assert "LIVE run" in text and "Orders scoring when asked: 2 of 2" in text and "paid $1.25" in text
     assert "no live-test data yet" == report(tmp_path / "empty", t.broker)
+
+
+def call(url, token=None, method="GET"):
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"} if token else {}, method=method)
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # talk to localhost directly
+    try:
+        with opener.open(req, timeout=5) as r:
+            return r.status, r.read().decode()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+
+
+def test_the_remote_view_reads_everything_but_can_only_stop(tmp_path):
+    t = trader(tmp_path)
+    t.cycle()
+    srv = serve(tmp_path, "s3cret", 0, host="127.0.0.1")
+    url = f"http://127.0.0.1:{srv.server_address[1]}"
+    try:
+        assert call(url + "/health") == (200, "ok")
+        assert call(url + "/status")[0] == 401 and call(url + "/stop", "wrong", "POST")[0] == 401
+        status = json.loads(call(url + "/status", "s3cret")[1])
+        assert status["latest"]["resting"] == 2 and len(status["state"]["orders"]) == 2 and status["stop_requested"] is False
+        assert [o["event"] for o in json.loads(call(url + "/orders", "s3cret")[1])] == ["select", "place", "place"]
+        assert call(url + "/orders", "s3cret", "POST")[0] == 404  # no other way to change anything
+        assert call(url + "/stop", "s3cret", "POST")[0] == 200
+        snap = t.cycle()
+        assert snap["halted"] == "STOP file" and t.orders == {}
+        assert json.loads(call(url + "/status", "s3cret")[1])["stop_requested"] is True
+    finally:
+        srv.shutdown()
+    with pytest.raises(ValueError):
+        serve(tmp_path, "", 0)
