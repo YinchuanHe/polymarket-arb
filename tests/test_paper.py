@@ -4,8 +4,8 @@ from datetime import datetime, timezone
 
 import time
 
-from pmarb.paper import (Book, Config, Order, Paper, apply_trades, crossed_fill, desired_quotes, exposure,
-                         reward_share, reward_terms, select_markets)
+from pmarb.paper import (FARM, Book, Config, Order, Paper, apply_trades, crossed_fill, desired_quotes, exposure,
+                         farm_quotes, reward_share, reward_terms, select_farm, select_markets)
 
 CFG = Config()
 
@@ -296,6 +296,65 @@ def test_rewards_build_up_with_time_and_stay_out_of_the_pnl(tmp_path):
     assert snap["pnl"] == 0
     paper.last_cycle = time.time() - 3600  # an hour of downtime is credited as two polls at most
     assert paper.cycle()["rewards"] < snap["rewards"] * 3.2
+
+
+def test_farm_quotes_sit_back_from_the_midpoint_at_the_minimum_rewarded_size():
+    # Midpoint 0.405, reward range 4.5c: 60% of the way is 2.7c, three ticks, counted from the tick next to mid.
+    q = farm_quotes([(0.40, 500.0), (0.38, 70.0)], [(0.41, 500.0), (0.43, 90.0)], 0.0, FARM, 0.01, 0.045, 50)
+    assert q["bid"] == (0.38, 50, 70.0) and q["ask"] == (0.43, 50, 90.0)  # joins behind what already rests there
+    wide = farm_quotes([(0.30, 10.0)], [(0.50, 10.0)], 0.0, FARM, 0.01, 0.045, 50)  # empty middle: we become the best quote
+    assert (wide["bid"][0], wide["ask"][0]) == (0.38, 0.42) and wide["bid"][2] == 0
+    fine = farm_quotes([(0.300, 10.0)], [(0.301, 10.0)], 0.0, FARM, 0.001, 0.045, 50)
+    assert (fine["bid"][0], fine["ask"][0]) == (0.274, 0.327)
+
+
+def test_farm_quotes_respect_cost_position_and_price_limits():
+    book = ([(0.40, 500.0)], [(0.41, 500.0)])
+    assert farm_quotes(*book, 0.0, FARM, 0.01, 0.045, 200) == {}  # 200 shares cost $76 to bid and $114 to offer: over the limit
+    assert set(farm_quotes(*book, 0.0, FARM, 0.01, 0.045, 150)) == {"bid"}  # 150 shares: $57 to bid, $85.50 to offer
+    assert set(farm_quotes(*book, 200.0, FARM, 0.01, 0.045, 50)) == {"ask"}  # long and full: only the reducing side
+    assert farm_quotes([(0.04, 9.0)], [(0.05, 9.0)], 0.0, FARM, 0.01, 0.045, 50) == {}  # midpoint outside the band
+    assert farm_quotes(*book, 0.0, FARM, 0.01, 0.0, 50) == {}  # no reward programme
+
+
+def rewarded(cid, event, rate, bids, asks, **kw):
+    m = market(cid, event, **{"clobTokenIds": json.dumps([cid, cid + "n"]), "rewardsMaxSpread": 4.5, "rewardsMinSize": 50,
+                              "clobRewards": [{"rewardsDailyRate": rate}], "endDate": "2099-01-01T00:00:00Z", **kw})
+    return m, {"bids": bids, "asks": asks}
+
+
+def test_farm_selection_ranks_by_reward_per_dollar_and_keeps_one_market_per_event():
+    now = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    thin, crowded = ([(0.40, 20.0)], [(0.41, 20.0)]), ([(0.40, 90000.0)], [(0.41, 90000.0)])
+    cases = [
+        rewarded("a", "e1", 100, *crowded),  # big pool, but shared with a deep book
+        rewarded("b", "e2", 20, *thin),  # small pool almost to ourselves
+        rewarded("c", "e2", 10, *thin),  # same event as b
+        rewarded("d", "e3", 500, *thin, endDate="2026-12-01T06:00:00Z"),  # resolves too soon
+        rewarded("e", "e4", 0, *thin),  # no reward
+        rewarded("f", "e5", 500, [(0.02, 20.0)], [(0.03, 20.0)]),  # tail price
+    ]
+    picked = select_farm([m for m, _ in cases], {m["conditionId"]: ob for m, ob in cases}, FARM, now)
+    assert [m["conditionId"] for m in picked] == ["b", "a"]
+
+
+class FarmExchange(Tape):
+    def top_markets(self, n):
+        return [rewarded("0x1", "e1", 864.0, [], [])[0]]
+
+    def books(self, tokens):
+        return {"0x1": {"bids": [(0.40, 150.0), (0.38, 30.0)], "asks": [(0.41, 150.0), (0.43, 30.0)], "ts": 0}}
+
+
+def test_the_farm_strategy_quotes_back_from_the_market_and_earns_an_estimate(tmp_path):
+    paper = Paper(FarmExchange(), FARM, tmp_path)
+    paper.cycle()
+    book = paper.books["0x1"]
+    assert {s: (o.price, o.size, o.queue) for s, o in book.orders.items()} == {"bid": (0.38, 50, 30.0), "ask": (0.43, 50, 30.0)}
+    placed = book.orders["bid"].ts
+    paper.last_cycle = time.time() - 20
+    snap = paper.cycle()
+    assert snap["rewards"] > 0 and snap["pnl"] == 0 and book.orders["bid"].ts == placed  # nothing moved: the quote stays
 
 
 def test_state_saved_before_these_fields_existed_still_loads(tmp_path):

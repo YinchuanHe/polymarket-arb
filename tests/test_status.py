@@ -58,6 +58,23 @@ def test_rows_can_be_fetched_incrementally(server):
     assert get(server + "/nope", "s3cret")[0] == 404
 
 
+def test_a_second_run_is_served_under_its_name(tmp_path):
+    main, farm = tmp_path / "main", tmp_path / "farm"
+    for d, pnl in ((main, 1.0), (farm, 2.0)):
+        d.mkdir()
+        (d / "equity.jsonl").write_text(json.dumps({"ts": 1, "pnl": pnl}) + "\n")
+    srv = serve(main, Config(), "s3cret", 0, host="127.0.0.1", runs={"farm": (farm, Config(strategy="farm"))})
+    url = f"http://127.0.0.1:{srv.server_address[1]}"
+    try:
+        assert json.loads(get(url + "/status", "s3cret")[1])["latest"]["pnl"] == 1.0
+        farm_status = json.loads(get(url + "/status?run=farm", "s3cret")[1])
+        assert farm_status["latest"]["pnl"] == 2.0 and farm_status["config"]["strategy"] == "farm"
+        assert json.loads(get(url + "/equity?run=farm", "s3cret")[1]) == [{"ts": 1, "pnl": 2.0}]
+        assert get(url + "/status?run=nope", "s3cret")[0] == 404
+    finally:
+        srv.shutdown()
+
+
 def test_refuses_to_start_without_a_token(tmp_path):
     with pytest.raises(ValueError):
         serve(tmp_path, Config(), "", 0)

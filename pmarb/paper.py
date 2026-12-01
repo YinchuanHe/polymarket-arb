@@ -29,6 +29,13 @@ It pulls its quotes for a cooldown after a large taker trade or a fast move.
 
 It also estimates the liquidity reward its resting orders would earn (see
 reward_share). That estimate is logged next to the P&L and is never part of it.
+
+Two strategies run side by side, each with its own cash, state and logs:
+
+- "spread" (above): quote the best prices of liquid, tight markets and earn the spread;
+- "farm": quote the minimum size that earns liquidity rewards, set back from the
+  midpoint, in the markets where that is estimated to pay most per dollar. It is
+  there to measure whether those rewards outweigh what the fills cost.
 State lives in data/paper/run<N>/ so a restart carries on where it stopped; N is
 Config.run, which changes with the fill rules so that each set starts from a clean slate. Set
 STATUS_TOKEN to also serve a read-only HTTP view of the run (pmarb/status.py).
@@ -38,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import time
 from dataclasses import asdict, dataclass, field
@@ -69,6 +77,13 @@ class Config:
     max_queue_frac: float = 0.02  # when joining, skip a side whose queue is worth more than this share of 24h volume
     tape_lag_s: int = 60  # how late a fresh copy of the trade tape can be in reporting a trade
     run: str = "2"  # bumped when the fill rules change, so results under different rules never mix
+    strategy: str = "spread"  # or "farm"
+    farm_depth: float = 0.6  # farm: quote this share of the way from the midpoint to the edge of the reward range
+    farm_order_usd: float = 60.0  # farm: skip a market whose minimum rewarded order costs more than this
+
+
+FARM = Config(strategy="farm", run="farm1", max_markets=25, max_pos_usd=60.0, mid_band=(0.10, 0.90),
+              exclude=(), reselect_hours=1.0)
 
 
 @dataclass
@@ -238,6 +253,80 @@ def reward_share(orders: dict, bids: list, asks: list, max_spread: float, min_si
     return mine / (mine + others) if mine > 0 else 0.0
 
 
+def farm_quotes(bids: list, asks: list, pos: float, cfg: Config, tick: float, reward_spread: float,
+                reward_min_size: float, min_size: float = 5.0) -> dict[str, tuple[float, float, float]]:
+    """side -> (price, shares, queue ahead) for a minimum-size quote set back from the midpoint.
+
+    Both prices sit `farm_depth` of the way to the edge of the reward range, rounded away from the
+    midpoint to the tick, so they never cross the book. A side is left out when its order would
+    cost more than `farm_order_usd` or would add to a full position.
+    """
+    if not bids or not asks or reward_spread <= 0:
+        return {}
+    mid = (bids[0][0] + asks[0][0]) / 2
+    if not cfg.mid_band[0] <= mid <= cfg.mid_band[1]:
+        return {}
+    shares = max(reward_min_size, min_size)
+    steps = max(1, round(cfg.farm_depth * reward_spread / tick))
+    full = exposure(pos, mid) >= cfg.max_pos_usd
+    out = {}
+    for side, blocked, ladder in (("bid", full and pos > 0, bids), ("ask", full and pos < 0, asks)):
+        if side == "bid":
+            price = round(math.floor(mid / tick + 1e-9) * tick - (steps - 1) * tick, 6)  # first tick at or below mid, then back
+            if abs(price - mid) < 1e-9:
+                price = round(price - tick, 6)
+            cost = price
+        else:
+            price = round(math.ceil(mid / tick - 1e-9) * tick + (steps - 1) * tick, 6)
+            if abs(price - mid) < 1e-9:
+                price = round(price + tick, 6)
+            cost = 1 - price
+        if blocked or not 0 < price < 1 or shares * cost > cfg.farm_order_usd:
+            continue
+        queue = next((size for p, size in ladder if abs(p - price) <= 1e-9), 0.0)
+        out[side] = (price, shares, queue)
+    return out
+
+
+def select_farm(markets: list[dict], books: dict, cfg: Config, now: datetime) -> list[dict]:
+    """Rewarded markets ranked by estimated reward per dollar tied up in a farm quote, one per event."""
+    scored = []
+    for m in markets:
+        terms = reward_terms(m)
+        ids = token_ids(m)
+        ob = books.get(ids[0]) if ids else None
+        if terms["reward_rate"] <= 0 or not ob or not m.get("acceptingOrders") or category(m) in cfg.exclude:
+            continue
+        try:
+            end = _when(m["endDate"])
+            if m.get("gameStartTime"):
+                end = min(end, _when(m["gameStartTime"]))
+        except (KeyError, TypeError, ValueError, IndexError, AttributeError):
+            continue
+        if end - now < timedelta(hours=cfg.min_hours_to_end):
+            continue
+        tick = float(m.get("orderPriceMinTickSize") or 0.01)
+        want = farm_quotes(ob["bids"], ob["asks"], 0.0, cfg, tick, terms["reward_spread"], terms["reward_min_size"],
+                           float(m.get("orderMinSize") or 5))
+        if len(want) < 2:
+            continue
+        orders = {side: Order(side, price, shares, queue, 0) for side, (price, shares, queue) in want.items()}
+        capital = orders["bid"].size * orders["bid"].price + orders["ask"].size * (1 - orders["ask"].price)
+        share = reward_share(orders, ob["bids"], ob["asks"], terms["reward_spread"], terms["reward_min_size"])
+        scored.append((terms["reward_rate"] * share / capital, capital, m))
+    picked, events, budget = [], set(), cfg.start_cash
+    for _, capital, m in sorted(scored, key=lambda x: -x[0]):
+        event = ((m.get("events") or [{}])[0].get("id")) or m.get("conditionId")
+        if event in events or capital > budget:
+            continue
+        events.add(event)
+        budget -= capital
+        picked.append(m)
+        if len(picked) >= cfg.max_markets:
+            break
+    return picked
+
+
 def exposure(pos: float, mid: float) -> float:
     """Cash tied up in a position: YES shares at mid, or NO shares at 1 - mid."""
     return pos * mid if pos >= 0 else -pos * (1 - mid)
@@ -315,7 +404,12 @@ class Paper:
 
     # --- one polling cycle
     def reselect(self) -> None:
-        picked = select_markets(self.api.top_markets(1000), self.cfg, datetime.now(timezone.utc))
+        now = datetime.now(timezone.utc)
+        if self.cfg.strategy == "farm":
+            markets = [m for m in self.api.top_markets(2100) if reward_terms(m)["reward_rate"] > 0 and token_ids(m)]
+            picked = select_farm(markets, self.api.books([token_ids(m)[0] for m in markets]), self.cfg, now)
+        else:
+            picked = select_markets(self.api.top_markets(1000), self.cfg, now)
         chosen = {m["conditionId"] for m in picked}
         for cid, b in self.books.items():
             if cid not in chosen and b.active:
@@ -362,7 +456,7 @@ class Paper:
             (bid, bid_size), (ask, ask_size) = ob["bids"][0], ob["asks"][0]
             mid = (bid + ask) / 2
             if b.active and not self.halted:
-                self._trade(b, now, bid, bid_size, ask, ask_size, mid)
+                self._trade(b, now, bid, bid_size, ask, ask_size, mid, ob)
                 share = reward_share(b.orders, ob["bids"], ob["asks"], b.reward_spread, b.reward_min_size)
                 b.reward += b.reward_rate * share * elapsed / 86400
             b.last_mid = mid
@@ -403,7 +497,8 @@ class Paper:
             order.end = now
             b.retired.append(order)
 
-    def _trade(self, b: Book, now: int, bid: float, bid_size: float, ask: float, ask_size: float, mid: float) -> None:
+    def _trade(self, b: Book, now: int, bid: float, bid_size: float, ask: float, ask_size: float, mid: float,
+               ob: dict | None = None) -> None:
         cfg = self.cfg
         # Trades can show up late and out of order, so look back past the newest one seen.
         since = b.last_trade_ts - cfg.tape_lag_s
@@ -436,7 +531,12 @@ class Paper:
                 self._pull(b, side, now)
             return
 
-        want = desired_quotes(bid, bid_size, ask, ask_size, b.pos, cfg, b.min_size, b.tick, b.volume24hr)
+        farm = cfg.strategy == "farm"
+        if farm:
+            ob = ob or {"bids": [(bid, bid_size)], "asks": [(ask, ask_size)]}
+            want = farm_quotes(ob["bids"], ob["asks"], b.pos, cfg, b.tick, b.reward_spread, b.reward_min_size, b.min_size)
+        else:
+            want = desired_quotes(bid, bid_size, ask, ask_size, b.pos, cfg, b.min_size, b.tick, b.volume24hr)
         best = {"bid": bid, "ask": ask}
         for side in ("bid", "ask"):
             have = b.orders.get(side)
@@ -449,24 +549,33 @@ class Paper:
             # place. One stuck behind a queue has no place worth keeping, so it moves.
             first_in_line = have is not None and have.queue <= 1e-9 and abs(have.price - best[side]) <= 1e-9
             keep = have is not None and (abs(have.price - price) <= 1e-9 or first_in_line)
+            if farm:  # a farm quote stays put while the midpoint has drifted less than a quarter of the reward range
+                keep = have is not None and abs(have.price - price) <= 0.25 * b.reward_spread + 1e-9
             if not keep:
                 self._pull(b, side, now)
                 b.orders[side] = Order(side, price, size, queue, now)
 
-    def run(self, cycles: int | None) -> None:
-        n = 0
-        while cycles is None or n < cycles:
-            t0 = time.time()
-            try:
-                snap = self.cycle()
-                print(f"[{datetime.fromtimestamp(snap['ts'], timezone.utc):%H:%M:%S}] equity ${snap['equity']:.2f} "
-                      f"pnl {snap['pnl']:+.2f} deployed ${snap['deployed']:.0f} markets {snap['markets']} "
-                      f"resting {snap['resting']} rewards ~${snap['rewards']:.2f}{' HALTED' if snap['halted'] else ''}", flush=True)
-            except Exception as e:  # stay up through API hiccups
-                print(f"cycle failed: {e}", flush=True)
-            n += 1
-            if cycles is None or n < cycles:
-                time.sleep(max(0.0, self.cfg.poll_s - (time.time() - t0)))
+    def step(self) -> None:
+        """One polling cycle with a log line; an API hiccup must not stop the run."""
+        try:
+            snap = self.cycle()
+            print(f"[{datetime.fromtimestamp(snap['ts'], timezone.utc):%H:%M:%S}] {self.cfg.strategy:<6} equity ${snap['equity']:.2f} "
+                  f"pnl {snap['pnl']:+.2f} deployed ${snap['deployed']:.0f} markets {snap['markets']} "
+                  f"resting {snap['resting']} rewards ~${snap['rewards']:.2f}{' HALTED' if snap['halted'] else ''}", flush=True)
+        except Exception as e:
+            print(f"{self.cfg.strategy} cycle failed: {e}", flush=True)
+
+
+def run(traders: list[Paper], cycles: int | None) -> None:
+    """Poll every trader in turn, forever or for a fixed number of rounds."""
+    n = 0
+    while cycles is None or n < cycles:
+        t0 = time.time()
+        for trader in traders:
+            trader.step()
+        n += 1
+        if cycles is None or n < cycles:
+            time.sleep(max(0.0, traders[0].cfg.poll_s - (time.time() - t0)))
 
 
 def report(out: Path, cfg: Config) -> str:
@@ -507,17 +616,20 @@ def main() -> None:
     args = p.parse_args()
     cfg = Config()
     out = Path(args.out) / f"run{cfg.run}"
+    farm_out = Path(args.out) / FARM.run
     if args.report:
         print(report(out, cfg))
+        print("\nReward farm\n" + report(farm_out, FARM))
         return
     token = os.environ.get("STATUS_TOKEN")
     if token:  # optional read-only view of the run; see pmarb/status.py
         from .status import serve
 
         port = int(os.environ.get("PORT", "8080"))
-        serve(out, cfg, token, port)
+        serve(out, cfg, token, port, runs={"farm": (farm_out, FARM)})
         print(f"status endpoint listening on :{port}", flush=True)
-    Paper(Api(), cfg, out).run(args.cycles)
+    api = Api()
+    run([Paper(api, cfg, out), Paper(api, FARM, farm_out)], args.cycles)
 
 
 if __name__ == "__main__":
