@@ -34,8 +34,10 @@ def snapshot(out: Path, cfg) -> dict:
     state_path = out / "state.json"
     state = json.loads(state_path.read_text()) if state_path.exists() else {"books": []}
     equity = _rows(out / "equity.jsonl", 0, 1)
+    shown = ("slug", "question", "category", "pos", "cash", "orders", "last_mid", "cooldown_until", "active",
+             "reward", "reward_rate", "reward_spread", "reward_min_size")
     books = [
-        {k: b[k] for k in ("slug", "question", "category", "pos", "cash", "orders", "last_mid", "cooldown_until", "active")}
+        {k: b.get(k) for k in shown}
         for b in state["books"]
         if b["active"] or abs(b["pos"]) > 1e-9
     ]
