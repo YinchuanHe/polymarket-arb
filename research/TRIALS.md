@@ -2,7 +2,7 @@
 
 Everything that has been tested, including what failed. The more things are tried, the more likely one of them looks good by chance, so a new result is judged against this whole list and not on its own.
 
-**Tally at 2026-12-01: 15 directions, roughly 110 variants or result cells. None clears the bar in `research/README.md`.**
+**Tally at 2026-12-01: 16 directions, roughly 110 variants or result cells. None clears the bar in `research/README.md`.**
 
 | # | Direction | Variants tried | Result | Status |
 |---|---|---|---|---|
@@ -21,6 +21,7 @@ Everything that has been tested, including what failed. The more things are trie
 | 13 | Crypto target prices against option-implied value | logged prices (artefact: +38%); executed prices × 3 families × 4 thresholds × time-left, price and half-period splits (about 40 cells) | +9% per dollar, se 13, t about 0.7; one cell of seven at t 2.3 | Lead only. Not evidence |
 | 14 | Trade pattern of the top crypto account | 1 account, chosen because it ranks first | 81% of its dollars bought below model value; +8.4% if held; +$2.8M over 15 months | Description of one survivor |
 | 15 | Option-implied value, paper (`pmarb/taker.py`) | 1 rule: 5c threshold, strike-by-strike Deribit volatility, exit at fair value | Started 2026-12-01 | Open |
+| 16 | Deadline ladders ("by March 31" against "by June 30") | 436 ladders, 1,981 pairs | $1.54 after fees in total. A first run showed $9,321: deadlines written without a year were dated a year late | Dropped |
 
 ## Reserved data
 

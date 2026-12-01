@@ -20,7 +20,7 @@ Scripts take a working directory or file paths as arguments and write there; not
 | Liquidity reward survey | `rewards/survey.py`, `analyze.py` | Median estimated reward 0.45% of tied-up capital a day, higher in thin markets. An estimate only; it ignores what fills cost. |
 | Crypto target prices against option-implied value | `crypto_targets/collect.py`, `collect_trades.py`, `backtest_trades.py` (and `backtest.py`, kept as a warning) | On logged prices the rule shows +38% per dollar, which is an artefact. On executed prices: +9% per dollar, standard error 13. A lead, not evidence. |
 | What the top crypto account does | `crypto_targets/account_pull.py`, `account_xray.py` | It buys below option-model value with 81% of its dollars and sells at about model value. One account, chosen because it ranks first. |
-| Threshold ladders, split + convert, niche map | `structure/ladder_scan.py`, `split_convert.py`, `niche_map.py` | One real ladder violation, not worth the capital lock-up. Split + convert does not make the kept outcomes free: they cost about their own ask. |
+| Threshold ladders, deadline ladders, split + convert, niche map | `structure/ladder_scan.py`, `deadline_scan.py`, `split_convert.py`, `niche_map.py` | One real ladder violation, not worth the capital lock-up. Split + convert does not make the kept outcomes free: they cost about their own ask. |
 
 ## Rules for calling something a result
 
