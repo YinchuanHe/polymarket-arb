@@ -1,0 +1,2 @@
+# Only for pmarb/live.py, the real-money calibration. The paper trader does not need it.
+polymarket-client>=0.20,<0.21
