@@ -1,0 +1,35 @@
+# Trial log
+
+Everything that has been tested, including what failed. The more things are tried, the more likely one of them looks good by chance, so a new result is judged against this whole list and not on its own.
+
+**Tally at 2026-12-01: 14 directions, roughly 110 variants or result cells. None clears the bar in `research/README.md`.**
+
+| # | Direction | Variants tried | Result | Status |
+|---|---|---|---|---|
+| 1 | Structural arbitrage in multi-outcome events (buy all YES, buy NO sets) | 2 set types over 16,134 events | $0.72 after fees in total | Dropped |
+| 2 | Maker markout on public trades (small fills, front of queue assumed) | 2 reference prices × category, tier, spread, size | +0.35% to +0.5% of flow | Superseded by 10: the front-of-queue assumption does not hold |
+| 3 | Spread market making, paper | join; step inside; touch-fill and move-past-fill rules | −$60 in 7 hours on $1,047 filled | To be stopped at the 24-hour review |
+| 4 | Reward farm, paper | 1 depth (60% of range), minimum size | Fills about flat, estimated rewards about $5 an hour after 6 hours | Open: the reward figure is an estimate |
+| 5 | Buying near-certain outcomes | logged-price first entry (biased by volume selection); per-event share weighting (biased); first executed trade per market (kept) × 7 price buckets × 2 roles | No edge at 0.95 and above, all within error | Dropped |
+| 6 | Copying profitable wallets | 3 wallet groups × 4 delays × 3 horizons | Past winners do not persist; follower −5.6% (se 3.5) | Dropped |
+| 7 | Weather markets against a public forecast | 2 decision times × 2 models × 4 thresholds | Market far sharper; −32% to −52% per dollar | Dropped |
+| 8 | Threshold ladders (ordering violations) | 607 ladders | 1 real violation, 0.76% for up to 13 months of lock-up | Dropped |
+| 9 | Liquidity reward survey | 2 quote placements × 2 category sets | Median 0.45% of capital a day, estimated | Input to 4 |
+| 10 | Replay on historical books, single markets | 8 quoting rules × 6 blocks | All negative: spread rule −0.92% of dollars filled at 60 min (se 0.28) | Decided against 3 |
+| 11 | Replay on historical books, complete-set market making | 4 variants × 6 blocks | All negative at midpoint, close-out and resolution | Dropped |
+| 12 | Split + convert, keep the long shots | 2 cut-offs × 2 universes | Kept basket costs about its own ask; no arbitrage | Dropped |
+| 13 | Crypto target prices against option-implied value | logged prices (artefact: +38%); executed prices × 3 families × 4 thresholds × time-left, price and half-period splits (about 40 cells) | +9% per dollar, se 13, t about 0.7; one cell of seven at t 2.3 | Lead only. Not evidence |
+| 14 | Trade pattern of the top crypto account | 1 account, chosen because it ranks first | 81% of its dollars bought below model value; +8.4% if held; +$2.8M over 15 months | Description of one survivor |
+
+## Reserved data
+
+These blocks of the PMXT order book archive have not been downloaded or looked at. They are for one final check of a strategy that is about to receive real money, and each may be opened once.
+
+| Block (UTC start, 7 hours) | Opened |
+|---|---|
+| 2026-06-10T08 | no |
+| 2026-06-24T16 | no |
+| 2026-07-13T04 | no |
+| 2026-08-01T10 | no |
+
+Only the hour 2026-08-01T12 has been confirmed to exist (size check, not read).
