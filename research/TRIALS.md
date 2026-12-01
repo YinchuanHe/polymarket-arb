@@ -22,6 +22,7 @@ Everything that has been tested, including what failed. The more things are trie
 | 14 | Trade pattern of the top crypto account | 1 account, chosen because it ranks first | 81% of its dollars bought below model value; +8.4% if held; +$2.8M over 15 months | Description of one survivor |
 | 15 | Option-implied value, paper (`pmarb/taker.py`) | 1 rule: 5c threshold, strike-by-strike Deribit volatility, exit at fair value | Started 2026-12-01 | Open |
 | 16 | Deadline ladders ("by March 31" against "by June 30") | 436 ladders, 1,981 pairs | $1.54 after fees in total. A first run showed $9,321: deadlines written without a year were dated a year late | Dropped |
+| 17 | Obscure event markets (small, unnoticed, not weather or price markets) | final-volume tiers (biased: +12c to +16c, discarded); ex-ante tiers (open 7+ days, under $500 / $500-5k / over $5k traded so far) × 2 sides × 6 price buckets × with and without elections, about 75 cells; 1 pooled cut | Outside elections nothing reaches t 2: takers buying NO +1.9c a share after fees (se 2.4), buying YES −1.4c (se 2.6). The one strong cell, NO at 0.50-0.70, is midterm markets: one correlated outcome. Median trade $10 | Dropped |
 
 ## Reserved data
 
