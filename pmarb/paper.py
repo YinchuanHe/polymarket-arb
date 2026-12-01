@@ -36,6 +36,9 @@ Two strategies run side by side, each with its own cash, state and logs:
 - "farm": quote the minimum size that earns liquidity rewards, set back from the
   midpoint, in the markets where that is estimated to pay most per dollar. It is
   there to measure whether those rewards outweigh what the fills cost.
+
+A third, "options" (pmarb/taker.py), takes liquidity in crypto target-price markets
+when the price is far from option-implied value. It runs in the same loop.
 State lives in data/paper/run<N>/ so a restart carries on where it stopped; N is
 Config.run, which changes with the fill rules so that each set starts from a clean slate. Set
 STATUS_TOKEN to also serve a read-only HTTP view of the run (pmarb/status.py).
@@ -623,20 +626,25 @@ def main() -> None:
     args = p.parse_args()
     cfg = Config()
     out = Path(args.out) / f"run{cfg.run}"
+    from .taker import Taker, TakerConfig  # here, because taker.py imports from this module
+
     farm_out = Path(args.out) / FARM.run
+    opt_cfg = TakerConfig()
+    opt_out = Path(args.out) / opt_cfg.run
     if args.report:
         print(report(out, cfg))
         print("\nReward farm\n" + report(farm_out, FARM))
+        print("\nOption-implied value\n" + report(opt_out, opt_cfg))
         return
     token = os.environ.get("STATUS_TOKEN")
     if token:  # optional read-only view of the run; see pmarb/status.py
         from .status import serve
 
         port = int(os.environ.get("PORT", "8080"))
-        serve(out, cfg, token, port, runs={"farm": (farm_out, FARM)})
+        serve(out, cfg, token, port, runs={"farm": (farm_out, FARM), "options": (opt_out, opt_cfg)})
         print(f"status endpoint listening on :{port}", flush=True)
     api = Api()
-    run([Paper(api, cfg, out), Paper(api, FARM, farm_out)], args.cycles)
+    run([Paper(api, cfg, out), Paper(api, FARM, farm_out), Taker(api, opt_cfg, opt_out)], args.cycles)
 
 
 if __name__ == "__main__":

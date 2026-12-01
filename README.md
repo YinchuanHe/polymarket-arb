@@ -54,6 +54,8 @@ Tests the small-size maker strategy without placing orders. It rests a virtual $
 
 A second strategy, the reward farm, runs beside it with its own $1,000, state and logs (`data/paper/farm1/`). Every hour it ranks all rewarded markets by estimated reward per dollar tied up, takes up to 25 (one per event, more than a day from resolution), and rests the minimum rewarded size on both sides, 60% of the way from the midpoint to the edge of the reward range. It exists to measure whether liquidity rewards outweigh what the fills cost, so read its P&L and its `rewards` estimate together.
 
+A third strategy, `pmarb/taker.py`, takes liquidity instead of providing it. For Bitcoin and Ethereum markets of the form "above K on a date" or "reaches K during a period" it computes the probability implied by the spot price and Deribit's option marks, buys YES or NO at the prices showing in the book when that differs from the price by more than five cents after the taker fee, and sells when the book comes back to fair value. It deploys at most $300 of its $1,000, half of it at most in bets that all win the same way. State and logs are in `data/paper/opt1/`. On historical executed prices this rule earned +9% per dollar with a standard error of 13, so it is a lead being watched, not a result.
+
 It polls over REST every 20 seconds, so it reacts slower than a live bot would. That makes the adverse-selection side of the result pessimistic and the fill side roughly fair.
 
 ### Watching a remote run
@@ -64,7 +66,7 @@ Set `STATUS_TOKEN` in the environment and the paper trader also serves a read-on
 curl -H "Authorization: Bearer $STATUS_TOKEN" https://your-host/status
 ```
 
-`/status` returns the config, running commit, latest equity, positions, resting orders and each market's reward settings and estimated reward so far. `/fills?since=TS` and `/equity?since=TS` return logged rows after a timestamp. Add `run=farm` to read the reward farm instead. `/health` needs no token. Nothing can be changed through it; strategy changes go through git.
+`/status` returns the config, running commit, latest equity, positions, resting orders and each market's reward settings and estimated reward so far. `/fills?since=TS` and `/equity?since=TS` return logged rows after a timestamp. Add `run=farm` to read the reward farm, or `run=options` for the option-implied strategy. `/health` needs no token. Nothing can be changed through it; strategy changes go through git.
 
 ## Real-money calibration (not running anywhere)
 
