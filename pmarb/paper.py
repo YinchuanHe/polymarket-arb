@@ -18,13 +18,19 @@ The trade tape is served from a five-minute cache, so each poll asks for a fresh
 Even then it trails the order book by a few seconds, so two more rules stop the fills
 that hurt most from going missing:
 
-- when the other side of the book reaches an order's price, the order is filled there
-  and then: a real order at that price would have been hit before the book got there;
+- when the other side of the book moves past an order's price, the order is filled there
+  and then: a real order would have been hit on the way. The other side merely arriving
+  at the same price does not count, because that is usually another maker stepping into
+  the spread, who would have stayed a tick away had a real order been there;
 - an order that is pulled or moved still takes the trades that happened while it was
   resting, for as long as the tape may be late in reporting them.
 
 It pulls its quotes for a cooldown after a large taker trade or a fast move.
-State lives in data/paper/ so a restart carries on where it stopped. Set
+
+It also estimates the liquidity reward its resting orders would earn (see
+reward_share). That estimate is logged next to the P&L and is never part of it.
+State lives in data/paper/run<N>/ so a restart carries on where it stopped; N is
+Config.run, which changes with the fill rules so that each set starts from a clean slate. Set
 STATUS_TOKEN to also serve a read-only HTTP view of the run (pmarb/status.py).
 """
 
@@ -62,6 +68,7 @@ class Config:
     improve: bool = True  # step one tick inside the spread when there is room, to be first in line
     max_queue_frac: float = 0.02  # when joining, skip a side whose queue is worth more than this share of 24h volume
     tape_lag_s: int = 60  # how late a fresh copy of the trade tape can be in reporting a trade
+    run: str = "2"  # bumped when the fill rules change, so results under different rules never mix
 
 
 @dataclass
@@ -86,6 +93,10 @@ class Book:
     min_size: float = 5.0
     tick: float = 0.01
     volume24hr: float = 0.0
+    reward_rate: float = 0.0  # liquidity reward pool for this market, dollars a day
+    reward_spread: float = 0.0  # orders within this distance of the midpoint score
+    reward_min_size: float = 0.0  # shares; smaller orders score nothing
+    reward: float = 0.0  # estimated reward earned so far, not part of cash or P&L
     pos: float = 0.0  # YES shares; negative is short YES (long NO)
     cash: float = 0.0  # cash flow from fills in this market
     orders: dict = field(default_factory=dict)  # side -> Order
@@ -168,18 +179,63 @@ def apply_trades(order: Order, trades) -> float:
 
 
 def crossed_fill(order: Order, bid: float, bid_size: float, ask: float, ask_size: float) -> float:
-    """Shares of `order` filled because the other side of the book now rests at or through its price.
+    """Shares of `order` filled because the other side of the book now rests beyond its price.
 
-    A real order there would have been matched first, so this is a fill the tape has not
-    reported yet. It is capped at the size showing on the other side. Mutates the order.
+    A real order there would have been matched on the way, so this is a fill the tape has
+    not reported. It is capped at the size showing on the other side. Mutates the order.
+
+    The other side resting at exactly our price is not a fill. In a two-tick spread makers
+    on both sides step to the middle tick, and one who found a real order there would have
+    stayed back instead of trading with it.
     """
     if order.side == "bid":
-        reached, showing = ask <= order.price + 1e-9, ask_size
+        passed, showing = ask < order.price - 1e-9, ask_size
     else:
-        reached, showing = bid >= order.price - 1e-9, bid_size
-    take = min(order.size, showing) if reached else 0.0
+        passed, showing = bid > order.price + 1e-9, bid_size
+    take = min(order.size, showing) if passed else 0.0
     order.size -= take
     return take
+
+
+def reward_terms(m: dict) -> dict:
+    """A market's liquidity reward settings, as Book fields."""
+    return {
+        "reward_rate": sum(float(r.get("rewardsDailyRate") or 0) for r in (m.get("clobRewards") or [])),
+        "reward_spread": float(m.get("rewardsMaxSpread") or 0) / 100,  # quoted in cents
+        "reward_min_size": float(m.get("rewardsMinSize") or 0),
+    }
+
+
+def reward_share(orders: dict, bids: list, asks: list, max_spread: float, min_size: float) -> float:
+    """Estimated share of a market's liquidity reward our resting orders earn at this moment.
+
+    Follows Polymarket's published scoring: an order of at least `min_size` shares within
+    `max_spread` of the midpoint scores ((max_spread - distance) / max_spread)^2 * shares.
+    A maker is credited with the smaller of its bid and ask scores, or a third of the
+    larger one while the midpoint is between 0.10 and 0.90. Rewards are split in
+    proportion to that credit.
+
+    The book does not show who owns which order, so everyone else is credited with the
+    average of the book's two sides, which is the most they could be getting. The size
+    adjustment Polymarket applies to the midpoint is ignored.
+    """
+    if max_spread <= 0 or not orders or not bids or not asks:
+        return 0.0
+    ours = {"bid": orders.get("bid"), "ask": orders.get("ask")}
+    bid = max(bids[0][0], ours["bid"].price) if ours["bid"] else bids[0][0]  # our orders move the midpoint too
+    ask = min(asks[0][0], ours["ask"].price) if ours["ask"] else asks[0][0]
+    mid = (bid + ask) / 2
+
+    def score(price: float, size: float) -> float:
+        room = max_spread - abs(price - mid)
+        return (room / max_spread) ** 2 * size if room > 1e-9 else 0.0
+
+    q_bid, q_ask = (score(o.price, o.size) if o and o.size >= min_size else 0.0 for o in (ours["bid"], ours["ask"]))
+    mine = min(q_bid, q_ask)
+    if 0.10 <= mid <= 0.90:
+        mine = max(mine, max(q_bid, q_ask) / 3)
+    others = (sum(score(p, s) for p, s in bids) + sum(score(p, s) for p, s in asks)) / 2
+    return mine / (mine + others) if mine > 0 else 0.0
 
 
 def exposure(pos: float, mid: float) -> float:
@@ -230,6 +286,7 @@ class Paper:
         self.books: dict[str, Book] = {}
         self.started = int(time.time())
         self.last_select = 0.0
+        self.last_cycle = 0.0
         self.halted = False
         out.mkdir(parents=True, exist_ok=True)
         self._load()
@@ -265,11 +322,13 @@ class Paper:
                 b.active, b.orders, b.retired = False, {}, []
         for m in picked:
             cid = m["conditionId"]
-            tick = float(m.get("orderPriceMinTickSize") or 0.01)
-            volume = float(m.get("volume24hr") or 0)
+            terms = {"tick": float(m.get("orderPriceMinTickSize") or 0.01),
+                     "volume24hr": float(m.get("volume24hr") or 0), **reward_terms(m)}
             if cid in self.books:
                 b = self.books[cid]
-                b.active, b.tick, b.volume24hr = True, tick, volume
+                b.active = True
+                for name, value in terms.items():
+                    setattr(b, name, value)
                 continue
             self.books[cid] = Book(
                 slug=m.get("slug", ""),
@@ -278,9 +337,8 @@ class Paper:
                 yes_token=token_ids(m)[0],
                 category=category(m),
                 min_size=float(m.get("orderMinSize") or 5),
-                tick=tick,
-                volume24hr=volume,
                 last_trade_ts=int(time.time()),
+                **terms,
             )
         self.last_select = time.time()
 
@@ -290,6 +348,9 @@ class Paper:
             self.reselect()
         live = [b for b in self.books.values() if b.active or abs(b.pos) > 1e-9]
         books = self.api.books([b.yes_token for b in live])
+        # Credit rewards for the time since the last poll, but not for time spent down.
+        elapsed = min(time.time() - self.last_cycle, 2 * self.cfg.poll_s) if self.last_cycle else 0.0
+        self.last_cycle = time.time()
         equity = self.cfg.start_cash
         deployed = 0.0
         for b in live:
@@ -302,6 +363,8 @@ class Paper:
             mid = (bid + ask) / 2
             if b.active and not self.halted:
                 self._trade(b, now, bid, bid_size, ask, ask_size, mid)
+                share = reward_share(b.orders, ob["bids"], ob["asks"], b.reward_spread, b.reward_min_size)
+                b.reward += b.reward_rate * share * elapsed / 86400
             b.last_mid = mid
             equity += b.cash + b.pos * mid
             deployed += exposure(b.pos, mid)
@@ -316,6 +379,7 @@ class Paper:
             "deployed": round(deployed, 2),
             "markets": sum(b.active for b in self.books.values()),
             "resting": sum(len(b.orders) for b in self.books.values()),
+            "rewards": round(sum(b.reward for b in self.books.values()), 4),
             "halted": self.halted,
         }
         self._log("equity.jsonl", snap)
@@ -397,7 +461,7 @@ class Paper:
                 snap = self.cycle()
                 print(f"[{datetime.fromtimestamp(snap['ts'], timezone.utc):%H:%M:%S}] equity ${snap['equity']:.2f} "
                       f"pnl {snap['pnl']:+.2f} deployed ${snap['deployed']:.0f} markets {snap['markets']} "
-                      f"resting {snap['resting']}{' HALTED' if snap['halted'] else ''}", flush=True)
+                      f"resting {snap['resting']} rewards ~${snap['rewards']:.2f}{' HALTED' if snap['halted'] else ''}", flush=True)
             except Exception as e:  # stay up through API hiccups
                 print(f"cycle failed: {e}", flush=True)
             n += 1
@@ -423,6 +487,7 @@ def report(out: Path, cfg: Config) -> str:
         f"Fills: {len(fills)}  traded ${volume:,.2f}  spread captured at fill ${captured:+.2f}",
         f"P&L: {last['pnl']:+.2f} on ${cfg.start_cash:,.0f}  (deployed now ${last['deployed']:.2f}, "
         f"worst {min(e['pnl'] for e in equity):+.2f}, best {max(e['pnl'] for e in equity):+.2f})",
+        f"Estimated liquidity rewards: ${last.get('rewards', 0.0):.2f} (not included in P&L)",
     ]
     by = {}
     for f in fills:
@@ -441,17 +506,18 @@ def main() -> None:
     p.add_argument("--out", default="data/paper")
     args = p.parse_args()
     cfg = Config()
+    out = Path(args.out) / f"run{cfg.run}"
     if args.report:
-        print(report(Path(args.out), cfg))
+        print(report(out, cfg))
         return
     token = os.environ.get("STATUS_TOKEN")
     if token:  # optional read-only view of the run; see pmarb/status.py
         from .status import serve
 
         port = int(os.environ.get("PORT", "8080"))
-        serve(Path(args.out), cfg, token, port)
+        serve(out, cfg, token, port)
         print(f"status endpoint listening on :{port}", flush=True)
-    Paper(Api(), cfg, Path(args.out)).run(args.cycles)
+    Paper(Api(), cfg, out).run(args.cycles)
 
 
 if __name__ == "__main__":

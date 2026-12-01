@@ -2,7 +2,10 @@ import json
 import math
 from datetime import datetime, timezone
 
-from pmarb.paper import Book, Config, Order, Paper, apply_trades, crossed_fill, desired_quotes, exposure, select_markets
+import time
+
+from pmarb.paper import (Book, Config, Order, Paper, apply_trades, crossed_fill, desired_quotes, exposure,
+                         reward_share, reward_terms, select_markets)
 
 CFG = Config()
 
@@ -47,10 +50,11 @@ def test_a_pulled_order_only_takes_trades_from_while_it_rested():
 def test_the_book_reaching_our_price_fills_us():
     bid = Order("bid", 0.41, 48, queue=0, ts=0)
     assert crossed_fill(bid, 0.39, 500, 0.42, 500) == 0  # the ask is still above us
-    assert crossed_fill(bid, 0.39, 500, 0.41, 30) == 30  # only 30 shares are offered at our price
+    assert crossed_fill(bid, 0.39, 500, 0.41, 500) == 0  # an ask arriving at our price is another maker, not a fill
+    assert crossed_fill(bid, 0.38, 500, 0.40, 30) == 30  # only 30 shares are offered below us
     assert crossed_fill(bid, 0.37, 500, 0.40, 500) == 18 and bid.size == 0
     ask = Order("ask", 0.42, 34, queue=200, ts=0)  # the queue ahead of us must have gone first
-    assert crossed_fill(ask, 0.41, 500, 0.43, 500) == 0
+    assert crossed_fill(ask, 0.42, 500, 0.43, 500) == 0
     assert crossed_fill(ask, 0.44, 500, 0.47, 500) == 34
 
 
@@ -208,10 +212,10 @@ def test_a_fill_taken_from_the_book_is_not_counted_again_when_the_tape_reports_i
     paper, book = paper_book(tmp_path, tape, last_trade_ts=100)
     paper._trade(book, 100, 0.40, 500, 0.41, 500, 0.405)
     shares = book.orders["ask"].size
-    paper._trade(book, 120, 0.41, 500, 0.42, 500, 0.415)  # the 0.41 ask was bought out: we were filled
+    paper._trade(book, 120, 0.42, 500, 0.43, 500, 0.425)  # the market went up through our 0.41 ask: we were filled
     assert math.isclose(book.pos, -shares)
-    tape.publish(110, "BUY", 0.41, 500 + shares)
-    paper._trade(book, 200, 0.41, 500, 0.42, 500, 0.415)
+    tape.publish(110, "BUY", 0.42, 1000 + shares)
+    paper._trade(book, 200, 0.42, 500, 0.43, 500, 0.425)
     assert math.isclose(book.pos, -shares) and [f["via"] for f in fills(tmp_path)] == ["book"]
 
 
@@ -224,6 +228,76 @@ def test_pulled_orders_are_forgotten_once_the_tape_has_caught_up(tmp_path):
     assert book.retired == []
 
 
+def resting(bid=None, ask=None):
+    orders = {}
+    if bid:
+        orders["bid"] = Order("bid", bid[0], bid[1], 0, 0)
+    if ask:
+        orders["ask"] = Order("ask", ask[0], ask[1], 0, 0)
+    return orders
+
+
+BIDS, ASKS = [(0.40, 100.0), (0.30, 999.0)], [(0.42, 100.0), (0.60, 999.0)]  # the far levels are out of range
+
+
+def test_reward_share_matches_an_equal_two_sided_quote():
+    # Midpoint 0.41, 3c range: each 100-share level scores (2/3)^2 * 100, ours and theirs alike.
+    assert math.isclose(reward_share(resting((0.40, 100), (0.42, 100)), BIDS, ASKS, 0.03, 50), 0.5)
+
+
+def test_reward_share_for_one_side_is_a_third_except_at_the_extremes():
+    assert math.isclose(reward_share(resting(bid=(0.40, 100)), BIDS, ASKS, 0.03, 50), (1 / 3) / (1 / 3 + 1))
+    low_bids, low_asks = [(0.04, 100.0)], [(0.06, 100.0)]
+    assert reward_share(resting(bid=(0.04, 100)), low_bids, low_asks, 0.03, 50) == 0
+    assert reward_share(resting((0.04, 100), (0.06, 100)), low_bids, low_asks, 0.03, 50) > 0
+
+
+def test_orders_too_small_or_too_far_earn_no_reward():
+    assert reward_share(resting((0.40, 40), (0.42, 40)), BIDS, ASKS, 0.03, 50) == 0  # under the minimum size
+    assert reward_share(resting((0.40, 100), (0.42, 100)), BIDS, ASKS, 0.01, 50) == 0  # 1c from mid with a 1c range
+    assert reward_share(resting((0.40, 100), (0.42, 100)), BIDS, ASKS, 0.0, 50) == 0  # no reward programme
+    assert reward_share({}, BIDS, ASKS, 0.03, 50) == 0
+
+
+def test_stepping_inside_the_spread_earns_a_bigger_share():
+    wide_bids, wide_asks = [(0.40, 100.0)], [(0.44, 100.0)]
+    joined = reward_share(resting((0.40, 100), (0.44, 100)), wide_bids, wide_asks, 0.03, 50)
+    inside = reward_share(resting((0.41, 100), (0.43, 100)), wide_bids, wide_asks, 0.03, 50)
+    assert inside > joined > 0
+
+
+def test_reward_terms_are_read_from_the_market():
+    m = {"clobRewards": [{"rewardsDailyRate": 100}, {"rewardsDailyRate": 25}], "rewardsMaxSpread": 4.5, "rewardsMinSize": 50}
+    assert reward_terms(m) == {"reward_rate": 125.0, "reward_spread": 0.045, "reward_min_size": 50.0}
+    assert reward_terms({}) == {"reward_rate": 0.0, "reward_spread": 0.0, "reward_min_size": 0.0}
+
+
+class Exchange(Tape):
+    """One rewarded market with a fixed book, enough to run whole polling cycles."""
+
+    def top_markets(self, n):
+        return [market("0x1", "e1", bestBid=0.40, bestAsk=0.41, rewardsMaxSpread=3.0, rewardsMinSize=20,
+                       clobRewards=[{"rewardsDailyRate": 864.0}], endDate="2099-01-01T00:00:00Z")]
+
+    def books(self, tokens):
+        return {"1": {"bids": [(0.40, 150.0)], "asks": [(0.41, 150.0)], "ts": 0}}
+
+
+def test_rewards_build_up_with_time_and_stay_out_of_the_pnl(tmp_path):
+    paper = Paper(Exchange(), CFG, tmp_path)
+    first = paper.cycle()
+    assert first["rewards"] == 0 and first["resting"] == 2  # nothing is credited before the first poll
+    book = paper.books["0x1"]
+    share = reward_share(book.orders, [(0.40, 150.0)], [(0.41, 150.0)], 0.03, 20)
+    assert 0 < share < 0.5  # 50 and 33.9 shares against 150 a side
+    paper.last_cycle = time.time() - 20
+    snap = paper.cycle()
+    assert math.isclose(snap["rewards"], 864 * share * 20 / 86400, rel_tol=0.05)  # $864 a day is 1c a second
+    assert snap["pnl"] == 0
+    paper.last_cycle = time.time() - 3600  # an hour of downtime is credited as two polls at most
+    assert paper.cycle()["rewards"] < snap["rewards"] * 3.2
+
+
 def test_state_saved_before_these_fields_existed_still_loads(tmp_path):
     old = {"slug": "s", "question": "q", "condition_id": "0x1", "yes_token": "tok", "category": "economics",
            "min_size": 5.0, "pos": 3.0, "cash": -1.2, "last_mid": 0.4, "last_trade_ts": 0,
@@ -233,3 +307,4 @@ def test_state_saved_before_these_fields_existed_still_loads(tmp_path):
     book = Paper(Tape(), CFG, tmp_path).books["0x1"]
     assert book.pos == 3.0 and book.tick == 0.01 and book.volume24hr == 0.0
     assert book.orders["bid"].end == 0 and book.retired == []
+    assert book.reward == 0 and book.reward_rate == 0
