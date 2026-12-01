@@ -66,6 +66,34 @@ curl -H "Authorization: Bearer $STATUS_TOKEN" https://your-host/status
 
 `/status` returns the config, running commit, latest equity, positions, resting orders and each market's reward settings and estimated reward so far. `/fills?since=TS` and `/equity?since=TS` return logged rows after a timestamp. Add `run=farm` to read the reward farm instead. `/health` needs no token. Nothing can be changed through it; strategy changes go through git.
 
+## Real-money calibration (not running anywhere)
+
+```bash
+python -m pmarb.live run
+```
+
+The reward income in the paper farm is an estimate, and Polymarket only pays rewards on real orders. `pmarb/live.py` is a small test to check the estimate against what is actually paid: it quotes the farm's minimum-size orders in up to four rewarded markets with a $150 budget and logs the estimate, whether each order is scoring, and the rewards paid per day.
+
+Without `--live` it is a dry run that sends nothing. Real orders need `--live`, `PMARB_LIVE=yes` in the environment, credentials (see the module docstring) and a pass from Polymarket's own location check. Every order is a post-only buy that expires by itself after ten minutes; a $30 loss, a file named `STOP` in the output directory, Ctrl-C or SIGTERM cancel the orders it placed. The deployed paper service does not start it.
+
+```bash
+pip install -r requirements.txt -r requirements-live.txt
+```
+
+```bash
+python -m pmarb.live preflight
+```
+
+```bash
+PMARB_LIVE=yes python -m pmarb.live run --live
+```
+
+```bash
+python -m pmarb.live report
+```
+
+It has only been exercised in dry-run mode and against a fake exchange in the tests. The first live run should be watched.
+
 ## Research
 
 The studies behind the strategy choices (historical order book replay, calibration, copy trading, weather, reward survey) are in `research/`, with their outputs in `reports/`. See `research/README.md`.
