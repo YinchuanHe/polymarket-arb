@@ -52,6 +52,8 @@ python -m pmarb.paper --report
 
 Tests the small-size maker strategy without placing orders. It rests a virtual $20 bid and ask at the best prices of up to 20 liquid, tight, fee-paying markets, skipping the categories where makers lost in the markout study and anything within a day of resolution or kick-off. When the spread is three ticks or more it quotes one tick inside it on both sides, so it is first in line; with two ticks only the side with the longer queue steps in. Where it can only join the best price, it skips a side whose queue is worth more than 2% of the market's 24h volume. Fills come from the public trade tape under pessimistic queue rules for joined levels and an optimistic one for improved levels (see the module docstring). That tape is cached for five minutes per URL, so each poll asks for a fresh copy. Because even a fresh copy trails the book by a few seconds, an order is also filled as soon as the other side of the book moves past its price, and an order that was pulled still takes the trades that happened while it rested. Quotes are pulled for ten minutes after a $2,000 taker trade or a 2c move between polls, and everything halts at a $200 loss. It also estimates the liquidity reward its resting orders would earn, using Polymarket's published scoring and assuming every other order in the book is credited in full. The estimate is logged as `rewards` beside the P&L and is not part of it. State and logs live in `data/paper/run<N>/`, so a restart carries on; `N` changes whenever the fill rules do, so results under different rules never mix.
 
+A second strategy, the reward farm, runs beside it with its own $1,000, state and logs (`data/paper/farm1/`). Every hour it ranks all rewarded markets by estimated reward per dollar tied up, takes up to 25 (one per event, more than a day from resolution), and rests the minimum rewarded size on both sides, 60% of the way from the midpoint to the edge of the reward range. It exists to measure whether liquidity rewards outweigh what the fills cost, so read its P&L and its `rewards` estimate together.
+
 It polls over REST every 20 seconds, so it reacts slower than a live bot would. That makes the adverse-selection side of the result pessimistic and the fill side roughly fair.
 
 ### Watching a remote run
@@ -62,7 +64,7 @@ Set `STATUS_TOKEN` in the environment and the paper trader also serves a read-on
 curl -H "Authorization: Bearer $STATUS_TOKEN" https://your-host/status
 ```
 
-`/status` returns the config, running commit, latest equity, positions, resting orders and each market's reward settings and estimated reward so far. `/fills?since=TS` and `/equity?since=TS` return logged rows after a timestamp. `/health` needs no token. Nothing can be changed through it; strategy changes go through git.
+`/status` returns the config, running commit, latest equity, positions, resting orders and each market's reward settings and estimated reward so far. `/fills?since=TS` and `/equity?since=TS` return logged rows after a timestamp. Add `run=farm` to read the reward farm instead. `/health` needs no token. Nothing can be changed through it; strategy changes go through git.
 
 ## Tests
 

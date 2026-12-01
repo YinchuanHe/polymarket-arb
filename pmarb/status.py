@@ -5,6 +5,8 @@
     GET /fills?since=TS      fills logged after TS (newest 500 by default)
     GET /equity?since=TS     equity snapshots after TS (newest 500 by default)
 
+Add `run=farm` to any of the three to read the reward-farm strategy instead of the main one.
+
 Everything except /health needs `Authorization: Bearer <STATUS_TOKEN>`. There are
 no endpoints that change anything. The server only starts when STATUS_TOKEN is set.
 """
@@ -51,7 +53,9 @@ def snapshot(out: Path, cfg) -> dict:
     }
 
 
-def make_handler(out: Path, cfg, token: str):
+def make_handler(out: Path, cfg, token: str, runs: dict | None = None):
+    runs = {"": (out, cfg), **(runs or {})}  # name -> (directory, config)
+
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code: int, body, content_type="application/json") -> None:
             data = body.encode() if isinstance(body, str) else json.dumps(body, ensure_ascii=False).encode()
@@ -74,10 +78,14 @@ def make_handler(out: Path, cfg, token: str):
                 limit = max(1, min(MAX_ROWS, int(query.get("limit", [str(MAX_ROWS)])[0])))
             except ValueError:
                 return self._send(400, {"error": "since and limit must be integers"})
+            name = query.get("run", [""])[0]
+            if name not in runs:
+                return self._send(404, {"error": "unknown run"})
+            run_out, run_cfg = runs[name]
             if url.path == "/status":
-                return self._send(200, snapshot(out, cfg))
+                return self._send(200, snapshot(run_out, run_cfg))
             if url.path in ("/fills", "/equity"):
-                return self._send(200, _rows(out / f"{url.path[1:]}.jsonl", since, limit))
+                return self._send(200, _rows(run_out / f"{url.path[1:]}.jsonl", since, limit))
             self._send(404, {"error": "not found"})
 
         def log_message(self, *args) -> None:  # keep the trader's log readable
@@ -86,10 +94,10 @@ def make_handler(out: Path, cfg, token: str):
     return Handler
 
 
-def serve(out: Path, cfg, token: str, port: int, host: str = "0.0.0.0") -> ThreadingHTTPServer:
+def serve(out: Path, cfg, token: str, port: int, host: str = "0.0.0.0", runs: dict | None = None) -> ThreadingHTTPServer:
     """Start the status server on a daemon thread and return it."""
     if not token:
         raise ValueError("refusing to serve status without a token")
-    server = ThreadingHTTPServer((host, port), make_handler(out, cfg, token))
+    server = ThreadingHTTPServer((host, port), make_handler(out, cfg, token, runs))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
