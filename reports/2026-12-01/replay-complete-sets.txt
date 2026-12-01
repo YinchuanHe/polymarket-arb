@@ -1,0 +1,50 @@
+
+ALL EVENTS: 359 event-blocks (93 event-days), median 9 outcomes, median sum of asks 1.027, of bids 0.965
+variant       fills  $ traded sets done | P&L at mid   (se)  won | if closed out | at resolution   (se)    n | per event-day peak capital
+sell_join      3220     6,395       397 |    -113.67   37.8  36% |       -279.65 |        -83.61  192.1  302 |         -1.22           19
+sell_inside    4697     8,523       628 |    -118.93   41.7  42% |       -368.65 |       -153.63  217.1  302 |         -1.28           23
+both_join      7311    16,520         0 |    -330.00   55.5  34% |       -595.59 |       -374.14  195.0  302 |         -3.55           22
+both_inside   12054    25,876         0 |    -346.40   56.3  41% |       -759.01 |       -413.46  223.4  302 |         -3.73           26
+
+EVENTS WHERE EVERY OUTCOME HAD A LIVE BOOK (complete sets possible): 150 event-blocks (38 event-days), median 8 outcomes, median sum of asks 1.031, of bids 0.962
+variant       fills  $ traded sets done | P&L at mid   (se)  won | if closed out | at resolution   (se)    n | per event-day peak capital
+sell_join       641     2,127       397 |     -26.82   17.9  28% |        -89.80 |       -192.58  124.2  134 |         -0.70           15
+sell_inside    1105     3,006       628 |     -51.02   25.6  36% |       -160.31 |       -118.53  135.7  134 |         -1.33           19
+both_join      1625     5,026         0 |    -160.07   29.8  21% |       -337.74 |       -368.94  140.1  134 |         -4.17           17
+both_inside    3263     7,996         0 |    -218.95   37.0  26% |       -521.16 |       -317.50  143.5  134 |         -5.70           20
+
+EVENTS WITH OUTCOMES THAT COULD NOT BE QUOTED: 209 event-blocks (54 event-days), median 9 outcomes, median sum of asks 1.020, of bids 0.967
+variant       fills  $ traded sets done | P&L at mid   (se)  won | if closed out | at resolution   (se)    n | per event-day peak capital
+sell_join      2579     4,267         0 |     -86.85   33.2  42% |       -189.85 |       +108.97  145.9  168 |         -1.59           20
+sell_inside    3592     5,516         0 |     -67.90   33.0  46% |       -208.34 |        -35.10  169.8  168 |         -1.25           28
+both_join      5686    11,494         0 |    -169.93   46.9  44% |       -257.86 |         -5.20  134.2  168 |         -3.12           25
+both_inside    8791    17,879         0 |    -127.45   41.8  51% |       -237.85 |        -95.96  171.0  168 |         -2.34           30
+
+  complete events, busier half (> $75 traded per hour): 74 event-blocks (19 event-days), median 5 outcomes, median sum of asks 1.020, of bids 0.990
+variant       fills  $ traded sets done | P&L at mid   (se)  won | if closed out | at resolution   (se)    n | per event-day peak capital
+sell_join       426     1,679       377 |      -9.76   16.1  28% |        -40.26 |       -137.09  101.8   66 |         -0.51           20
+sell_inside     668     2,064       602 |     -14.67   22.0  32% |        -55.06 |       -109.17   92.5   66 |         -0.77           20
+both_join      1064     4,131         0 |     -81.35   24.9  23% |       -133.06 |       -260.38  105.1   66 |         -4.28           23
+both_inside    1925     6,296         0 |     -72.99   23.0  28% |       -128.19 |       -235.40   99.6   66 |         -3.84           31
+
+  complete events, quieter half: 76 event-blocks (19 event-days), median 11 outcomes, median sum of asks 1.123, of bids 0.867
+variant       fills  $ traded sets done | P&L at mid   (se)  won | if closed out | at resolution   (se)    n | per event-day peak capital
+sell_join       215       449        20 |     -17.06    7.9  28% |        -49.55 |        -55.49   71.6   68 |         -0.88           11
+sell_inside     437       942        26 |     -36.36   13.2  39% |       -105.25 |         -9.36   99.6   68 |         -1.87           17
+both_join       561       895         0 |     -78.72   16.4  18% |       -204.68 |       -108.56   92.3   68 |         -4.05           12
+both_inside    1338     1,700         0 |    -145.96   28.6  24% |       -392.97 |        -82.09  103.2   68 |         -7.52           16
+
+  complete events, sum of asks 1.04 or more at the start: 67 event-blocks (17 event-days), median 11 outcomes, median sum of asks 1.159, of bids 0.926
+variant       fills  $ traded sets done | P&L at mid   (se)  won | if closed out | at resolution   (se)    n | per event-day peak capital
+sell_join       251       581         0 |     -31.41   11.3  27% |        -72.37 |       -126.40   96.0   63 |         -1.88           18
+sell_inside     521     1,019        40 |     -52.68   18.0  37% |       -132.36 |       -107.97  102.0   63 |         -3.14           20
+both_join       584     1,104         0 |    -121.49   22.8  18% |       -265.73 |       -190.78  107.3   63 |         -7.25           20
+both_inside    1426     2,003         0 |    -174.65   27.5  24% |       -437.01 |       -200.04  105.5   63 |        -10.43           24
+
+BY BLOCK (complete events): P&L at mid and at resolution
+  2026-05-20T10:  28 events | sell_join  +11.95 /   -31.12 | sell_inside   +3.29 /   -64.22 | both_inside  -49.31 /  -134.76
+  2026-06-03T06:  37 events | sell_join   -4.53 /    -2.54 | sell_inside   -9.86 /   -12.82 | both_inside  -50.02 /   +62.02
+  2026-06-17T00:  23 events | sell_join   -2.53 /   -16.02 | sell_inside   -1.33 /   -11.84 | both_inside   -1.65 /   -48.86
+  2026-07-08T14:  16 events | sell_join   -1.28 /   -38.85 | sell_inside   -6.05 /   -28.63 | both_inside  -10.56 /    -6.15
+  2026-07-18T02:  23 events | sell_join  -18.55 /   -85.67 | sell_inside  -23.29 /   -97.20 | both_inside  -68.88 /  -192.07
+  2026-07-27T16:  23 events | sell_join  -11.88 /   -18.38 | sell_inside  -13.78 /   +96.19 | both_inside  -38.52 /    +2.33

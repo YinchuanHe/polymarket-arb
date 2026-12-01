@@ -1,0 +1,833 @@
+
+################ group: top ################
+wallets 40, with any test-window fill 35, truncated at 8k fills 13; fills 163,874; signals (wallet x token first buys >= $100) 10,036; sampled 928
+fee schedule found for 897/928 sampled signals; resolved 840; fee rates: {0.05: 750, 0.03: 86, None: 31, 0.01: 49, 0: 12}
+first fill was a taker fill: 59%
+
+  -- ALL sampled signals: 928 signals, 630 events, 34 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=  840 events= 589  mean  +0.92% (cluster SE 4.06%, t=+0.23)  per-event mean  +3.82%  median  +7.59%  sd 118.2%  win 54%
+    follower +1 min, mid   , after fee           n=  817 events= 578  mean  -1.20% (cluster SE 4.11%, t=-0.29)  per-event mean  +2.09%  median +10.02%  sd 118.2%  win 53%
+    follower +1 min, mid+1c, after fee           n=  817 events= 578  mean  -3.47% (cluster SE 3.91%, t=-0.89)  per-event mean  -0.38%  median  +8.86%  sd 112.4%  win 53%
+    follower +5 min, mid   , after fee           n=  801 events= 566  mean  -3.73% (cluster SE 3.86%, t=-0.97)  per-event mean  -0.65%  median  +7.73%  sd 110.9%  win 53%
+    follower +5 min, mid+1c, after fee           n=  801 events= 566  mean  -5.81% (cluster SE 3.71%, t=-1.57)  per-event mean  -2.86%  median  +6.63%  sd 106.8%  win 53%
+    follower +30 min, mid   , after fee          n=  717 events= 517  mean  -6.84% (cluster SE 4.17%, t=-1.64)  per-event mean  -3.23%  median  +6.08%  sd 111.5%  win 51%
+    follower +30 min, mid+1c, after fee          n=  717 events= 517  mean  -8.88% (cluster SE 4.02%, t=-2.21)  per-event mean  -5.42%  median  +5.01%  sd 107.5%  win 51%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=801 mean -1.64c (cluster SE 1.60c, t=-1.03)
+    same 703 signals copyable at all three delays: m1 -5.09%, m5 -6.84%, m30 -8.66%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=  897 events= 629  mean  +2.50% (cluster SE 4.19%, t=+0.60)  per-event mean  +4.36%  median  +5.26%  sd 123.4%  win 54%
+    follower +1 min, mid   , after fee           n=  869 events= 616  mean  +0.71% (cluster SE 4.35%, t=+0.16)  per-event mean  +2.79%  median  +5.93%  sd 126.5%  win 52%
+    follower +1 min, mid+1c, after fee           n=  869 events= 616  mean  -2.14% (cluster SE 3.94%, t=-0.54)  per-event mean  +0.07%  median  +4.75%  sd 115.4%  win 52%
+    follower +5 min, mid   , after fee           n=  852 events= 603  mean  -3.53% (cluster SE 3.65%, t=-0.97)  per-event mean  -0.68%  median  +4.84%  sd 108.4%  win 52%
+    follower +5 min, mid+1c, after fee           n=  852 events= 603  mean  -5.63% (cluster SE 3.51%, t=-1.60)  per-event mean  -2.91%  median  +3.54%  sd 104.4%  win 52%
+    follower +30 min, mid   , after fee          n=  767 events= 553  mean  -6.61% (cluster SE 3.93%, t=-1.68)  per-event mean  -3.24%  median  +2.75%  sd 108.5%  win 51%
+    follower +30 min, mid+1c, after fee          n=  767 events= 553  mean  -8.66% (cluster SE 3.78%, t=-2.29)  per-event mean  -5.42%  median  +1.48%  sd 104.6%  win 51%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=852 mean -1.50c (cluster SE 1.51c, t=-0.99)
+    same 753 signals copyable at all three delays: m1 -3.45%, m5 -6.58%, m30 -8.45%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=  812 events= 576  mean  +2.18% (cluster SE 4.15%, t=+0.53)  per-event mean  +3.94%  median  +4.82%  sd 117.5%  win 54%
+    follower +1 min, mid   , after fee           n=  789 events= 566  mean  +0.09% (cluster SE 4.22%, t=+0.02)  per-event mean  +2.31%  median  +5.34%  sd 118.0%  win 53%
+    follower +1 min, mid+1c, after fee           n=  789 events= 566  mean  -2.65% (cluster SE 3.91%, t=-0.68)  per-event mean  -0.43%  median  +3.34%  sd 110.2%  win 51%
+    follower +5 min, mid   , after fee           n=  775 events= 555  mean  -3.60% (cluster SE 3.72%, t=-0.97)  per-event mean  -0.75%  median  +3.40%  sd 106.7%  win 53%
+    follower +5 min, mid+1c, after fee           n=  775 events= 555  mean  -5.77% (cluster SE 3.57%, t=-1.61)  per-event mean  -3.05%  median  +1.45%  sd 102.5%  win 51%
+    follower +30 min, mid   , after fee          n=  703 events= 512  mean  -6.42% (cluster SE 4.00%, t=-1.61)  per-event mean  -2.52%  median  +0.83%  sd 107.2%  win 51%
+    follower +30 min, mid+1c, after fee          n=  703 events= 512  mean  -8.53% (cluster SE 3.85%, t=-2.21)  per-event mean  -4.80%  median  -0.49%  sd 103.2%  win 49%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=775 mean -1.55c (cluster SE 1.52c, t=-1.02)
+    same 689 signals copyable at all three delays: m1 -3.98%, m5 -6.72%, m30 -8.30%  (mid+1c, after fee)
+
+  -- first fill was TAKER (leader crossed the spread): 551 signals, 438 events, 33 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=  517 events= 413  mean  +4.43% (cluster SE 5.44%, t=+0.81)  per-event mean  +7.09%  median +13.64%  sd 124.9%  win 56%
+    follower +1 min, mid   , after fee           n=  498 events= 402  mean  +2.69% (cluster SE 5.53%, t=+0.49)  per-event mean  +6.42%  median +16.23%  sd 123.9%  win 55%
+    follower +1 min, mid+1c, after fee           n=  498 events= 402  mean  +0.22% (cluster SE 5.19%, t=+0.04)  per-event mean  +3.74%  median +14.93%  sd 116.6%  win 55%
+    follower +5 min, mid   , after fee           n=  488 events= 392  mean  -0.10% (cluster SE 5.10%, t=-0.02)  per-event mean  +3.83%  median +14.42%  sd 113.7%  win 55%
+    follower +5 min, mid+1c, after fee           n=  488 events= 392  mean  -2.31% (cluster SE 4.87%, t=-0.47)  per-event mean  +1.46%  median +13.16%  sd 108.9%  win 55%
+    follower +30 min, mid   , after fee          n=  436 events= 354  mean  -1.80% (cluster SE 5.62%, t=-0.32)  per-event mean  +1.95%  median  +8.20%  sd 117.5%  win 53%
+    follower +30 min, mid+1c, after fee          n=  436 events= 354  mean  -4.06% (cluster SE 5.38%, t=-0.75)  per-event mean  -0.44%  median  +7.06%  sd 112.5%  win 53%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=488 mean -0.27c (cluster SE 2.05c, t=-0.13)
+    same 426 signals copyable at all three delays: m1 -1.90%, m5 -3.79%, m30 -4.01%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=  550 events= 437  mean  +6.82% (cluster SE 5.94%, t=+1.15)  per-event mean  +8.08%  median +11.11%  sd 134.4%  win 56%
+    follower +1 min, mid   , after fee           n=  527 events= 424  mean  +5.62% (cluster SE 6.24%, t=+0.90)  per-event mean  +7.75%  median +12.63%  sd 138.3%  win 55%
+    follower +1 min, mid+1c, after fee           n=  527 events= 424  mean  +2.23% (cluster SE 5.50%, t=+0.41)  per-event mean  +4.51%  median +11.21%  sd 122.9%  win 55%
+    follower +5 min, mid   , after fee           n=  517 events= 414  mean  -0.08% (cluster SE 4.86%, t=-0.02)  per-event mean  +3.36%  median +11.73%  sd 111.5%  win 55%
+    follower +5 min, mid+1c, after fee           n=  517 events= 414  mean  -2.31% (cluster SE 4.64%, t=-0.50)  per-event mean  +0.99%  median +10.24%  sd 106.7%  win 55%
+    follower +30 min, mid   , after fee          n=  465 events= 376  mean  -1.94% (cluster SE 5.30%, t=-0.37)  per-event mean  +1.36%  median  +7.73%  sd 114.4%  win 54%
+    follower +30 min, mid+1c, after fee          n=  465 events= 376  mean  -4.19% (cluster SE 5.08%, t=-0.82)  per-event mean  -1.01%  median  +6.63%  sd 109.7%  win 53%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=517 mean -0.14c (cluster SE 1.94c, t=-0.07)
+    same 455 signals copyable at all three delays: m1 +0.56%, m5 -3.69%, m30 -4.14%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=  514 events= 408  mean  +6.01% (cluster SE 5.53%, t=+1.09)  per-event mean  +7.08%  median  +9.69%  sd 124.0%  win 58%
+    follower +1 min, mid   , after fee           n=  494 events= 397  mean  +4.42% (cluster SE 5.66%, t=+0.78)  per-event mean  +6.64%  median +11.21%  sd 124.0%  win 57%
+    follower +1 min, mid+1c, after fee           n=  494 events= 397  mean  +1.28% (cluster SE 5.16%, t=+0.25)  per-event mean  +3.53%  median +10.02%  sd 113.8%  win 55%
+    follower +5 min, mid   , after fee           n=  486 events= 389  mean  -0.61% (cluster SE 4.81%, t=-0.13)  per-event mean  +2.53%  median  +7.28%  sd 107.7%  win 56%
+    follower +5 min, mid+1c, after fee           n=  486 events= 389  mean  -2.88% (cluster SE 4.59%, t=-0.63)  per-event mean  +0.12%  median  +5.80%  sd 102.9%  win 54%
+    follower +30 min, mid   , after fee          n=  438 events= 355  mean  -2.13% (cluster SE 5.28%, t=-0.40)  per-event mean  +0.94%  median  +4.47%  sd 111.5%  win 54%
+    follower +30 min, mid+1c, after fee          n=  438 events= 355  mean  -4.43% (cluster SE 5.05%, t=-0.88)  per-event mean  -1.49%  median  +3.35%  sd 106.7%  win 52%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=486 mean -0.05c (cluster SE 1.91c, t=-0.03)
+    same 428 signals copyable at all three delays: m1 -0.82%, m5 -4.58%, m30 -4.39%  (mid+1c, after fee)
+
+  -- leader's first-minute stake >= $1,000: 531 signals, 408 events, 32 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=  505 events= 394  mean  -4.21% (cluster SE 4.69%, t=-0.90)  per-event mean  -1.45%  median  +3.84%  sd 105.7%  win 51%
+    follower +1 min, mid   , after fee           n=  495 events= 391  mean  -6.66% (cluster SE 4.71%, t=-1.41)  per-event mean  -3.19%  median  +4.67%  sd 104.6%  win 51%
+    follower +1 min, mid+1c, after fee           n=  495 events= 391  mean  -8.57% (cluster SE 4.57%, t=-1.87)  per-event mean  -5.21%  median  +3.59%  sd 101.6%  win 51%
+    follower +5 min, mid   , after fee           n=  490 events= 387  mean  -8.83% (cluster SE 4.59%, t=-1.92)  per-event mean  -4.68%  median  +3.89%  sd 101.6%  win 51%
+    follower +5 min, mid+1c, after fee           n=  490 events= 387  mean -10.64% (cluster SE 4.46%, t=-2.38)  per-event mean  -6.60%  median  +2.87%  sd  98.9%  win 51%
+    follower +30 min, mid   , after fee          n=  446 events= 356  mean  -8.37% (cluster SE 5.35%, t=-1.56)  per-event mean  -3.97%  median -48.96%  sd 113.4%  win 50%
+    follower +30 min, mid+1c, after fee          n=  446 events= 356  mean -10.41% (cluster SE 5.14%, t=-2.03)  per-event mean  -6.17%  median -49.45%  sd 109.1%  win 50%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=490 mean -3.61c (cluster SE 2.05c, t=-1.76)
+    same 438 signals copyable at all three delays: m1 -10.30%, m5 -11.64%, m30 -10.21%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=  520 events= 407  mean  -4.60% (cluster SE 4.56%, t=-1.01)  per-event mean  -2.10%  median  +1.27%  sd 104.4%  win 51%
+    follower +1 min, mid   , after fee           n=  510 events= 404  mean  -7.04% (cluster SE 4.58%, t=-1.54)  per-event mean  -3.85%  median  +3.00%  sd 103.3%  win 50%
+    follower +1 min, mid+1c, after fee           n=  510 events= 404  mean  -8.94% (cluster SE 4.45%, t=-2.01)  per-event mean  -5.86%  median  +1.68%  sd 100.3%  win 50%
+    follower +5 min, mid   , after fee           n=  504 events= 399  mean  -9.19% (cluster SE 4.47%, t=-2.06)  per-event mean  -5.34%  median  +1.18%  sd 100.4%  win 50%
+    follower +5 min, mid+1c, after fee           n=  504 events= 399  mean -11.00% (cluster SE 4.35%, t=-2.53)  per-event mean  -7.26%  median  +0.13%  sd  97.8%  win 50%
+    follower +30 min, mid   , after fee          n=  459 events= 367  mean  -8.69% (cluster SE 5.21%, t=-1.67)  per-event mean  -4.58%  median  -1.83%  sd 112.0%  win 50%
+    follower +30 min, mid+1c, after fee          n=  459 events= 367  mean -10.73% (cluster SE 5.01%, t=-2.14)  per-event mean  -6.77%  median  -4.77%  sd 107.8%  win 49%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=504 mean -3.63c (cluster SE 2.00c, t=-1.82)
+    same 451 signals copyable at all three delays: m1 -10.70%, m5 -12.03%, m30 -10.55%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=  500 events= 390  mean  -5.25% (cluster SE 4.47%, t=-1.17)  per-event mean  -3.05%  median  +1.93%  sd 101.6%  win 52%
+    follower +1 min, mid   , after fee           n=  492 events= 388  mean  -7.79% (cluster SE 4.45%, t=-1.75)  per-event mean  -4.73%  median  +0.52%  sd 100.0%  win 51%
+    follower +1 min, mid+1c, after fee           n=  492 events= 388  mean  -9.73% (cluster SE 4.32%, t=-2.25)  per-event mean  -6.78%  median  -1.05%  sd  97.1%  win 49%
+    follower +5 min, mid   , after fee           n=  486 events= 383  mean  -9.86% (cluster SE 4.35%, t=-2.27)  per-event mean  -5.95%  median  +0.37%  sd  97.2%  win 50%
+    follower +5 min, mid+1c, after fee           n=  486 events= 383  mean -11.70% (cluster SE 4.23%, t=-2.76)  per-event mean  -7.92%  median  -1.57%  sd  94.6%  win 49%
+    follower +30 min, mid   , after fee          n=  444 events= 354  mean  -9.09% (cluster SE 5.14%, t=-1.77)  per-event mean  -4.86%  median  -1.32%  sd 109.9%  win 50%
+    follower +30 min, mid+1c, after fee          n=  444 events= 354  mean -11.19% (cluster SE 4.94%, t=-2.27)  per-event mean  -7.11%  median  -3.68%  sd 105.6%  win 48%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=486 mean -3.99c (cluster SE 1.95c, t=-2.04)
+    same 436 signals copyable at all three delays: m1 -11.79%, m5 -13.01%, m30 -11.00%  (mid+1c, after fee)
+
+  -- entry mid(+5m) between 0.10 and 0.90: 804 signals, 572 events, 33 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=  762 events= 542  mean  -0.03% (cluster SE 3.91%, t=-0.01)  per-event mean  +2.70%  median +17.65%  sd 108.8%  win 51%
+    follower +1 min, mid   , after fee           n=  756 events= 540  mean  -2.49% (cluster SE 3.91%, t=-0.64)  per-event mean  -0.17%  median +16.23%  sd 108.8%  win 51%
+    follower +1 min, mid+1c, after fee           n=  756 events= 540  mean  -4.57% (cluster SE 3.79%, t=-1.20)  per-event mean  -2.33%  median +14.93%  sd 105.6%  win 51%
+    follower +5 min, mid   , after fee           n=  762 events= 542  mean  -4.33% (cluster SE 3.78%, t=-1.14)  per-event mean  -1.90%  median +15.58%  sd 106.3%  win 51%
+    follower +5 min, mid+1c, after fee           n=  762 events= 542  mean  -6.31% (cluster SE 3.67%, t=-1.72)  per-event mean  -3.96%  median +14.30%  sd 103.3%  win 51%
+    follower +30 min, mid   , after fee          n=  690 events= 501  mean  -7.15% (cluster SE 4.16%, t=-1.72)  per-event mean  -3.97%  median  +6.75%  sd 109.7%  win 51%
+    follower +30 min, mid+1c, after fee          n=  690 events= 501  mean  -9.15% (cluster SE 4.02%, t=-2.28)  per-event mean  -6.08%  median  +5.65%  sd 106.0%  win 51%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=762 mean -1.81c (cluster SE 1.68c, t=-1.08)
+    same 684 signals copyable at all three delays: m1 -6.46%, m5 -7.78%, m30 -9.36%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=  804 events= 572  mean  +2.15% (cluster SE 4.25%, t=+0.51)  per-event mean  +4.22%  median +11.19%  sd 116.5%  win 52%
+    follower +1 min, mid   , after fee           n=  798 events= 570  mean  -0.10% (cluster SE 4.35%, t=-0.02)  per-event mean  +1.53%  median  +8.99%  sd 119.7%  win 51%
+    follower +1 min, mid+1c, after fee           n=  798 events= 570  mean  -2.81% (cluster SE 3.96%, t=-0.71)  per-event mean  -1.08%  median  +7.71%  sd 110.0%  win 51%
+    follower +5 min, mid   , after fee           n=  804 events= 572  mean  -3.85% (cluster SE 3.61%, t=-1.07)  per-event mean  -1.53%  median +11.47%  sd 104.3%  win 51%
+    follower +5 min, mid+1c, after fee           n=  804 events= 572  mean  -5.87% (cluster SE 3.51%, t=-1.67)  per-event mean  -3.62%  median +10.02%  sd 101.4%  win 51%
+    follower +30 min, mid   , after fee          n=  732 events= 531  mean  -6.72% (cluster SE 3.95%, t=-1.70)  per-event mean  -3.71%  median  +3.90%  sd 107.1%  win 50%
+    follower +30 min, mid+1c, after fee          n=  732 events= 531  mean  -8.73% (cluster SE 3.81%, t=-2.29)  per-event mean  -5.83%  median  +2.14%  sd 103.5%  win 50%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=804 mean -1.64c (cluster SE 1.60c, t=-1.03)
+    same 726 signals copyable at all three delays: m1 -4.43%, m5 -7.21%, m30 -8.92%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=  732 events= 525  mean  +0.96% (cluster SE 3.98%, t=+0.24)  per-event mean  +3.22%  median  +8.90%  sd 107.9%  win 53%
+    follower +1 min, mid   , after fee           n=  726 events= 523  mean  -1.56% (cluster SE 4.00%, t=-0.39)  per-event mean  +0.21%  median  +5.29%  sd 108.6%  win 52%
+    follower +1 min, mid+1c, after fee           n=  726 events= 523  mean  -4.05% (cluster SE 3.77%, t=-1.07)  per-event mean  -2.26%  median  +3.37%  sd 103.1%  win 51%
+    follower +5 min, mid   , after fee           n=  732 events= 525  mean  -4.60% (cluster SE 3.64%, t=-1.26)  per-event mean  -2.25%  median  +3.82%  sd 101.8%  win 52%
+    follower +5 min, mid+1c, after fee           n=  732 events= 525  mean  -6.61% (cluster SE 3.53%, t=-1.87)  per-event mean  -4.35%  median  +1.65%  sd  98.9%  win 51%
+    follower +30 min, mid   , after fee          n=  669 events= 490  mean  -6.95% (cluster SE 4.01%, t=-1.73)  per-event mean  -3.67%  median  +0.56%  sd 105.7%  win 50%
+    follower +30 min, mid+1c, after fee          n=  669 events= 490  mean  -8.99% (cluster SE 3.87%, t=-2.32)  per-event mean  -5.85%  median  -1.68%  sd 102.0%  win 49%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=732 mean -1.84c (cluster SE 1.61c, t=-1.14)
+    same 663 signals copyable at all three delays: m1 -5.70%, m5 -7.95%, m30 -9.20%  (mid+1c, after fee)
+
+  -- fee type sports_fees_v3: 732 signals, 522 events, 33 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=  701 events= 503  mean  -0.54% (cluster SE 4.34%, t=-0.12)  per-event mean  +3.13%  median  +7.66%  sd 116.8%  win 53%
+    follower +1 min, mid   , after fee           n=  684 events= 493  mean  -2.84% (cluster SE 4.41%, t=-0.64)  per-event mean  +0.58%  median  +8.86%  sd 117.2%  win 52%
+    follower +1 min, mid+1c, after fee           n=  684 events= 493  mean  -5.06% (cluster SE 4.18%, t=-1.21)  per-event mean  -1.81%  median  +7.73%  sd 111.3%  win 52%
+    follower +5 min, mid   , after fee           n=  672 events= 483  mean  -5.90% (cluster SE 4.09%, t=-1.44)  per-event mean  -2.37%  median  +6.09%  sd 109.1%  win 52%
+    follower +5 min, mid+1c, after fee           n=  672 events= 483  mean  -7.90% (cluster SE 3.93%, t=-2.01)  per-event mean  -4.50%  median  +5.02%  sd 105.0%  win 52%
+    follower +30 min, mid   , after fee          n=  595 events= 438  mean  -8.02% (cluster SE 4.56%, t=-1.76)  per-event mean  -3.72%  median  +4.49%  sd 112.3%  win 50%
+    follower +30 min, mid+1c, after fee          n=  595 events= 438  mean -10.05% (cluster SE 4.39%, t=-2.29)  per-event mean  -5.92%  median  +3.45%  sd 108.1%  win 50%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=672 mean -2.31c (cluster SE 1.73c, t=-1.33)
+    same 581 signals copyable at all three delays: m1 -6.03%, m5 -7.76%, m30 -9.82%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=  732 events= 522  mean  -0.37% (cluster SE 4.16%, t=-0.09)  per-event mean  +3.32%  median  +5.74%  sd 114.5%  win 53%
+    follower +1 min, mid   , after fee           n=  713 events= 511  mean  -2.54% (cluster SE 4.24%, t=-0.60)  per-event mean  +0.92%  median  +6.68%  sd 115.1%  win 52%
+    follower +1 min, mid+1c, after fee           n=  713 events= 511  mean  -4.77% (cluster SE 4.03%, t=-1.18)  per-event mean  -1.48%  median  +5.45%  sd 109.3%  win 52%
+    follower +5 min, mid   , after fee           n=  701 events= 501  mean  -5.47% (cluster SE 3.93%, t=-1.39)  per-event mean  -1.93%  median  +4.49%  sd 107.1%  win 52%
+    follower +5 min, mid+1c, after fee           n=  701 events= 501  mean  -7.48% (cluster SE 3.78%, t=-1.98)  per-event mean  -4.06%  median  +3.45%  sd 103.1%  win 51%
+    follower +30 min, mid   , after fee          n=  624 events= 456  mean  -7.44% (cluster SE 4.37%, t=-1.70)  per-event mean  -3.21%  median  +1.38%  sd 110.0%  win 50%
+    follower +30 min, mid+1c, after fee          n=  624 events= 456  mean  -9.48% (cluster SE 4.20%, t=-2.26)  per-event mean  -5.41%  median  +0.37%  sd 105.9%  win 50%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=701 mean -2.20c (cluster SE 1.66c, t=-1.32)
+    same 610 signals copyable at all three delays: m1 -5.64%, m5 -7.28%, m30 -9.25%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=  647 events= 469  mean  +0.37% (cluster SE 4.51%, t=+0.08)  per-event mean  +3.60%  median  +8.49%  sd 117.5%  win 52%
+    follower +1 min, mid   , after fee           n=  633 events= 461  mean  -1.93% (cluster SE 4.57%, t=-0.42)  per-event mean  +1.04%  median  +8.30%  sd 117.6%  win 52%
+    follower +1 min, mid+1c, after fee           n=  633 events= 461  mean  -4.21% (cluster SE 4.33%, t=-0.97)  per-event mean  -1.40%  median  +7.18%  sd 111.5%  win 52%
+    follower +5 min, mid   , after fee           n=  624 events= 453  mean  -4.82% (cluster SE 4.20%, t=-1.15)  per-event mean  -1.62%  median  +4.91%  sd 108.7%  win 52%
+    follower +5 min, mid+1c, after fee           n=  624 events= 453  mean  -6.87% (cluster SE 4.04%, t=-1.70)  per-event mean  -3.79%  median  +3.45%  sd 104.5%  win 51%
+    follower +30 min, mid   , after fee          n=  560 events= 415  mean  -6.26% (cluster SE 4.68%, t=-1.34)  per-event mean  -1.83%  median  +2.11%  sd 112.2%  win 51%
+    follower +30 min, mid+1c, after fee          n=  560 events= 415  mean  -8.35% (cluster SE 4.50%, t=-1.86)  per-event mean  -4.09%  median  +1.00%  sd 107.9%  win 50%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=624 mean -1.85c (cluster SE 1.75c, t=-1.06)
+    same 546 signals copyable at all three delays: m1 -4.78%, m5 -6.40%, m30 -8.07%  (mid+1c, after fee)
+
+  -- fee type sports_fees_nfl_cfb_oct26: 84 signals, 52 events, 15 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=   84 events=  52  mean  -5.97% (cluster SE 9.96%, t=-0.60)  per-event mean  -4.55%  median +16.63%  sd  92.3%  win 54%
+    follower +1 min, mid   , after fee           n=   84 events=  52  mean  -6.70% (cluster SE 10.09%, t=-0.66)  per-event mean  -5.13%  median +15.20%  sd  93.3%  win 54%
+    follower +1 min, mid+1c, after fee           n=   84 events=  52  mean  -8.40% (cluster SE 9.88%, t=-0.85)  per-event mean  -6.88%  median +13.91%  sd  91.5%  win 54%
+    follower +5 min, mid   , after fee           n=   84 events=  52  mean  -3.99% (cluster SE 10.90%, t=-0.37)  per-event mean  -3.07%  median +13.28%  sd 100.6%  win 54%
+    follower +5 min, mid+1c, after fee           n=   84 events=  52  mean  -5.88% (cluster SE 10.63%, t=-0.55)  per-event mean  -4.96%  median +12.03%  sd  98.1%  win 54%
+    follower +30 min, mid   , after fee          n=   79 events=  50  mean  -8.58% (cluster SE 11.77%, t=-0.73)  per-event mean  -2.50%  median +13.28%  sd 102.6%  win 52%
+    follower +30 min, mid+1c, after fee          n=   79 events=  50  mean -10.42% (cluster SE 11.44%, t=-0.91)  per-event mean  -4.64%  median +12.03%  sd  99.8%  win 52%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=84 mean -1.35c (cluster SE 5.03c, t=-0.27)
+    same 79 signals copyable at all three delays: m1 -11.37%, m5 -10.53%, m30 -10.42%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=   84 events=  52  mean  -5.97% (cluster SE 9.96%, t=-0.60)  per-event mean  -4.55%  median +16.63%  sd  92.3%  win 54%
+    follower +1 min, mid   , after fee           n=   84 events=  52  mean  -6.70% (cluster SE 10.09%, t=-0.66)  per-event mean  -5.13%  median +15.20%  sd  93.3%  win 54%
+    follower +1 min, mid+1c, after fee           n=   84 events=  52  mean  -8.40% (cluster SE 9.88%, t=-0.85)  per-event mean  -6.88%  median +13.91%  sd  91.5%  win 54%
+    follower +5 min, mid   , after fee           n=   84 events=  52  mean  -3.99% (cluster SE 10.90%, t=-0.37)  per-event mean  -3.07%  median +13.28%  sd 100.6%  win 54%
+    follower +5 min, mid+1c, after fee           n=   84 events=  52  mean  -5.88% (cluster SE 10.63%, t=-0.55)  per-event mean  -4.96%  median +12.03%  sd  98.1%  win 54%
+    follower +30 min, mid   , after fee          n=   79 events=  50  mean  -8.58% (cluster SE 11.77%, t=-0.73)  per-event mean  -2.50%  median +13.28%  sd 102.6%  win 52%
+    follower +30 min, mid+1c, after fee          n=   79 events=  50  mean -10.42% (cluster SE 11.44%, t=-0.91)  per-event mean  -4.64%  median +12.03%  sd  99.8%  win 52%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=84 mean -1.35c (cluster SE 5.03c, t=-0.27)
+    same 79 signals copyable at all three delays: m1 -11.37%, m5 -10.53%, m30 -10.42%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=   84 events=  52  mean  -8.09% (cluster SE 9.59%, t=-0.84)  per-event mean  -7.26%  median  +1.69%  sd  88.2%  win 52%
+    follower +1 min, mid   , after fee           n=   84 events=  52  mean  -8.84% (cluster SE 9.72%, t=-0.91)  per-event mean  -7.86%  median  +0.95%  sd  89.2%  win 52%
+    follower +1 min, mid+1c, after fee           n=   84 events=  52  mean -10.49% (cluster SE 9.52%, t=-1.10)  per-event mean  -9.54%  median  -0.60%  sd  87.4%  win 50%
+    follower +5 min, mid   , after fee           n=   84 events=  52  mean  -6.04% (cluster SE 10.58%, t=-0.57)  per-event mean  -5.75%  median  +0.95%  sd  96.9%  win 51%
+    follower +5 min, mid+1c, after fee           n=   84 events=  52  mean  -7.88% (cluster SE 10.31%, t=-0.76)  per-event mean  -7.58%  median  -0.69%  sd  94.5%  win 50%
+    follower +30 min, mid   , after fee          n=   79 events=  50  mean -10.80% (cluster SE 11.47%, t=-0.94)  per-event mean  -5.30%  median  -1.81%  sd  98.6%  win 49%
+    follower +30 min, mid+1c, after fee          n=   79 events=  50  mean -12.58% (cluster SE 11.14%, t=-1.13)  per-event mean  -7.38%  median  -4.25%  sd  95.8%  win 47%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=84 mean -2.16c (cluster SE 4.83c, t=-0.45)
+    same 79 signals copyable at all three delays: m1 -13.60%, m5 -12.66%, m30 -12.58%  (mid+1c, after fee)
+
+  -- fee type politics_fees: 38 signals, 26 events, 6 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=   30 events=  18  mean +72.58% (cluster SE 36.83%, t=+1.97)  per-event mean +71.16%  median +20.02%  sd 188.1%  win 80%
+    follower +1 min, mid   , after fee           n=   26 events=  18  mean +81.19% (cluster SE 39.42%, t=+2.06)  per-event mean +88.49%  median +32.41%  sd 182.7%  win 77%
+    follower +1 min, mid+1c, after fee           n=   26 events=  18  mean +74.90% (cluster SE 36.91%, t=+2.03)  per-event mean +81.12%  median +30.69%  sd 170.5%  win 77%
+    follower +5 min, mid   , after fee           n=   26 events=  18  mean +70.04% (cluster SE 35.34%, t=+1.98)  per-event mean +74.31%  median +32.82%  sd 161.9%  win 77%
+    follower +5 min, mid+1c, after fee           n=   26 events=  18  mean +64.76% (cluster SE 33.36%, t=+1.94)  per-event mean +68.28%  median +31.08%  sd 152.3%  win 77%
+    follower +30 min, mid   , after fee          n=   24 events=  16  mean +42.84% (cluster SE 27.57%, t=+1.55)  per-event mean +37.09%  median +32.30%  sd 108.1%  win 75%
+    follower +30 min, mid+1c, after fee          n=   24 events=  16  mean +39.71% (cluster SE 26.70%, t=+1.49)  per-event mean +34.02%  median +30.57%  sd 105.0%  win 75%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=26 mean +21.94c (cluster SE 8.90c, t=+2.46)
+    same 24 signals copyable at all three delays: m1 +51.72%, m5 +44.34%, m30 +39.71%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=   38 events=  26  mean +47.65% (cluster SE 30.12%, t=+1.58)  per-event mean +35.16%  median  +6.17%  sd 175.1%  win 68%
+    follower +1 min, mid   , after fee           n=   34 events=  26  mean +51.51% (cluster SE 31.52%, t=+1.63)  per-event mean +47.44%  median +13.36%  sd 169.9%  win 65%
+    follower +1 min, mid+1c, after fee           n=   34 events=  26  mean +46.37% (cluster SE 29.65%, t=+1.56)  per-event mean +41.90%  median +12.09%  sd 159.2%  win 62%
+    follower +5 min, mid   , after fee           n=   34 events=  26  mean +42.70% (cluster SE 28.51%, t=+1.50)  per-event mean +37.25%  median +12.51%  sd 151.6%  win 65%
+    follower +5 min, mid+1c, after fee           n=   34 events=  26  mean +38.37% (cluster SE 27.03%, t=+1.42)  per-event mean +32.69%  median +11.26%  sd 143.2%  win 65%
+    follower +30 min, mid   , after fee          n=   31 events=  23  mean +20.66% (cluster SE 23.35%, t=+0.88)  per-event mean  +8.93%  median +10.52%  sd 105.8%  win 65%
+    follower +30 min, mid+1c, after fee          n=   31 events=  23  mean +17.99% (cluster SE 22.66%, t=+0.79)  per-event mean  +6.48%  median  +9.32%  sd 102.9%  win 65%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=34 mean +14.52c (cluster SE 7.45c, t=+1.95)
+    same 31 signals copyable at all three delays: m1 +28.13%, m5 +22.14%, m30 +17.99%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=   38 events=  26  mean +40.28% (cluster SE 23.82%, t=+1.69)  per-event mean +32.86%  median  +5.02%  sd 149.0%  win 79%
+    follower +1 min, mid   , after fee           n=   34 events=  26  mean +41.54% (cluster SE 23.89%, t=+1.74)  per-event mean +46.16%  median  +6.21%  sd 136.6%  win 62%
+    follower +1 min, mid+1c, after fee           n=   34 events=  26  mean +35.47% (cluster SE 21.96%, t=+1.62)  per-event mean +39.62%  median  +2.51%  sd 125.6%  win 53%
+    follower +5 min, mid   , after fee           n=   34 events=  26  mean +30.05% (cluster SE 21.00%, t=+1.43)  per-event mean +33.40%  median  +2.24%  sd 120.1%  win 59%
+    follower +5 min, mid+1c, after fee           n=   34 events=  26  mean +25.54% (cluster SE 19.48%, t=+1.31)  per-event mean +28.40%  median  +0.19%  sd 111.6%  win 53%
+    follower +30 min, mid   , after fee          n=   31 events=  23  mean  +7.47% (cluster SE 9.12%, t=+0.82)  per-event mean  +5.44%  median  +1.52%  sd  48.9%  win 58%
+    follower +30 min, mid+1c, after fee          n=   31 events=  23  mean  +4.69% (cluster SE 8.81%, t=+0.53)  per-event mean  +2.52%  median  -0.06%  sd  47.5%  win 48%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=34 mean +6.97c (cluster SE 3.49c, t=+2.00)
+    same 31 signals copyable at all three delays: m1 +16.17%, m5 +8.06%, m30 +4.69%  (mid+1c, after fee)
+
+  -- fee type none: 37 signals, 6 events, 5 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=1 (too few)
+    follower +1 min, mid   , after fee           n=1 (too few)
+    follower +1 min, mid+1c, after fee           n=1 (too few)
+    follower +5 min, mid   , after fee           n=1 (too few)
+    follower +5 min, mid+1c, after fee           n=1 (too few)
+    follower +30 min, mid   , after fee          n=1 (too few)
+    follower +30 min, mid+1c, after fee          n=1 (too few)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=    6 events=   5  mean +14.23% (cluster SE 45.61%, t=+0.31)  per-event mean +14.50%  median +12.87%  sd 100.2%  win 50%
+    follower +1 min, mid   , after fee           n=    6 events=   5  mean  +9.54% (cluster SE 42.30%, t=+0.23)  per-event mean  +8.89%  median +12.77%  sd  92.9%  win 67%
+    follower +1 min, mid+1c, after fee           n=    6 events=   5  mean  +7.00% (cluster SE 40.99%, t=+0.17)  per-event mean  +6.12%  median +11.39%  sd  90.0%  win 50%
+    follower +5 min, mid   , after fee           n=    6 events=   5  mean  +9.25% (cluster SE 42.30%, t=+0.22)  per-event mean  +8.71%  median +11.96%  sd  92.9%  win 67%
+    follower +5 min, mid+1c, after fee           n=    6 events=   5  mean  +6.73% (cluster SE 40.98%, t=+0.16)  per-event mean  +5.96%  median +10.60%  sd  90.0%  win 50%
+    follower +30 min, mid   , after fee          n=    6 events=   5  mean  +1.99% (cluster SE 38.09%, t=+0.05)  per-event mean  +0.37%  median +10.07%  sd  83.5%  win 67%
+    follower +30 min, mid+1c, after fee          n=    6 events=   5  mean  -0.13% (cluster SE 37.07%, t=-0.00)  per-event mean  -1.91%  median  +8.75%  sd  81.2%  win 50%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=6 mean +14.48c (cluster SE 8.78c, t=+1.65)
+    same 6 signals copyable at all three delays: m1 +7.00%, m5 +6.73%, m30 -0.13%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=    6 events=   5  mean -18.82% (cluster SE 19.64%, t=-0.96)  per-event mean -23.53%  median  +4.72%  sd  40.9%  win 67%
+    follower +1 min, mid   , after fee           n=    6 events=   5  mean -20.00% (cluster SE 18.99%, t=-1.05)  per-event mean -24.94%  median  +1.35%  sd  39.1%  win 67%
+    follower +1 min, mid+1c, after fee           n=    6 events=   5  mean -23.37% (cluster SE 19.33%, t=-1.21)  per-event mean -28.72%  median  -0.99%  sd  39.5%  win 33%
+    follower +5 min, mid   , after fee           n=    6 events=   5  mean -20.95% (cluster SE 19.09%, t=-1.10)  per-event mean -25.94%  median  +1.13%  sd  39.3%  win 67%
+    follower +5 min, mid+1c, after fee           n=    6 events=   5  mean -24.07% (cluster SE 19.40%, t=-1.24)  per-event mean -29.42%  median  -1.20%  sd  39.6%  win 33%
+    follower +30 min, mid   , after fee          n=    6 events=   5  mean -25.35% (cluster SE 18.70%, t=-1.36)  per-event mean -30.89%  median  -4.54%  sd  37.8%  win 50%
+    follower +30 min, mid+1c, after fee          n=    6 events=   5  mean -28.00% (cluster SE 18.99%, t=-1.47)  per-event mean -33.82%  median  -6.66%  sd  38.1%  win 17%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=6 mean +0.05c (cluster SE 1.23c, t=+0.04)
+    same 6 signals copyable at all three delays: m1 -23.37%, m5 -24.07%, m30 -28.00%  (mid+1c, after fee)
+
+  -- has the price moved by the time a follower acts? (cents, positive = follower pays more than leader) --
+    mid just before leader   n=  884 mean -0.51c median -0.50c  p10 -2.5c p90 +1.5c  mean |move| 2.13c  share above leader px 39%  | no fresh mid: 44, mid outside 2-98c: 21
+    +1 min                   n=  890 mean -0.12c median +0.50c  p10 -1.5c p90 +1.5c  mean |move| 1.57c  share above leader px 55%  | no fresh mid: 38, mid outside 2-98c: 21
+    +5 min                   n=  887 mean +0.55c median +0.50c  p10 -3.5c p90 +7.4c  mean |move| 3.62c  share above leader px 63%  | no fresh mid: 41, mid outside 2-98c: 35
+    +30 min                  n=  883 mean +0.83c median +0.50c  p10 -21.5c p90 +22.3c  mean |move| 11.23c  share above leader px 61%  | no fresh mid: 45, mid outside 2-98c: 116
+    taker leaders paid +1.22c over the prior mid on average (n=543)
+      mid drift from before the fill to m1: mean +0.98c, median +0.12c (n=542)
+      mid drift from before the fill to m5: mean +1.81c, median +1.00c (n=536)
+      mid drift from before the fill to m30: mean +2.80c, median +1.00c (n=534)
+
+  -- practicality --
+    copy signals per day, whole group: 2425 (untruncated wallets only: 180.9); per wallet median 7.07/day
+    signals per wallet over 30d (untruncated wallets, n=27): median 111, p25 1, p75 208, max 1680; wallets with zero: 6
+    entry mid at +5m: median 0.515; share <0.10: 2%, 0.10-0.90: 91%, >0.90: 7%
+    time from signal to resolution (resolved, n=840): median 3.1h, p25 1.8h, p75 5.9h, p90 14.9h
+    still unresolved: 88/928 (9%); already open for median 7.2 days
+    leader's first-minute stake: median $1,467, p25 $378, p75 $7,350
+
+################ group: top_slow ################
+wallets 40, with any test-window fill 33, truncated at 8k fills 1; fills 43,361; signals (wallet x token first buys >= $100) 3,402; sampled 877
+fee schedule found for 864/877 sampled signals; resolved 785; fee rates: {0.05: 692, 0.03: 46, 0: 21, 0.01: 105, None: 13}
+first fill was a taker fill: 79%
+
+  -- ALL sampled signals: 877 signals, 596 events, 32 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=  785 events= 558  mean  -7.55% (cluster SE 3.49%, t=-2.16)  per-event mean  -7.03%  median  +5.26%  sd  99.2%  win 54%
+    follower +1 min, mid   , after fee           n=  769 events= 549  mean  -9.33% (cluster SE 3.60%, t=-2.59)  per-event mean  -8.76%  median  +6.19%  sd 101.0%  win 53%
+    follower +1 min, mid+1c, after fee           n=  769 events= 549  mean -11.12% (cluster SE 3.49%, t=-3.19)  per-event mean -10.50%  median  +5.12%  sd  98.0%  win 53%
+    follower +5 min, mid   , after fee           n=  748 events= 533  mean  -8.94% (cluster SE 3.73%, t=-2.40)  per-event mean  -8.58%  median  +5.33%  sd 103.4%  win 53%
+    follower +5 min, mid+1c, after fee           n=  748 events= 533  mean -10.78% (cluster SE 3.59%, t=-3.00)  per-event mean -10.35%  median  +4.27%  sd 100.0%  win 53%
+    follower +30 min, mid   , after fee          n=  653 events= 480  mean -10.87% (cluster SE 4.49%, t=-2.42)  per-event mean -10.79%  median  +3.01%  sd 114.9%  win 51%
+    follower +30 min, mid+1c, after fee          n=  653 events= 480  mean -12.91% (cluster SE 4.27%, t=-3.02)  per-event mean -12.68%  median  +1.99%  sd 109.6%  win 51%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=748 mean -4.48c (cluster SE 1.57c, t=-2.84)
+    same 652 signals copyable at all three delays: m1 -11.50%, m5 -11.58%, m30 -12.77%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=  864 events= 595  mean  -7.83% (cluster SE 3.21%, t=-2.44)  per-event mean  -7.26%  median  +4.17%  sd  95.4%  win 55%
+    follower +1 min, mid   , after fee           n=  836 events= 585  mean  -9.34% (cluster SE 3.34%, t=-2.79)  per-event mean  -8.79%  median  +5.77%  sd  97.7%  win 54%
+    follower +1 min, mid+1c, after fee           n=  836 events= 585  mean -11.13% (cluster SE 3.24%, t=-3.44)  per-event mean -10.54%  median  +4.67%  sd  94.8%  win 54%
+    follower +5 min, mid   , after fee           n=  815 events= 569  mean  -9.07% (cluster SE 3.45%, t=-2.63)  per-event mean  -8.66%  median  +4.38%  sd  99.9%  win 54%
+    follower +5 min, mid+1c, after fee           n=  815 events= 569  mean -10.90% (cluster SE 3.33%, t=-3.28)  per-event mean -10.43%  median  +3.08%  sd  96.6%  win 53%
+    follower +30 min, mid   , after fee          n=  720 events= 516  mean -11.13% (cluster SE 4.10%, t=-2.72)  per-event mean -10.99%  median  +3.19%  sd 110.2%  win 52%
+    follower +30 min, mid+1c, after fee          n=  720 events= 516  mean -13.12% (cluster SE 3.90%, t=-3.36)  per-event mean -12.87%  median  +2.01%  sd 105.2%  win 52%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=815 mean -4.36c (cluster SE 1.46c, t=-2.98)
+    same 719 signals copyable at all three delays: m1 -11.48%, m5 -11.64%, m30 -13.00%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=  859 events= 592  mean  -7.74% (cluster SE 2.79%, t=-2.77)  per-event mean  -7.35%  median  +1.92%  sd  86.1%  win 54%
+    follower +1 min, mid   , after fee           n=  833 events= 582  mean  -9.38% (cluster SE 2.91%, t=-3.23)  per-event mean  -8.88%  median  +1.78%  sd  87.8%  win 52%
+    follower +1 min, mid+1c, after fee           n=  833 events= 582  mean -11.22% (cluster SE 2.83%, t=-3.96)  per-event mean -10.64%  median  +0.30%  sd  85.7%  win 50%
+    follower +5 min, mid   , after fee           n=  812 events= 566  mean  -9.24% (cluster SE 2.95%, t=-3.13)  per-event mean  -8.82%  median  +0.88%  sd  88.4%  win 51%
+    follower +5 min, mid+1c, after fee           n=  812 events= 566  mean -11.11% (cluster SE 2.88%, t=-3.86)  per-event mean -10.58%  median  -0.70%  sd  86.3%  win 49%
+    follower +30 min, mid   , after fee          n=  718 events= 514  mean -11.33% (cluster SE 3.46%, t=-3.28)  per-event mean -10.98%  median  -0.32%  sd  96.8%  win 49%
+    follower +30 min, mid+1c, after fee          n=  718 events= 514  mean -13.31% (cluster SE 3.33%, t=-4.00)  per-event mean -12.84%  median  -1.74%  sd  93.3%  win 46%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=812 mean -4.30c (cluster SE 1.38c, t=-3.10)
+    same 717 signals copyable at all three delays: m1 -11.43%, m5 -11.77%, m30 -13.19%  (mid+1c, after fee)
+
+  -- first fill was TAKER (leader crossed the spread): 693 signals, 520 events, 32 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=  625 events= 491  mean  -7.76% (cluster SE 3.84%, t=-2.02)  per-event mean  -6.90%  median  +5.26%  sd  94.4%  win 54%
+    follower +1 min, mid   , after fee           n=  610 events= 482  mean  -9.50% (cluster SE 3.95%, t=-2.41)  per-event mean  -8.73%  median  +6.69%  sd  96.0%  win 53%
+    follower +1 min, mid+1c, after fee           n=  610 events= 482  mean -11.19% (cluster SE 3.85%, t=-2.90)  per-event mean -10.45%  median  +5.60%  sd  93.7%  win 53%
+    follower +5 min, mid   , after fee           n=  599 events= 475  mean  -9.79% (cluster SE 4.00%, t=-2.45)  per-event mean  -9.24%  median  +5.77%  sd  96.7%  win 53%
+    follower +5 min, mid+1c, after fee           n=  599 events= 475  mean -11.49% (cluster SE 3.91%, t=-2.94)  per-event mean -10.95%  median  +4.67%  sd  94.4%  win 53%
+    follower +30 min, mid   , after fee          n=  517 events= 426  mean -12.83% (cluster SE 4.80%, t=-2.67)  per-event mean -11.15%  median  +3.36%  sd 107.2%  win 51%
+    follower +30 min, mid+1c, after fee          n=  517 events= 426  mean -14.68% (cluster SE 4.62%, t=-3.18)  per-event mean -13.06%  median  +2.34%  sd 103.2%  win 51%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=599 mean -4.49c (cluster SE 1.86c, t=-2.42)
+    same 516 signals copyable at all three delays: m1 -12.19%, m5 -12.51%, m30 -14.50%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=  680 events= 519  mean  -8.20% (cluster SE 3.57%, t=-2.30)  per-event mean  -7.01%  median  +4.13%  sd  91.2%  win 55%
+    follower +1 min, mid   , after fee           n=  654 events= 507  mean  -9.73% (cluster SE 3.70%, t=-2.63)  per-event mean  -8.75%  median  +5.90%  sd  93.4%  win 54%
+    follower +1 min, mid+1c, after fee           n=  654 events= 507  mean -11.46% (cluster SE 3.62%, t=-3.17)  per-event mean -10.49%  median  +4.67%  sd  91.2%  win 54%
+    follower +5 min, mid   , after fee           n=  643 events= 500  mean -10.22% (cluster SE 3.75%, t=-2.73)  per-event mean  -9.44%  median  +4.11%  sd  94.0%  win 53%
+    follower +5 min, mid+1c, after fee           n=  643 events= 500  mean -11.94% (cluster SE 3.66%, t=-3.26)  per-event mean -11.17%  median  +2.89%  sd  91.7%  win 53%
+    follower +30 min, mid   , after fee          n=  561 events= 451  mean -13.18% (cluster SE 4.45%, t=-2.96)  per-event mean -11.31%  median  +2.99%  sd 103.6%  win 52%
+    follower +30 min, mid+1c, after fee          n=  561 events= 451  mean -15.02% (cluster SE 4.28%, t=-3.51)  per-event mean -13.23%  median  +1.53%  sd  99.7%  win 51%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=643 mean -4.50c (cluster SE 1.74c, t=-2.59)
+    same 560 signals copyable at all three delays: m1 -12.42%, m5 -12.94%, m30 -14.86%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=  676 events= 516  mean  -6.01% (cluster SE 3.34%, t=-1.80)  per-event mean  -5.96%  median  +2.38%  sd  87.2%  win 54%
+    follower +1 min, mid   , after fee           n=  651 events= 504  mean  -7.62% (cluster SE 3.47%, t=-2.19)  per-event mean  -7.65%  median  +2.84%  sd  89.3%  win 53%
+    follower +1 min, mid+1c, after fee           n=  651 events= 504  mean  -9.51% (cluster SE 3.39%, t=-2.81)  per-event mean  -9.45%  median  +1.45%  sd  87.1%  win 52%
+    follower +5 min, mid   , after fee           n=  640 events= 497  mean  -8.08% (cluster SE 3.51%, t=-2.30)  per-event mean  -8.35%  median  +1.41%  sd  89.8%  win 52%
+    follower +5 min, mid+1c, after fee           n=  640 events= 497  mean  -9.97% (cluster SE 3.43%, t=-2.91)  per-event mean -10.13%  median  -0.37%  sd  87.6%  win 50%
+    follower +30 min, mid   , after fee          n=  559 events= 449  mean -10.59% (cluster SE 4.22%, t=-2.51)  per-event mean  -9.70%  median  -0.07%  sd  99.5%  win 49%
+    follower +30 min, mid+1c, after fee          n=  559 events= 449  mean -12.61% (cluster SE 4.06%, t=-3.11)  per-event mean -11.69%  median  -1.63%  sd  95.6%  win 47%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=640 mean -3.95c (cluster SE 1.65c, t=-2.40)
+    same 558 signals copyable at all three delays: m1 -9.96%, m5 -10.56%, m30 -12.45%  (mid+1c, after fee)
+
+  -- leader's first-minute stake >= $1,000: 640 signals, 462 events, 31 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=  582 events= 438  mean -10.53% (cluster SE 3.92%, t=-2.69)  per-event mean  -9.37%  median  +4.78%  sd  94.8%  win 52%
+    follower +1 min, mid   , after fee           n=  578 events= 434  mean -12.23% (cluster SE 3.99%, t=-3.07)  per-event mean -10.86%  median  +5.66%  sd  95.7%  win 51%
+    follower +1 min, mid+1c, after fee           n=  578 events= 434  mean -13.87% (cluster SE 3.90%, t=-3.56)  per-event mean -12.55%  median  +4.58%  sd  93.6%  win 51%
+    follower +5 min, mid   , after fee           n=  560 events= 420  mean -11.84% (cluster SE 4.09%, t=-2.89)  per-event mean -10.29%  median  +3.80%  sd  96.4%  win 51%
+    follower +5 min, mid+1c, after fee           n=  560 events= 420  mean -13.50% (cluster SE 4.00%, t=-3.38)  per-event mean -12.00%  median  +2.77%  sd  94.2%  win 51%
+    follower +30 min, mid   , after fee          n=  492 events= 384  mean -14.84% (cluster SE 4.78%, t=-3.10)  per-event mean -13.62%  median -100.19%  sd 108.2%  win 50%
+    follower +30 min, mid+1c, after fee          n=  492 events= 384  mean -16.66% (cluster SE 4.60%, t=-3.62)  per-event mean -15.42%  median -100.18%  sd 104.1%  win 50%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=560 mean -5.40c (cluster SE 1.97c, t=-2.74)
+    same 491 signals copyable at all three delays: m1 -14.57%, m5 -14.84%, m30 -16.49%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=  629 events= 461  mean -10.26% (cluster SE 3.65%, t=-2.81)  per-event mean  -8.89%  median  +4.31%  sd  91.7%  win 53%
+    follower +1 min, mid   , after fee           n=  620 events= 454  mean -11.89% (cluster SE 3.73%, t=-3.19)  per-event mean -10.42%  median  +5.33%  sd  92.9%  win 52%
+    follower +1 min, mid+1c, after fee           n=  620 events= 454  mean -13.56% (cluster SE 3.65%, t=-3.72)  per-event mean -12.14%  median  +3.75%  sd  90.9%  win 52%
+    follower +5 min, mid   , after fee           n=  602 events= 440  mean -11.60% (cluster SE 3.82%, t=-3.04)  per-event mean  -9.95%  median  +3.74%  sd  93.5%  win 52%
+    follower +5 min, mid+1c, after fee           n=  602 events= 440  mean -13.28% (cluster SE 3.73%, t=-3.56)  per-event mean -11.68%  median  +2.51%  sd  91.4%  win 52%
+    follower +30 min, mid   , after fee          n=  534 events= 404  mean -14.41% (cluster SE 4.42%, t=-3.26)  per-event mean -13.11%  median  +2.30%  sd 104.4%  win 51%
+    follower +30 min, mid+1c, after fee          n=  534 events= 404  mean -16.24% (cluster SE 4.25%, t=-3.82)  per-event mean -14.93%  median  +0.97%  sd 100.5%  win 50%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=602 mean -5.09c (cluster SE 1.84c, t=-2.77)
+    same 533 signals copyable at all three delays: m1 -14.15%, m5 -14.49%, m30 -16.08%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=  626 events= 458  mean  -9.04% (cluster SE 3.44%, t=-2.62)  per-event mean  -9.16%  median  +1.84%  sd  88.4%  win 52%
+    follower +1 min, mid   , after fee           n=  617 events= 451  mean -10.67% (cluster SE 3.53%, t=-3.02)  per-event mean -10.68%  median  +0.49%  sd  89.6%  win 51%
+    follower +1 min, mid+1c, after fee           n=  617 events= 451  mean -12.50% (cluster SE 3.45%, t=-3.62)  per-event mean -12.43%  median  -0.69%  sd  87.5%  win 50%
+    follower +5 min, mid   , after fee           n=  599 events= 437  mean -10.36% (cluster SE 3.61%, t=-2.87)  per-event mean -10.21%  median  -0.06%  sd  90.1%  win 50%
+    follower +5 min, mid+1c, after fee           n=  599 events= 437  mean -12.20% (cluster SE 3.53%, t=-3.46)  per-event mean -11.97%  median  -1.33%  sd  88.0%  win 48%
+    follower +30 min, mid   , after fee          n=  532 events= 402  mean -12.78% (cluster SE 4.23%, t=-3.02)  per-event mean -12.81%  median  -0.70%  sd 101.1%  win 48%
+    follower +30 min, mid+1c, after fee          n=  532 events= 402  mean -14.77% (cluster SE 4.06%, t=-3.63)  per-event mean -14.68%  median  -2.14%  sd  97.1%  win 46%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=599 mean -5.04c (cluster SE 1.73c, t=-2.91)
+    same 531 signals copyable at all three delays: m1 -12.64%, m5 -13.06%, m30 -14.60%  (mid+1c, after fee)
+
+  -- entry mid(+5m) between 0.10 and 0.90: 725 signals, 527 events, 32 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=  677 events= 498  mean  -7.24% (cluster SE 3.72%, t=-1.95)  per-event mean  -6.38%  median +11.11%  sd 100.6%  win 51%
+    follower +1 min, mid   , after fee           n=  677 events= 498  mean  -9.10% (cluster SE 3.74%, t=-2.43)  per-event mean  -8.09%  median +10.61%  sd 100.9%  win 51%
+    follower +1 min, mid+1c, after fee           n=  677 events= 498  mean -10.90% (cluster SE 3.65%, t=-2.99)  per-event mean  -9.90%  median  +9.44%  sd  98.4%  win 51%
+    follower +5 min, mid   , after fee           n=  677 events= 498  mean  -8.84% (cluster SE 3.75%, t=-2.36)  per-event mean  -8.02%  median +11.21%  sd 101.0%  win 51%
+    follower +5 min, mid+1c, after fee           n=  677 events= 498  mean -10.65% (cluster SE 3.65%, t=-2.92)  per-event mean  -9.83%  median +10.02%  sd  98.5%  win 51%
+    follower +30 min, mid   , after fee          n=  604 events= 455  mean -11.19% (cluster SE 4.32%, t=-2.59)  per-event mean -10.56%  median -21.81%  sd 110.1%  win 50%
+    follower +30 min, mid+1c, after fee          n=  604 events= 455  mean -13.12% (cluster SE 4.16%, t=-3.16)  per-event mean -12.45%  median -23.04%  sd 106.1%  win 50%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=677 mean -4.56c (cluster SE 1.72c, t=-2.65)
+    same 604 signals copyable at all three delays: m1 -11.41%, m5 -11.65%, m30 -13.12%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=  725 events= 527  mean  -7.79% (cluster SE 3.50%, t=-2.22)  per-event mean  -6.88%  median  +9.04%  sd  98.0%  win 51%
+    follower +1 min, mid   , after fee           n=  725 events= 527  mean  -9.45% (cluster SE 3.53%, t=-2.68)  per-event mean  -8.34%  median  +9.80%  sd  98.3%  win 51%
+    follower +1 min, mid+1c, after fee           n=  725 events= 527  mean -11.22% (cluster SE 3.44%, t=-3.26)  per-event mean -10.13%  median  +8.00%  sd  95.9%  win 51%
+    follower +5 min, mid   , after fee           n=  725 events= 527  mean  -9.21% (cluster SE 3.53%, t=-2.61)  per-event mean  -8.27%  median  +9.02%  sd  98.5%  win 51%
+    follower +5 min, mid+1c, after fee           n=  725 events= 527  mean -10.99% (cluster SE 3.45%, t=-3.19)  per-event mean -10.06%  median  +7.41%  sd  96.1%  win 51%
+    follower +30 min, mid   , after fee          n=  652 events= 484  mean -11.70% (cluster SE 4.03%, t=-2.90)  per-event mean -11.03%  median  +2.37%  sd 106.7%  win 50%
+    follower +30 min, mid+1c, after fee          n=  652 events= 484  mean -13.59% (cluster SE 3.88%, t=-3.50)  per-event mean -12.89%  median  +1.24%  sd 102.9%  win 50%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=725 mean -4.56c (cluster SE 1.63c, t=-2.80)
+    same 652 signals copyable at all three delays: m1 -11.73%, m5 -11.95%, m30 -13.59%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=  722 events= 524  mean  -7.59% (cluster SE 3.22%, t=-2.35)  per-event mean  -6.79%  median  +1.18%  sd  91.5%  win 51%
+    follower +1 min, mid   , after fee           n=  722 events= 524  mean  -9.17% (cluster SE 3.26%, t=-2.81)  per-event mean  -8.22%  median  +0.36%  sd  92.1%  win 50%
+    follower +1 min, mid+1c, after fee           n=  722 events= 524  mean -10.94% (cluster SE 3.18%, t=-3.44)  per-event mean -10.01%  median  -1.38%  sd  90.0%  win 49%
+    follower +5 min, mid   , after fee           n=  722 events= 524  mean  -8.92% (cluster SE 3.27%, t=-2.73)  per-event mean  -8.16%  median  -0.44%  sd  92.6%  win 50%
+    follower +5 min, mid+1c, after fee           n=  722 events= 524  mean -10.70% (cluster SE 3.19%, t=-3.35)  per-event mean  -9.95%  median  -1.80%  sd  90.4%  win 48%
+    follower +30 min, mid   , after fee          n=  650 events= 482  mean -11.09% (cluster SE 3.78%, t=-2.93)  per-event mean -10.52%  median  -0.55%  sd 101.0%  win 49%
+    follower +30 min, mid+1c, after fee          n=  650 events= 482  mean -12.99% (cluster SE 3.64%, t=-3.57)  per-event mean -12.39%  median  -2.32%  sd  97.2%  win 46%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=722 mean -4.34c (cluster SE 1.54c, t=-2.82)
+    same 650 signals copyable at all three delays: m1 -11.25%, m5 -11.52%, m30 -12.99%  (mid+1c, after fee)
+
+  -- fee type sports_fees_v3: 621 signals, 466 events, 28 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=  620 events= 465  mean  -8.06% (cluster SE 3.72%, t=-2.17)  per-event mean  -6.66%  median  +6.62%  sd  96.3%  win 52%
+    follower +1 min, mid   , after fee           n=  616 events= 461  mean  -9.93% (cluster SE 3.77%, t=-2.64)  per-event mean  -8.52%  median  +6.90%  sd  97.4%  win 52%
+    follower +1 min, mid+1c, after fee           n=  616 events= 461  mean -11.65% (cluster SE 3.68%, t=-3.17)  per-event mean -10.28%  median  +5.81%  sd  95.1%  win 52%
+    follower +5 min, mid   , after fee           n=  607 events= 455  mean -10.07% (cluster SE 3.81%, t=-2.64)  per-event mean  -9.08%  median  +3.45%  sd  98.2%  win 51%
+    follower +5 min, mid+1c, after fee           n=  607 events= 455  mean -11.79% (cluster SE 3.72%, t=-3.17)  per-event mean -10.84%  median  +2.44%  sd  95.9%  win 51%
+    follower +30 min, mid   , after fee          n=  523 events= 407  mean -12.66% (cluster SE 4.64%, t=-2.73)  per-event mean -11.73%  median -100.43%  sd 110.5%  win 49%
+    follower +30 min, mid+1c, after fee          n=  523 events= 407  mean -14.58% (cluster SE 4.46%, t=-3.27)  per-event mean -13.62%  median -100.37%  sd 106.3%  win 49%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=607 mean -5.08c (cluster SE 1.80c, t=-2.82)
+    same 522 signals copyable at all three delays: m1 -12.91%, m5 -13.23%, m30 -14.41%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=  621 events= 466  mean  -8.02% (cluster SE 3.72%, t=-2.16)  per-event mean  -6.60%  median  +7.49%  sd  96.3%  win 52%
+    follower +1 min, mid   , after fee           n=  617 events= 462  mean  -9.90% (cluster SE 3.76%, t=-2.63)  per-event mean  -8.47%  median  +7.18%  sd  97.4%  win 52%
+    follower +1 min, mid+1c, after fee           n=  617 events= 462  mean -11.61% (cluster SE 3.67%, t=-3.16)  per-event mean -10.24%  median  +6.08%  sd  95.1%  win 52%
+    follower +5 min, mid   , after fee           n=  608 events= 456  mean -10.04% (cluster SE 3.81%, t=-2.64)  per-event mean  -9.05%  median  +3.53%  sd  98.1%  win 51%
+    follower +5 min, mid+1c, after fee           n=  608 events= 456  mean -11.77% (cluster SE 3.71%, t=-3.17)  per-event mean -10.80%  median  +2.51%  sd  95.8%  win 51%
+    follower +30 min, mid   , after fee          n=  524 events= 408  mean -12.62% (cluster SE 4.63%, t=-2.72)  per-event mean -11.68%  median -67.08%  sd 110.4%  win 49%
+    follower +30 min, mid+1c, after fee          n=  524 events= 408  mean -14.54% (cluster SE 4.46%, t=-3.26)  per-event mean -13.57%  median -67.48%  sd 106.2%  win 49%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=608 mean -5.07c (cluster SE 1.80c, t=-2.82)
+    same 523 signals copyable at all three delays: m1 -12.87%, m5 -13.19%, m30 -14.37%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=  618 events= 463  mean  -7.24% (cluster SE 3.64%, t=-1.99)  per-event mean  -6.20%  median  +4.93%  sd  94.9%  win 53%
+    follower +1 min, mid   , after fee           n=  614 events= 459  mean  -9.07% (cluster SE 3.68%, t=-2.46)  per-event mean  -8.05%  median  +4.15%  sd  96.0%  win 52%
+    follower +1 min, mid+1c, after fee           n=  614 events= 459  mean -10.80% (cluster SE 3.59%, t=-3.01)  per-event mean  -9.82%  median  +2.90%  sd  93.7%  win 52%
+    follower +5 min, mid   , after fee           n=  605 events= 453  mean  -9.16% (cluster SE 3.72%, t=-2.46)  per-event mean  -8.58%  median  +2.39%  sd  96.8%  win 51%
+    follower +5 min, mid+1c, after fee           n=  605 events= 453  mean -10.91% (cluster SE 3.63%, t=-3.00)  per-event mean -10.34%  median  +1.40%  sd  94.5%  win 50%
+    follower +30 min, mid   , after fee          n=  522 events= 406  mean -11.29% (cluster SE 4.57%, t=-2.47)  per-event mean -10.75%  median  -1.38%  sd 109.2%  win 49%
+    follower +30 min, mid+1c, after fee          n=  522 events= 406  mean -13.23% (cluster SE 4.40%, t=-3.01)  per-event mean -12.67%  median  -3.06%  sd 105.1%  win 48%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=605 mean -4.59c (cluster SE 1.76c, t=-2.61)
+    same 521 signals copyable at all three delays: m1 -11.71%, m5 -12.06%, m30 -13.06%  (mid+1c, after fee)
+
+  -- fee type politics_fees: 67 signals, 36 events, 9 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=   59 events=  30  mean  +3.96% (cluster SE 15.96%, t=+0.25)  per-event mean +11.77%  median  +7.97%  sd  89.4%  win 69%
+    follower +1 min, mid   , after fee           n=   58 events=  29  mean  +3.65% (cluster SE 16.34%, t=+0.22)  per-event mean +12.24%  median  +8.63%  sd  90.5%  win 69%
+    follower +1 min, mid+1c, after fee           n=   58 events=  29  mean  +1.80% (cluster SE 15.85%, t=+0.11)  per-event mean +10.42%  median  +7.47%  sd  88.0%  win 69%
+    follower +5 min, mid   , after fee           n=   57 events=  29  mean  +4.11% (cluster SE 16.61%, t=+0.25)  per-event mean +13.79%  median  +9.20%  sd  91.5%  win 68%
+    follower +5 min, mid+1c, after fee           n=   57 events=  29  mean  +2.24% (cluster SE 16.11%, t=+0.14)  per-event mean +11.90%  median  +8.03%  sd  89.0%  win 68%
+    follower +30 min, mid   , after fee          n=   56 events=  29  mean  +4.44% (cluster SE 15.63%, t=+0.28)  per-event mean +12.24%  median  +8.93%  sd  89.1%  win 70%
+    follower +30 min, mid+1c, after fee          n=   56 events=  29  mean  +2.60% (cluster SE 15.16%, t=+0.17)  per-event mean +10.43%  median  +7.76%  sd  86.7%  win 70%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=57 mean +7.00c (cluster SE 4.95c, t=+1.42)
+    same 56 signals copyable at all three delays: m1 +3.65%, m5 +4.08%, m30 +2.60%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=   67 events=  36  mean  +1.99% (cluster SE 14.10%, t=+0.14)  per-event mean  +5.86%  median  +7.97%  sd  85.5%  win 69%
+    follower +1 min, mid   , after fee           n=   66 events=  35  mean  +1.89% (cluster SE 14.40%, t=+0.13)  per-event mean  +6.48%  median  +8.52%  sd  86.3%  win 68%
+    follower +1 min, mid+1c, after fee           n=   66 events=  35  mean  +0.09% (cluster SE 13.97%, t=+0.01)  per-event mean  +4.74%  median  +7.36%  sd  84.0%  win 68%
+    follower +5 min, mid   , after fee           n=   65 events=  35  mean  +2.03% (cluster SE 14.59%, t=+0.14)  per-event mean  +7.43%  median  +8.32%  sd  87.3%  win 68%
+    follower +5 min, mid+1c, after fee           n=   65 events=  35  mean  +0.22% (cluster SE 14.16%, t=+0.02)  per-event mean  +5.64%  median  +7.17%  sd  84.9%  win 68%
+    follower +30 min, mid   , after fee          n=   64 events=  35  mean  +2.25% (cluster SE 13.73%, t=+0.16)  per-event mean  +6.06%  median  +7.46%  sd  84.9%  win 69%
+    follower +30 min, mid+1c, after fee          n=   64 events=  35  mean  +0.47% (cluster SE 13.33%, t=+0.04)  per-event mean  +4.34%  median  +6.32%  sd  82.7%  win 69%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=65 mean +5.83c (cluster SE 4.43c, t=+1.32)
+    same 64 signals copyable at all three delays: m1 +1.66%, m5 +1.80%, m30 +0.47%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=   67 events=  36  mean  -3.46% (cluster SE 6.79%, t=-0.51)  per-event mean  +0.06%  median  +0.62%  sd  45.9%  win 54%
+    follower +1 min, mid   , after fee           n=   66 events=  35  mean  -3.49% (cluster SE 7.03%, t=-0.50)  per-event mean  +0.68%  median  +0.44%  sd  46.8%  win 52%
+    follower +1 min, mid+1c, after fee           n=   66 events=  35  mean  -5.86% (cluster SE 6.80%, t=-0.86)  per-event mean  -1.19%  median  -1.02%  sd  45.8%  win 44%
+    follower +5 min, mid   , after fee           n=   65 events=  35  mean  -3.25% (cluster SE 7.23%, t=-0.45)  per-event mean  +0.86%  median  +1.05%  sd  47.6%  win 54%
+    follower +5 min, mid+1c, after fee           n=   65 events=  35  mean  -5.74% (cluster SE 6.96%, t=-0.83)  per-event mean  -1.05%  median  -0.74%  sd  46.4%  win 45%
+    follower +30 min, mid   , after fee          n=   64 events=  35  mean  -2.72% (cluster SE 6.41%, t=-0.42)  per-event mean  +0.17%  median  +1.05%  sd  43.8%  win 55%
+    follower +30 min, mid+1c, after fee          n=   64 events=  35  mean  -5.22% (cluster SE 6.18%, t=-0.84)  per-event mean  -1.72%  median  -0.42%  sd  42.7%  win 47%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=65 mean +0.66c (cluster SE 2.57c, t=+0.26)
+    same 64 signals copyable at all three delays: m1 -4.48%, m5 -4.26%, m30 -5.22%  (mid+1c, after fee)
+
+  -- fee type sports_fees_nfl_cfb_oct26: 46 signals, 31 events, 10 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=   46 events=  31  mean -23.09% (cluster SE 10.89%, t=-2.12)  per-event mean -25.99%  median -47.37%  sd  82.6%  win 50%
+    follower +1 min, mid   , after fee           n=   46 events=  31  mean -23.97% (cluster SE 10.97%, t=-2.19)  per-event mean -27.01%  median -47.56%  sd  83.4%  win 50%
+    follower +1 min, mid+1c, after fee           n=   46 events=  31  mean -25.21% (cluster SE 10.77%, t=-2.34)  per-event mean -28.21%  median -48.07%  sd  81.9%  win 50%
+    follower +5 min, mid   , after fee           n=   46 events=  31  mean -24.65% (cluster SE 10.87%, t=-2.27)  per-event mean -27.56%  median -48.12%  sd  82.7%  win 50%
+    follower +5 min, mid+1c, after fee           n=   46 events=  31  mean -25.86% (cluster SE 10.68%, t=-2.42)  per-event mean -28.73%  median -48.62%  sd  81.2%  win 50%
+    follower +30 min, mid   , after fee          n=   44 events=  31  mean -29.48% (cluster SE 10.61%, t=-2.78)  per-event mean -26.74%  median -100.80%  sd  80.1%  win 48%
+    follower +30 min, mid+1c, after fee          n=   44 events=  31  mean -30.58% (cluster SE 10.42%, t=-2.94)  per-event mean -27.93%  median -100.76%  sd  78.7%  win 48%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=46 mean -8.43c (cluster SE 5.74c, t=-1.47)
+    same 44 signals copyable at all three delays: m1 -26.66%, m5 -27.27%, m30 -30.58%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=   46 events=  31  mean -23.09% (cluster SE 10.89%, t=-2.12)  per-event mean -25.99%  median -47.37%  sd  82.6%  win 50%
+    follower +1 min, mid   , after fee           n=   46 events=  31  mean -23.97% (cluster SE 10.97%, t=-2.19)  per-event mean -27.01%  median -47.56%  sd  83.4%  win 50%
+    follower +1 min, mid+1c, after fee           n=   46 events=  31  mean -25.21% (cluster SE 10.77%, t=-2.34)  per-event mean -28.21%  median -48.07%  sd  81.9%  win 50%
+    follower +5 min, mid   , after fee           n=   46 events=  31  mean -24.65% (cluster SE 10.87%, t=-2.27)  per-event mean -27.56%  median -48.12%  sd  82.7%  win 50%
+    follower +5 min, mid+1c, after fee           n=   46 events=  31  mean -25.86% (cluster SE 10.68%, t=-2.42)  per-event mean -28.73%  median -48.62%  sd  81.2%  win 50%
+    follower +30 min, mid   , after fee          n=   44 events=  31  mean -29.48% (cluster SE 10.61%, t=-2.78)  per-event mean -26.74%  median -100.80%  sd  80.1%  win 48%
+    follower +30 min, mid+1c, after fee          n=   44 events=  31  mean -30.58% (cluster SE 10.42%, t=-2.94)  per-event mean -27.93%  median -100.76%  sd  78.7%  win 48%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=46 mean -8.43c (cluster SE 5.74c, t=-1.47)
+    same 44 signals copyable at all three delays: m1 -26.66%, m5 -27.27%, m30 -30.58%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=   46 events=  31  mean -19.51% (cluster SE 10.38%, t=-1.88)  per-event mean -24.85%  median  +3.23%  sd  76.0%  win 54%
+    follower +1 min, mid   , after fee           n=   46 events=  31  mean -20.41% (cluster SE 10.45%, t=-1.95)  per-event mean -25.91%  median  +2.47%  sd  76.7%  win 54%
+    follower +1 min, mid+1c, after fee           n=   46 events=  31  mean -21.76% (cluster SE 10.26%, t=-2.12)  per-event mean -27.14%  median  -0.19%  sd  75.3%  win 50%
+    follower +5 min, mid   , after fee           n=   46 events=  31  mean -21.30% (cluster SE 10.33%, t=-2.06)  per-event mean -26.60%  median  +0.77%  sd  75.9%  win 52%
+    follower +5 min, mid+1c, after fee           n=   46 events=  31  mean -22.61% (cluster SE 10.15%, t=-2.23)  per-event mean -27.81%  median  -1.71%  sd  74.5%  win 48%
+    follower +30 min, mid   , after fee          n=   44 events=  31  mean -25.99% (cluster SE 9.93%, t=-2.62)  per-event mean -25.76%  median  -0.62%  sd  73.0%  win 50%
+    follower +30 min, mid+1c, after fee          n=   44 events=  31  mean -27.19% (cluster SE 9.75%, t=-2.79)  per-event mean -26.99%  median  -2.99%  sd  71.7%  win 43%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=46 mean -7.25c (cluster SE 5.38c, t=-1.35)
+    same 44 signals copyable at all three delays: m1 -23.05%, m5 -23.87%, m30 -27.19%  (mid+1c, after fee)
+
+  -- fee type none: 31 signals, 12 events, 5 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=3 (too few)
+    follower +1 min, mid   , after fee           n=3 (too few)
+    follower +1 min, mid+1c, after fee           n=3 (too few)
+    follower +5 min, mid   , after fee           n=3 (too few)
+    follower +5 min, mid+1c, after fee           n=3 (too few)
+    follower +30 min, mid   , after fee          n=3 (too few)
+    follower +30 min, mid+1c, after fee          n=3 (too few)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=   18 events=  11  mean  +6.13% (cluster SE 7.05%, t=+0.87)  per-event mean  +5.51%  median +11.23%  sd  29.6%  win 83%
+    follower +1 min, mid   , after fee           n=   18 events=  11  mean  +4.99% (cluster SE 6.73%, t=+0.74)  per-event mean  +4.74%  median +11.88%  sd  28.9%  win 78%
+    follower +1 min, mid+1c, after fee           n=   18 events=  11  mean  +3.68% (cluster SE 6.66%, t=+0.55)  per-event mean  +3.46%  median +10.55%  sd  28.6%  win 78%
+    follower +5 min, mid   , after fee           n=   18 events=  11  mean  +4.47% (cluster SE 6.91%, t=+0.65)  per-event mean  +3.89%  median +10.63%  sd  29.2%  win 72%
+    follower +5 min, mid+1c, after fee           n=   18 events=  11  mean  +3.17% (cluster SE 6.83%, t=+0.46)  per-event mean  +2.63%  median  +9.33%  sd  28.8%  win 72%
+    follower +30 min, mid   , after fee          n=   18 events=  11  mean  +3.31% (cluster SE 6.60%, t=+0.50)  per-event mean  +2.71%  median  +9.68%  sd  28.6%  win 72%
+    follower +30 min, mid+1c, after fee          n=   18 events=  11  mean  +2.03% (cluster SE 6.53%, t=+0.31)  per-event mean  +1.47%  median  +8.47%  sd  28.3%  win 72%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=18 mean +3.94c (cluster SE 4.80c, t=+0.82)
+    same 18 signals copyable at all three delays: m1 +3.68%, m5 +3.17%, m30 +2.03%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=   18 events=  11  mean  +4.52% (cluster SE 1.39%, t=+3.24)  per-event mean  +4.51%  median  +3.81%  sd   4.8%  win 83%
+    follower +1 min, mid   , after fee           n=   18 events=  11  mean  +3.25% (cluster SE 1.08%, t=+3.01)  per-event mean  +3.63%  median  +2.81%  sd   4.6%  win 78%
+    follower +1 min, mid+1c, after fee           n=   18 events=  11  mean  +1.91% (cluster SE 1.09%, t=+1.76)  per-event mean  +2.32%  median  +1.25%  sd   4.6%  win 72%
+    follower +5 min, mid   , after fee           n=   18 events=  11  mean  +2.65% (cluster SE 1.32%, t=+2.02)  per-event mean  +2.71%  median  +2.19%  sd   5.1%  win 78%
+    follower +5 min, mid+1c, after fee           n=   18 events=  11  mean  +1.33% (cluster SE 1.30%, t=+1.02)  per-event mean  +1.42%  median  +0.92%  sd   5.0%  win 61%
+    follower +30 min, mid   , after fee          n=   18 events=  11  mean  +1.72% (cluster SE 0.93%, t=+1.85)  per-event mean  +1.71%  median  +1.25%  sd   3.0%  win 67%
+    follower +30 min, mid+1c, after fee          n=   18 events=  11  mean  +0.42% (cluster SE 0.91%, t=+0.46)  per-event mean  +0.45%  median  -0.28%  sd   2.9%  win 39%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=18 mean +1.06c (cluster SE 0.95c, t=+1.12)
+    same 18 signals copyable at all three delays: m1 +1.91%, m5 +1.33%, m30 +0.42%  (mid+1c, after fee)
+
+  -- has the price moved by the time a follower acts? (cents, positive = follower pays more than leader) --
+    mid just before leader   n=  858 mean -1.40c median -0.50c  p10 -3.7c p90 +1.5c  mean |move| 2.23c  share above leader px 23%  | no fresh mid: 19, mid outside 2-98c: 27
+    +1 min                   n=  863 mean -0.34c median -0.50c  p10 -2.0c p90 +1.5c  mean |move| 1.55c  share above leader px 41%  | no fresh mid: 14, mid outside 2-98c: 27
+    +5 min                   n=  861 mean -0.51c median +0.20c  p10 -4.6c p90 +4.5c  mean |move| 3.83c  share above leader px 55%  | no fresh mid: 16, mid outside 2-98c: 46
+    +30 min                  n=  841 mean -0.39c median +0.50c  p10 -20.5c p90 +17.0c  mean |move| 10.23c  share above leader px 55%  | no fresh mid: 36, mid outside 2-98c: 121
+    taker leaders paid +1.73c over the prior mid on average (n=675)
+      mid drift from before the fill to m1: mean +1.32c, median +0.05c (n=675)
+      mid drift from before the fill to m5: mean +1.56c, median +1.00c (n=672)
+      mid drift from before the fill to m30: mean +1.44c, median +1.00c (n=661)
+
+  -- practicality --
+    copy signals per day, whole group: 114 (untruncated wallets only: 112.1); per wallet median 2.30/day
+    signals per wallet over 30d (untruncated wallets, n=39): median 61, p25 1, p75 125, max 488; wallets with zero: 8
+    entry mid at +5m: median 0.545; share <0.10: 3%, 0.10-0.90: 84%, >0.90: 13%
+    time from signal to resolution (resolved, n=785): median 3.3h, p25 1.7h, p75 7.7h, p90 37.1h
+    still unresolved: 92/877 (10%); already open for median 20.4 days
+    leader's first-minute stake: median $4,043, p25 $905, p75 $16,100
+
+################ group: control ################
+wallets 40, with any test-window fill 31, truncated at 8k fills 2; fills 47,445; signals (wallet x token first buys >= $100) 3,398; sampled 768
+fee schedule found for 730/768 sampled signals; resolved 657; fee rates: {0.05: 542, 0.03: 82, 0: 49, None: 38, 0.01: 57}
+first fill was a taker fill: 78%
+
+  -- ALL sampled signals: 768 signals, 467 events, 30 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=  657 events= 424  mean  -1.26% (cluster SE 3.85%, t=-0.33)  per-event mean  -2.21%  median  +5.26%  sd 104.1%  win 56%
+    follower +1 min, mid   , after fee           n=  643 events= 414  mean  -1.44% (cluster SE 4.02%, t=-0.36)  per-event mean  -1.98%  median  +5.60%  sd 106.9%  win 55%
+    follower +1 min, mid+1c, after fee           n=  643 events= 414  mean  -3.49% (cluster SE 3.90%, t=-0.90)  per-event mean  -3.95%  median  +4.54%  sd 103.5%  win 55%
+    follower +5 min, mid   , after fee           n=  616 events= 397  mean  -0.88% (cluster SE 4.32%, t=-0.20)  per-event mean  -2.15%  median  +6.08%  sd 114.5%  win 55%
+    follower +5 min, mid+1c, after fee           n=  616 events= 397  mean  -3.10% (cluster SE 4.14%, t=-0.75)  per-event mean  -4.18%  median  +5.01%  sd 109.8%  win 55%
+    follower +30 min, mid   , after fee          n=  510 events= 349  mean  -2.17% (cluster SE 5.10%, t=-0.43)  per-event mean  -5.91%  median  +3.97%  sd 118.6%  win 53%
+    follower +30 min, mid+1c, after fee          n=  510 events= 349  mean  -4.46% (cluster SE 4.91%, t=-0.91)  per-event mean  -7.95%  median  +2.94%  sd 114.0%  win 53%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=616 mean -2.33c (cluster SE 1.86c, t=-1.26)
+    same 509 signals copyable at all three delays: m1 -1.38%, m5 -1.07%, m30 -4.47%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=  730 events= 466  mean  -1.24% (cluster SE 3.48%, t=-0.36)  per-event mean  -1.58%  median  +4.00%  sd  99.2%  win 57%
+    follower +1 min, mid   , after fee           n=  712 events= 453  mean  -1.56% (cluster SE 3.65%, t=-0.43)  per-event mean  -1.66%  median  +4.45%  sd 101.9%  win 56%
+    follower +1 min, mid+1c, after fee           n=  712 events= 453  mean  -3.63% (cluster SE 3.53%, t=-1.03)  per-event mean  -3.68%  median  +3.21%  sd  98.8%  win 55%
+    follower +5 min, mid   , after fee           n=  686 events= 437  mean  -1.21% (cluster SE 3.89%, t=-0.31)  per-event mean  -1.95%  median  +4.52%  sd 108.9%  win 55%
+    follower +5 min, mid+1c, after fee           n=  686 events= 437  mean  -3.42% (cluster SE 3.73%, t=-0.92)  per-event mean  -4.01%  median  +3.45%  sd 104.4%  win 54%
+    follower +30 min, mid   , after fee          n=  579 events= 388  mean  -2.39% (cluster SE 4.51%, t=-0.53)  per-event mean  -5.19%  median  +3.30%  sd 111.7%  win 54%
+    follower +30 min, mid+1c, after fee          n=  579 events= 388  mean  -4.68% (cluster SE 4.34%, t=-1.08)  per-event mean  -7.28%  median  +2.16%  sd 107.4%  win 53%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=686 mean -2.07c (cluster SE 1.68c, t=-1.23)
+    same 578 signals copyable at all three delays: m1 -1.81%, m5 -1.70%, m30 -4.69%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=  720 events= 457  mean  -1.16% (cluster SE 3.28%, t=-0.35)  per-event mean  -1.39%  median  +2.10%  sd  93.0%  win 56%
+    follower +1 min, mid   , after fee           n=  702 events= 444  mean  -1.85% (cluster SE 3.43%, t=-0.54)  per-event mean  -1.82%  median  +2.44%  sd  95.3%  win 54%
+    follower +1 min, mid+1c, after fee           n=  702 events= 444  mean  -3.95% (cluster SE 3.33%, t=-1.19)  per-event mean  -3.87%  median  +0.96%  sd  92.6%  win 51%
+    follower +5 min, mid   , after fee           n=  677 events= 429  mean  -1.52% (cluster SE 3.68%, t=-0.41)  per-event mean  -1.90%  median  +1.99%  sd 102.9%  win 53%
+    follower +5 min, mid+1c, after fee           n=  677 events= 429  mean  -3.76% (cluster SE 3.54%, t=-1.06)  per-event mean  -4.00%  median  +0.00%  sd  98.8%  win 50%
+    follower +30 min, mid   , after fee          n=  570 events= 380  mean  -2.82% (cluster SE 4.24%, t=-0.66)  per-event mean  -5.68%  median  +0.51%  sd 106.1%  win 51%
+    follower +30 min, mid+1c, after fee          n=  570 events= 380  mean  -5.16% (cluster SE 4.08%, t=-1.26)  per-event mean  -7.81%  median  -0.97%  sd 101.9%  win 47%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=677 mean -2.14c (cluster SE 1.57c, t=-1.36)
+    same 569 signals copyable at all three delays: m1 -2.16%, m5 -2.08%, m30 -5.17%  (mid+1c, after fee)
+
+  -- first fill was TAKER (leader crossed the spread): 601 signals, 395 events, 30 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=  511 events= 362  mean  -2.27% (cluster SE 4.26%, t=-0.53)  per-event mean  -1.96%  median  +6.38%  sd  99.8%  win 56%
+    follower +1 min, mid   , after fee           n=  504 events= 356  mean  -1.77% (cluster SE 4.45%, t=-0.40)  per-event mean  -0.99%  median  +8.49%  sd 102.7%  win 56%
+    follower +1 min, mid+1c, after fee           n=  504 events= 356  mean  -3.74% (cluster SE 4.33%, t=-0.86)  per-event mean  -2.92%  median  +7.34%  sd  99.9%  win 56%
+    follower +5 min, mid   , after fee           n=  483 events= 342  mean  -0.29% (cluster SE 4.99%, t=-0.06)  per-event mean  -0.62%  median  +7.51%  sd 113.2%  win 55%
+    follower +5 min, mid+1c, after fee           n=  483 events= 342  mean  -2.48% (cluster SE 4.77%, t=-0.52)  per-event mean  -2.65%  median  +6.41%  sd 108.5%  win 55%
+    follower +30 min, mid   , after fee          n=  402 events= 296  mean  -1.53% (cluster SE 5.70%, t=-0.27)  per-event mean  -3.75%  median  +5.09%  sd 119.1%  win 54%
+    follower +30 min, mid+1c, after fee          n=  402 events= 296  mean  -3.83% (cluster SE 5.47%, t=-0.70)  per-event mean  -5.82%  median  +4.03%  sd 114.3%  win 53%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=483 mean -1.67c (cluster SE 2.08c, t=-0.80)
+    same 401 signals copyable at all three delays: m1 -2.52%, m5 -1.44%, m30 -3.85%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=  563 events= 394  mean  -2.25% (cluster SE 3.89%, t=-0.58)  per-event mean  -1.51%  median  +4.85%  sd  95.5%  win 57%
+    follower +1 min, mid   , after fee           n=  553 events= 386  mean  -1.94% (cluster SE 4.08%, t=-0.48)  per-event mean  -0.80%  median  +5.60%  sd  98.5%  win 56%
+    follower +1 min, mid+1c, after fee           n=  553 events= 386  mean  -3.91% (cluster SE 3.97%, t=-0.99)  per-event mean  -2.74%  median  +4.54%  sd  95.8%  win 55%
+    follower +5 min, mid   , after fee           n=  532 events= 372  mean  -0.74% (cluster SE 4.55%, t=-0.16)  per-event mean  -0.60%  median  +5.25%  sd 108.3%  win 55%
+    follower +5 min, mid+1c, after fee           n=  532 events= 372  mean  -2.90% (cluster SE 4.36%, t=-0.67)  per-event mean  -2.63%  median  +4.18%  sd 103.8%  win 55%
+    follower +30 min, mid   , after fee          n=  451 events= 326  mean  -1.90% (cluster SE 5.10%, t=-0.37)  per-event mean  -3.38%  median  +3.64%  sd 112.9%  win 54%
+    follower +30 min, mid+1c, after fee          n=  451 events= 326  mean  -4.16% (cluster SE 4.90%, t=-0.85)  per-event mean  -5.46%  median  +2.54%  sd 108.4%  win 54%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=532 mean -1.56c (cluster SE 1.90c, t=-0.82)
+    same 450 signals copyable at all three delays: m1 -2.86%, m5 -2.05%, m30 -4.18%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=  554 events= 386  mean  -1.58% (cluster SE 3.85%, t=-0.41)  per-event mean  -0.98%  median  +2.55%  sd  93.5%  win 56%
+    follower +1 min, mid   , after fee           n=  544 events= 378  mean  -1.66% (cluster SE 4.00%, t=-0.41)  per-event mean  -0.64%  median  +3.21%  sd  96.0%  win 55%
+    follower +1 min, mid+1c, after fee           n=  544 events= 378  mean  -3.75% (cluster SE 3.89%, t=-0.96)  per-event mean  -2.69%  median  +1.68%  sd  93.3%  win 52%
+    follower +5 min, mid   , after fee           n=  524 events= 365  mean  -0.46% (cluster SE 4.49%, t=-0.10)  per-event mean  -0.15%  median  +3.28%  sd 106.1%  win 54%
+    follower +5 min, mid+1c, after fee           n=  524 events= 365  mean  -2.75% (cluster SE 4.29%, t=-0.64)  per-event mean  -2.30%  median  +1.46%  sd 101.6%  win 52%
+    follower +30 min, mid   , after fee          n=  443 events= 319  mean  -1.88% (cluster SE 4.94%, t=-0.38)  per-event mean  -3.63%  median  +1.67%  sd 110.2%  win 52%
+    follower +30 min, mid+1c, after fee          n=  443 events= 319  mean  -4.28% (cluster SE 4.74%, t=-0.90)  per-event mean  -5.82%  median  -0.34%  sd 105.7%  win 49%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=524 mean -1.90c (cluster SE 1.85c, t=-1.03)
+    same 442 signals copyable at all three delays: m1 -2.63%, m5 -1.85%, m30 -4.30%  (mid+1c, after fee)
+
+  -- leader's first-minute stake >= $1,000: 402 signals, 256 events, 27 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=  367 events= 242  mean  +0.62% (cluster SE 4.73%, t=+0.13)  per-event mean  -0.42%  median  +5.26%  sd 100.1%  win 59%
+    follower +1 min, mid   , after fee           n=  357 events= 232  mean  +0.62% (cluster SE 4.97%, t=+0.12)  per-event mean  -0.19%  median  +6.63%  sd 102.5%  win 57%
+    follower +1 min, mid+1c, after fee           n=  357 events= 232  mean  -1.39% (cluster SE 4.83%, t=-0.29)  per-event mean  -2.10%  median  +5.55%  sd  99.6%  win 57%
+    follower +5 min, mid   , after fee           n=  343 events= 223  mean  +1.82% (cluster SE 5.69%, t=+0.32)  per-event mean  +0.47%  median  +6.63%  sd 114.4%  win 56%
+    follower +5 min, mid+1c, after fee           n=  343 events= 223  mean  -0.44% (cluster SE 5.41%, t=-0.08)  per-event mean  -1.58%  median  +5.55%  sd 109.2%  win 56%
+    follower +30 min, mid   , after fee          n=  295 events= 205  mean  +1.40% (cluster SE 6.22%, t=+0.23)  per-event mean  -2.86%  median  +6.63%  sd 117.6%  win 55%
+    follower +30 min, mid+1c, after fee          n=  295 events= 205  mean  -0.94% (cluster SE 5.97%, t=-0.16)  per-event mean  -4.94%  median  +5.55%  sd 113.0%  win 55%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=343 mean -1.16c (cluster SE 2.34c, t=-0.50)
+    same 294 signals copyable at all three delays: m1 +0.93%, m5 +2.49%, m30 -0.95%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=  392 events= 255  mean  +0.51% (cluster SE 4.44%, t=+0.12)  per-event mean  -0.19%  median  +4.17%  sd  97.1%  win 59%
+    follower +1 min, mid   , after fee           n=  380 events= 244  mean  +0.50% (cluster SE 4.69%, t=+0.11)  per-event mean  +0.01%  median  +5.28%  sd  99.6%  win 58%
+    follower +1 min, mid+1c, after fee           n=  380 events= 244  mean  -1.48% (cluster SE 4.55%, t=-0.33)  per-event mean  -1.89%  median  +4.23%  sd  96.8%  win 57%
+    follower +5 min, mid   , after fee           n=  367 events= 236  mean  +1.53% (cluster SE 5.33%, t=+0.29)  per-event mean  +0.53%  median  +5.77%  sd 110.8%  win 57%
+    follower +5 min, mid+1c, after fee           n=  367 events= 236  mean  -0.67% (cluster SE 5.07%, t=-0.13)  per-event mean  -1.50%  median  +4.67%  sd 105.8%  win 56%
+    follower +30 min, mid   , after fee          n=  318 events= 217  mean  +1.05% (cluster SE 5.78%, t=+0.18)  per-event mean  -2.68%  median  +4.07%  sd 113.5%  win 56%
+    follower +30 min, mid+1c, after fee          n=  318 events= 217  mean  -1.22% (cluster SE 5.55%, t=-0.22)  per-event mean  -4.74%  median  +3.02%  sd 109.0%  win 55%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=367 mean -1.16c (cluster SE 2.20c, t=-0.53)
+    same 317 signals copyable at all three delays: m1 +0.66%, m5 +2.00%, m30 -1.23%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=  388 events= 251  mean  +1.11% (cluster SE 4.36%, t=+0.26)  per-event mean  +0.19%  median  +2.44%  sd  95.7%  win 58%
+    follower +1 min, mid   , after fee           n=  376 events= 240  mean  +0.62% (cluster SE 4.54%, t=+0.14)  per-event mean  -0.09%  median  +4.04%  sd  97.4%  win 56%
+    follower +1 min, mid+1c, after fee           n=  376 events= 240  mean  -1.37% (cluster SE 4.40%, t=-0.31)  per-event mean  -2.01%  median  +2.99%  sd  94.6%  win 54%
+    follower +5 min, mid   , after fee           n=  364 events= 233  mean  +1.59% (cluster SE 5.18%, t=+0.31)  per-event mean  +0.30%  median  +4.06%  sd 108.7%  win 55%
+    follower +5 min, mid+1c, after fee           n=  364 events= 233  mean  -0.62% (cluster SE 4.91%, t=-0.13)  per-event mean  -1.74%  median  +2.96%  sd 103.7%  win 53%
+    follower +30 min, mid   , after fee          n=  315 events= 214  mean  +1.02% (cluster SE 5.58%, t=+0.18)  per-event mean  -3.11%  median  +2.10%  sd 111.2%  win 53%
+    follower +30 min, mid+1c, after fee          n=  315 events= 214  mean  -1.26% (cluster SE 5.35%, t=-0.23)  per-event mean  -5.17%  median  +1.01%  sd 106.7%  win 50%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=364 mean -1.01c (cluster SE 2.06c, t=-0.49)
+    same 314 signals copyable at all three delays: m1 +0.82%, m5 +2.08%, m30 -1.27%  (mid+1c, after fee)
+
+  -- entry mid(+5m) between 0.10 and 0.90: 597 signals, 389 events, 30 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=  556 events= 363  mean  +0.16% (cluster SE 4.41%, t=+0.04)  per-event mean  -0.18%  median +12.50%  sd 107.1%  win 53%
+    follower +1 min, mid   , after fee           n=  556 events= 363  mean  +0.02% (cluster SE 4.51%, t=+0.00)  per-event mean  +0.19%  median +16.87%  sd 108.9%  win 53%
+    follower +1 min, mid+1c, after fee           n=  556 events= 363  mean  -2.11% (cluster SE 4.38%, t=-0.48)  per-event mean  -1.97%  median +15.54%  sd 105.7%  win 53%
+    follower +5 min, mid   , after fee           n=  556 events= 363  mean  -0.19% (cluster SE 4.44%, t=-0.04)  per-event mean  -0.37%  median +15.20%  sd 110.1%  win 53%
+    follower +5 min, mid+1c, after fee           n=  556 events= 363  mean  -2.34% (cluster SE 4.31%, t=-0.54)  per-event mean  -2.52%  median +13.91%  sd 106.8%  win 53%
+    follower +30 min, mid   , after fee          n=  477 events= 329  mean  -1.11% (cluster SE 5.42%, t=-0.21)  per-event mean  -4.44%  median  +4.67%  sd 121.2%  win 52%
+    follower +30 min, mid+1c, after fee          n=  477 events= 329  mean  -3.48% (cluster SE 5.21%, t=-0.67)  per-event mean  -6.61%  median  +3.59%  sd 116.5%  win 52%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=556 mean -1.91c (cluster SE 1.98c, t=-0.97)
+    same 477 signals copyable at all three delays: m1 -0.91%, m5 -1.22%, m30 -3.48%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=  597 events= 389  mean  -0.04% (cluster SE 4.13%, t=-0.01)  per-event mean  -0.10%  median +11.11%  sd 103.8%  win 52%
+    follower +1 min, mid   , after fee           n=  597 events= 389  mean  -0.31% (cluster SE 4.23%, t=-0.07)  per-event mean  -0.04%  median +12.55%  sd 105.5%  win 52%
+    follower +1 min, mid+1c, after fee           n=  597 events= 389  mean  -2.46% (cluster SE 4.10%, t=-0.60)  per-event mean  -2.24%  median +11.30%  sd 102.5%  win 52%
+    follower +5 min, mid   , after fee           n=  597 events= 389  mean  -0.68% (cluster SE 4.15%, t=-0.16)  per-event mean  -0.73%  median +11.21%  sd 106.7%  win 52%
+    follower +5 min, mid+1c, after fee           n=  597 events= 389  mean  -2.84% (cluster SE 4.03%, t=-0.71)  per-event mean  -2.91%  median +10.02%  sd 103.5%  win 52%
+    follower +30 min, mid   , after fee          n=  518 events= 355  mean  -1.60% (cluster SE 5.01%, t=-0.32)  per-event mean  -4.41%  median  +3.81%  sd 116.7%  win 52%
+    follower +30 min, mid+1c, after fee          n=  518 events= 355  mean  -3.96% (cluster SE 4.82%, t=-0.82)  per-event mean  -6.62%  median  +2.59%  sd 112.2%  win 51%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=597 mean -1.77c (cluster SE 1.86c, t=-0.95)
+    same 518 signals copyable at all three delays: m1 -1.41%, m5 -1.89%, m30 -3.96%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=  589 events= 382  mean  -0.85% (cluster SE 3.88%, t=-0.22)  per-event mean  -1.04%  median  +2.78%  sd  97.0%  win 52%
+    follower +1 min, mid   , after fee           n=  589 events= 382  mean  -1.56% (cluster SE 3.94%, t=-0.39)  per-event mean  -1.40%  median  +2.44%  sd  98.2%  win 51%
+    follower +1 min, mid+1c, after fee           n=  589 events= 382  mean  -3.67% (cluster SE 3.84%, t=-0.96)  per-event mean  -3.53%  median  +0.00%  sd  95.8%  win 50%
+    follower +5 min, mid   , after fee           n=  589 events= 382  mean  -1.94% (cluster SE 3.89%, t=-0.50)  per-event mean  -1.98%  median  +2.50%  sd 100.0%  win 51%
+    follower +5 min, mid+1c, after fee           n=  589 events= 382  mean  -4.07% (cluster SE 3.79%, t=-1.07)  per-event mean  -4.11%  median  +0.00%  sd  97.4%  win 50%
+    follower +30 min, mid   , after fee          n=  510 events= 348  mean  -3.12% (cluster SE 4.72%, t=-0.66)  per-event mean  -6.13%  median  +0.10%  sd 111.2%  win 50%
+    follower +30 min, mid+1c, after fee          n=  510 events= 348  mean  -5.47% (cluster SE 4.54%, t=-1.21)  per-event mean  -8.29%  median  -2.23%  sd 106.8%  win 48%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=589 mean -2.37c (cluster SE 1.80c, t=-1.32)
+    same 510 signals copyable at all three delays: m1 -2.79%, m5 -3.29%, m30 -5.47%  (mid+1c, after fee)
+
+  -- fee type sports_fees_v3: 516 signals, 343 events, 27 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=  505 events= 335  mean  -2.23% (cluster SE 4.17%, t=-0.54)  per-event mean  -2.34%  median  +5.26%  sd  98.9%  win 56%
+    follower +1 min, mid   , after fee           n=  496 events= 329  mean  -2.38% (cluster SE 4.38%, t=-0.54)  per-event mean  -2.08%  median  +5.81%  sd 101.9%  win 55%
+    follower +1 min, mid+1c, after fee           n=  496 events= 329  mean  -4.32% (cluster SE 4.27%, t=-1.01)  per-event mean  -4.01%  median  +4.75%  sd  99.3%  win 55%
+    follower +5 min, mid   , after fee           n=  478 events= 320  mean  -2.34% (cluster SE 4.52%, t=-0.52)  per-event mean  -2.34%  median  +6.63%  sd 105.5%  win 54%
+    follower +5 min, mid+1c, after fee           n=  478 events= 320  mean  -4.35% (cluster SE 4.40%, t=-0.99)  per-event mean  -4.31%  median  +5.55%  sd 102.6%  win 54%
+    follower +30 min, mid   , after fee          n=  382 events= 278  mean  -1.28% (cluster SE 5.96%, t=-0.21)  per-event mean  -4.77%  median  +3.66%  sd 119.8%  win 53%
+    follower +30 min, mid+1c, after fee          n=  382 events= 278  mean  -3.61% (cluster SE 5.73%, t=-0.63)  per-event mean  -6.88%  median  +2.64%  sd 115.2%  win 53%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=478 mean -2.13c (cluster SE 2.05c, t=-1.04)
+    same 381 signals copyable at all three delays: m1 -0.92%, m5 -1.61%, m30 -3.63%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=  516 events= 343  mean  -2.30% (cluster SE 4.08%, t=-0.56)  per-event mean  -2.39%  median  +4.43%  sd  98.0%  win 55%
+    follower +1 min, mid   , after fee           n=  507 events= 337  mean  -2.54% (cluster SE 4.29%, t=-0.59)  per-event mean  -2.25%  median  +5.55%  sd 100.9%  win 54%
+    follower +1 min, mid+1c, after fee           n=  507 events= 337  mean  -4.53% (cluster SE 4.18%, t=-1.08)  per-event mean  -4.23%  median  +4.49%  sd  98.4%  win 54%
+    follower +5 min, mid   , after fee           n=  489 events= 328  mean  -2.57% (cluster SE 4.42%, t=-0.58)  per-event mean  -2.61%  median  +6.63%  sd 104.4%  win 54%
+    follower +5 min, mid+1c, after fee           n=  489 events= 328  mean  -4.63% (cluster SE 4.30%, t=-1.08)  per-event mean  -4.62%  median  +5.01%  sd 101.6%  win 53%
+    follower +30 min, mid   , after fee          n=  393 events= 286  mean  -1.58% (cluster SE 5.79%, t=-0.27)  per-event mean  -5.00%  median  +3.45%  sd 118.3%  win 52%
+    follower +30 min, mid+1c, after fee          n=  393 events= 286  mean  -3.97% (cluster SE 5.58%, t=-0.71)  per-event mean  -7.16%  median  +2.44%  sd 113.7%  win 52%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=489 mean -2.14c (cluster SE 2.01c, t=-1.07)
+    same 392 signals copyable at all three delays: m1 -1.29%, m5 -2.04%, m30 -3.99%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=  507 events= 335  mean  -2.60% (cluster SE 4.05%, t=-0.64)  per-event mean  -1.94%  median  +2.77%  sd  96.4%  win 54%
+    follower +1 min, mid   , after fee           n=  498 events= 329  mean  -3.30% (cluster SE 4.22%, t=-0.78)  per-event mean  -2.27%  median  +3.45%  sd  98.7%  win 53%
+    follower +1 min, mid+1c, after fee           n=  498 events= 329  mean  -5.28% (cluster SE 4.11%, t=-1.28)  per-event mean  -4.26%  median  +2.34%  sd  96.3%  win 52%
+    follower +5 min, mid   , after fee           n=  481 events= 321  mean  -3.42% (cluster SE 4.35%, t=-0.79)  per-event mean  -2.44%  median  +4.49%  sd 102.2%  win 52%
+    follower +5 min, mid+1c, after fee           n=  481 events= 321  mean  -5.47% (cluster SE 4.23%, t=-1.29)  per-event mean  -4.46%  median  +3.45%  sd  99.4%  win 52%
+    follower +30 min, mid   , after fee          n=  385 events= 279  mean  -2.99% (cluster SE 5.63%, t=-0.53)  per-event mean  -5.63%  median  +0.97%  sd 115.8%  win 50%
+    follower +30 min, mid+1c, after fee          n=  385 events= 279  mean  -5.35% (cluster SE 5.41%, t=-0.99)  per-event mean  -7.78%  median  -1.12%  sd 111.3%  win 49%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=481 mean -2.50c (cluster SE 1.97c, t=-1.27)
+    same 384 signals copyable at all three delays: m1 -2.17%, m5 -3.04%, m30 -5.37%  (mid+1c, after fee)
+
+  -- fee type sports_fees_nfl_cfb_oct26: 82 signals, 39 events, 9 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=   82 events=  39  mean  +2.54% (cluster SE 12.64%, t=+0.20)  per-event mean  -5.38%  median +22.70%  sd 123.1%  win 51%
+    follower +1 min, mid   , after fee           n=   82 events=  39  mean  +0.57% (cluster SE 12.36%, t=+0.05)  per-event mean  -7.66%  median +23.66%  sd 121.2%  win 51%
+    follower +1 min, mid+1c, after fee           n=   82 events=  39  mean  -1.82% (cluster SE 11.89%, t=-0.15)  per-event mean  -9.66%  median +22.16%  sd 116.3%  win 51%
+    follower +5 min, mid   , after fee           n=   82 events=  39  mean  +6.68% (cluster SE 15.55%, t=+0.43)  per-event mean  -3.37%  median +26.00%  sd 154.2%  win 51%
+    follower +5 min, mid+1c, after fee           n=   82 events=  39  mean  +3.38% (cluster SE 14.32%, t=+0.24)  per-event mean  -5.86%  median +24.44%  sd 142.7%  win 51%
+    follower +30 min, mid   , after fee          n=   78 events=  38  mean  -3.94% (cluster SE 12.97%, t=-0.30)  per-event mean -14.32%  median +17.56%  sd 117.3%  win 51%
+    follower +30 min, mid+1c, after fee          n=   78 events=  38  mean  -6.16% (cluster SE 12.44%, t=-0.50)  per-event mean -16.03%  median +16.22%  sd 112.8%  win 51%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=82 mean -1.88c (cluster SE 4.69c, t=-0.40)
+    same 78 signals copyable at all three delays: m1 -3.67%, m5 +3.25%, m30 -6.16%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=   82 events=  39  mean  +2.54% (cluster SE 12.64%, t=+0.20)  per-event mean  -5.38%  median +22.70%  sd 123.1%  win 51%
+    follower +1 min, mid   , after fee           n=   82 events=  39  mean  +0.57% (cluster SE 12.36%, t=+0.05)  per-event mean  -7.66%  median +23.66%  sd 121.2%  win 51%
+    follower +1 min, mid+1c, after fee           n=   82 events=  39  mean  -1.82% (cluster SE 11.89%, t=-0.15)  per-event mean  -9.66%  median +22.16%  sd 116.3%  win 51%
+    follower +5 min, mid   , after fee           n=   82 events=  39  mean  +6.68% (cluster SE 15.55%, t=+0.43)  per-event mean  -3.37%  median +26.00%  sd 154.2%  win 51%
+    follower +5 min, mid+1c, after fee           n=   82 events=  39  mean  +3.38% (cluster SE 14.32%, t=+0.24)  per-event mean  -5.86%  median +24.44%  sd 142.7%  win 51%
+    follower +30 min, mid   , after fee          n=   78 events=  38  mean  -3.94% (cluster SE 12.97%, t=-0.30)  per-event mean -14.32%  median +17.56%  sd 117.3%  win 51%
+    follower +30 min, mid+1c, after fee          n=   78 events=  38  mean  -6.16% (cluster SE 12.44%, t=-0.50)  per-event mean -16.03%  median +16.22%  sd 112.8%  win 51%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=82 mean -1.88c (cluster SE 4.69c, t=-0.40)
+    same 78 signals copyable at all three delays: m1 -3.67%, m5 +3.25%, m30 -6.16%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=   82 events=  39  mean  +6.18% (cluster SE 12.05%, t=+0.51)  per-event mean  -1.82%  median +22.70%  sd 121.5%  win 52%
+    follower +1 min, mid   , after fee           n=   82 events=  39  mean  +4.21% (cluster SE 11.78%, t=+0.36)  per-event mean  -4.07%  median +23.66%  sd 119.5%  win 51%
+    follower +1 min, mid+1c, after fee           n=   82 events=  39  mean  +1.73% (cluster SE 11.31%, t=+0.15)  per-event mean  -6.17%  median +22.16%  sd 114.7%  win 51%
+    follower +5 min, mid   , after fee           n=   82 events=  39  mean +10.31% (cluster SE 15.00%, t=+0.69)  per-event mean  +0.21%  median +26.00%  sd 152.7%  win 51%
+    follower +5 min, mid+1c, after fee           n=   82 events=  39  mean  +6.93% (cluster SE 13.77%, t=+0.50)  per-event mean  -2.37%  median +24.44%  sd 141.2%  win 51%
+    follower +30 min, mid   , after fee          n=   78 events=  38  mean  -0.12% (cluster SE 12.29%, t=-0.01)  per-event mean -10.65%  median +17.56%  sd 115.7%  win 51%
+    follower +30 min, mid+1c, after fee          n=   78 events=  38  mean  -2.43% (cluster SE 11.76%, t=-0.21)  per-event mean -12.45%  median +16.22%  sd 111.2%  win 51%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=82 mean -0.23c (cluster SE 4.39c, t=-0.05)
+    same 78 signals copyable at all three delays: m1 +0.07%, m5 +6.98%, m30 -2.43%  (mid+1c, after fee)
+
+  -- fee type none: 81 signals, 22 events, 10 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=   14 events=   5  mean -43.38% (cluster SE 19.11%, t=-2.27)  per-event mean -40.90%  median -100.00%  sd  74.1%  win 43%
+    follower +1 min, mid   , after fee           n=   13 events=   5  mean -46.36% (cluster SE 23.55%, t=-1.97)  per-event mean -44.64%  median -100.00%  sd  77.0%  win 38%
+    follower +1 min, mid+1c, after fee           n=   13 events=   5  mean -47.22% (cluster SE 23.18%, t=-2.04)  per-event mean -45.49%  median -100.00%  sd  75.4%  win 38%
+    follower +5 min, mid   , after fee           n=   13 events=   5  mean -47.49% (cluster SE 23.11%, t=-2.06)  per-event mean -45.64%  median -100.00%  sd  74.0%  win 38%
+    follower +5 min, mid+1c, after fee           n=   13 events=   5  mean -48.30% (cluster SE 22.76%, t=-2.12)  per-event mean -46.43%  median -100.00%  sd  72.6%  win 38%
+    follower +30 min, mid   , after fee          n=   13 events=   5  mean -47.61% (cluster SE 23.04%, t=-2.07)  per-event mean -45.72%  median -100.00%  sd  73.9%  win 38%
+    follower +30 min, mid+1c, after fee          n=   13 events=   5  mean -48.42% (cluster SE 22.70%, t=-2.13)  per-event mean -46.51%  median -100.00%  sd  72.5%  win 38%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=13 mean -32.00c (cluster SE 20.89c, t=-1.53)
+    same 13 signals copyable at all three delays: m1 -47.22%, m5 -48.30%, m30 -48.42%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=   43 events=  21  mean -14.12% (cluster SE 9.28%, t=-1.52)  per-event mean  -4.95%  median  +2.91%  sd  54.3%  win 58%
+    follower +1 min, mid   , after fee           n=   42 events=  21  mean -14.63% (cluster SE 9.75%, t=-1.50)  per-event mean  -6.05%  median  +1.70%  sd  55.3%  win 55%
+    follower +1 min, mid+1c, after fee           n=   42 events=  21  mean -16.32% (cluster SE 9.59%, t=-1.70)  per-event mean  -7.79%  median  +0.61%  sd  54.4%  win 50%
+    follower +5 min, mid   , after fee           n=   42 events=  21  mean -15.46% (cluster SE 9.60%, t=-1.61)  per-event mean  -6.57%  median  +1.70%  sd  53.9%  win 55%
+    follower +5 min, mid+1c, after fee           n=   42 events=  21  mean -17.11% (cluster SE 9.44%, t=-1.81)  per-event mean  -8.28%  median  +0.61%  sd  53.1%  win 50%
+    follower +30 min, mid   , after fee          n=   42 events=  21  mean -15.68% (cluster SE 9.59%, t=-1.64)  per-event mean  -6.62%  median  +1.67%  sd  53.6%  win 52%
+    follower +30 min, mid+1c, after fee          n=   42 events=  21  mean -17.34% (cluster SE 9.43%, t=-1.84)  per-event mean  -8.34%  median  +0.63%  sd  52.7%  win 50%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=42 mean -7.97c (cluster SE 8.04c, t=-0.99)
+    same 42 signals copyable at all three delays: m1 -16.32%, m5 -17.11%, m30 -17.34%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=   42 events=  20  mean -10.54% (cluster SE 8.02%, t=-1.31)  per-event mean  -6.53%  median  +0.25%  sd  34.3%  win 55%
+    follower +1 min, mid   , after fee           n=   41 events=  20  mean -11.53% (cluster SE 8.13%, t=-1.42)  per-event mean  -7.60%  median  +0.00%  sd  34.4%  win 34%
+    follower +1 min, mid+1c, after fee           n=   41 events=  20  mean -14.09% (cluster SE 7.73%, t=-1.82)  per-event mean  -9.64%  median  -2.23%  sd  33.6%  win 27%
+    follower +5 min, mid   , after fee           n=   41 events=  20  mean -13.08% (cluster SE 7.98%, t=-1.64)  per-event mean  -8.38%  median  -0.26%  sd  34.2%  win 37%
+    follower +5 min, mid+1c, after fee           n=   41 events=  20  mean -15.51% (cluster SE 7.60%, t=-2.04)  per-event mean -10.35%  median  -4.05%  sd  33.4%  win 27%
+    follower +30 min, mid   , after fee          n=   41 events=  20  mean -13.54% (cluster SE 7.88%, t=-1.72)  per-event mean  -8.49%  median  -0.36%  sd  34.5%  win 39%
+    follower +30 min, mid+1c, after fee          n=   41 events=  20  mean -15.96% (cluster SE 7.50%, t=-2.13)  per-event mean -10.46%  median  -4.08%  sd  33.6%  win 24%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=41 mean -10.55c (cluster SE 6.21c, t=-1.70)
+    same 41 signals copyable at all three delays: m1 -14.09%, m5 -15.51%, m30 -15.96%  (mid+1c, after fee)
+
+  -- fee type crypto_fees_v2: 28 signals, 13 events, 5 wallets --
+   held to resolution (resolved markets only)
+    leader at own fill price, no fee             n=   14 events=  12  mean -22.73% (cluster SE 21.05%, t=-1.08)  per-event mean -14.31%  median  +2.95%  sd  71.8%  win 57%
+    follower +1 min, mid   , after fee           n=   14 events=  12  mean -22.38% (cluster SE 21.27%, t=-1.05)  per-event mean -13.89%  median  +3.30%  sd  72.7%  win 57%
+    follower +1 min, mid+1c, after fee           n=   14 events=  12  mean -23.48% (cluster SE 20.92%, t=-1.12)  per-event mean -15.13%  median  +2.26%  sd  71.5%  win 57%
+    follower +5 min, mid   , after fee           n=   13 events=  11  mean -34.17% (cluster SE 19.14%, t=-1.79)  per-event mean -26.96%  median  +2.75%  sd  63.7%  win 54%
+    follower +5 min, mid+1c, after fee           n=   13 events=  11  mean -34.99% (cluster SE 18.87%, t=-1.85)  per-event mean -27.88%  median  +1.71%  sd  62.9%  win 54%
+    follower +30 min, mid   , after fee          n=   13 events=  11  mean -31.77% (cluster SE 20.12%, t=-1.58)  per-event mean -24.13%  median  +2.49%  sd  66.8%  win 54%
+    follower +30 min, mid+1c, after fee          n=   13 events=  11  mean -32.66% (cluster SE 19.82%, t=-1.65)  per-event mean -25.14%  median  +1.46%  sd  65.8%  win 54%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=13 mean -25.80c (cluster SE 16.26c, t=-1.59)
+    same 13 signals copyable at all three delays: m1 -32.79%, m5 -34.99%, m30 -32.66%  (mid+1c, after fee)
+   held to resolution, unresolved marked at current price
+    leader at own fill price, no fee             n=   28 events=  13  mean -11.30% (cluster SE 9.28%, t=-1.22)  per-event mean  +1.87%  median  +2.73%  sd  53.8%  win 68%
+    follower +1 min, mid   , after fee           n=   27 events=  13  mean -12.11% (cluster SE 9.70%, t=-1.25)  per-event mean  +0.88%  median  +3.12%  sd  54.8%  win 67%
+    follower +1 min, mid+1c, after fee           n=   27 events=  13  mean -13.18% (cluster SE 9.51%, t=-1.39)  per-event mean  -0.51%  median  +2.07%  sd  54.0%  win 63%
+    follower +5 min, mid   , after fee           n=   26 events=  12  mean -17.77% (cluster SE 7.85%, t=-2.26)  per-event mean -10.06%  median  +2.78%  sd  49.5%  win 65%
+    follower +5 min, mid+1c, after fee           n=   26 events=  12  mean -18.70% (cluster SE 7.73%, t=-2.42)  per-event mean -11.16%  median  +1.74%  sd  48.9%  win 62%
+    follower +30 min, mid   , after fee          n=   26 events=  12  mean -16.68% (cluster SE 8.35%, t=-2.00)  per-event mean  -7.68%  median  +2.75%  sd  51.1%  win 65%
+    follower +30 min, mid+1c, after fee          n=   26 events=  12  mean -17.64% (cluster SE 8.22%, t=-2.15)  per-event mean  -8.85%  median  +1.71%  sd  50.4%  win 62%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=26 mean -14.09c (cluster SE 6.10c, t=-2.31)
+    same 26 signals copyable at all three delays: m1 -17.44%, m5 -18.70%, m30 -17.64%  (mid+1c, after fee)
+   marked 24h later
+    leader at own fill price, no fee             n=   28 events=  13  mean  -3.32% (cluster SE 7.92%, t=-0.42)  per-event mean  -4.06%  median  +0.46%  sd  40.3%  win 68%
+    follower +1 min, mid   , after fee           n=   27 events=  13  mean  -3.84% (cluster SE 8.27%, t=-0.46)  per-event mean  -4.70%  median  +0.69%  sd  41.4%  win 63%
+    follower +1 min, mid+1c, after fee           n=   27 events=  13  mean  -5.00% (cluster SE 8.15%, t=-0.61)  per-event mean  -6.02%  median  -0.33%  sd  40.8%  win 33%
+    follower +5 min, mid   , after fee           n=   26 events=  12  mean  -8.53% (cluster SE 8.09%, t=-1.05)  per-event mean -14.69%  median  +0.10%  sd  36.7%  win 54%
+    follower +5 min, mid+1c, after fee           n=   26 events=  12  mean  -9.57% (cluster SE 8.01%, t=-1.19)  per-event mean -15.76%  median  -0.92%  sd  36.3%  win 31%
+    follower +30 min, mid   , after fee          n=   26 events=  12  mean  -7.90% (cluster SE 8.02%, t=-0.98)  per-event mean -13.20%  median  +0.20%  sd  37.0%  win 54%
+    follower +30 min, mid+1c, after fee          n=   26 events=  12  mean  -8.96% (cluster SE 7.94%, t=-1.13)  per-event mean -14.33%  median  -0.82%  sd  36.6%  win 31%
+    follower +5 min, mid+1c, after fee, in CENTS PER SHARE: n=26 mean -5.20c (cluster SE 5.05c, t=-1.03)
+    same 26 signals copyable at all three delays: m1 -8.94%, m5 -9.57%, m30 -8.96%  (mid+1c, after fee)
+
+  -- has the price moved by the time a follower acts? (cents, positive = follower pays more than leader) --
+    mid just before leader   n=  728 mean -1.18c median -0.50c  p10 -3.6c p90 +1.5c  mean |move| 2.65c  share above leader px 29%  | no fresh mid: 40, mid outside 2-98c: 14
+    +1 min                   n=  729 mean -0.80c median -0.50c  p10 -2.2c p90 +1.5c  mean |move| 1.95c  share above leader px 39%  | no fresh mid: 39, mid outside 2-98c: 17
+    +5 min                   n=  729 mean -0.74c median -0.15c  p10 -7.5c p90 +6.5c  mean |move| 5.21c  share above leader px 48%  | no fresh mid: 39, mid outside 2-98c: 43
+    +30 min                  n=  705 mean -0.66c median +0.13c  p10 -28.6c p90 +22.9c  mean |move| 13.11c  share above leader px 52%  | no fresh mid: 63, mid outside 2-98c: 126
+    taker leaders paid +1.52c over the prior mid on average (n=562)
+      mid drift from before the fill to m1: mean +0.42c, median +0.00c (n=562)
+      mid drift from before the fill to m5: mean +0.45c, median +0.00c (n=562)
+      mid drift from before the fill to m30: mean +0.39c, median +0.50c (n=542)
+
+  -- practicality --
+    copy signals per day, whole group: 115 (untruncated wallets only: 107.1); per wallet median 2.30/day
+    signals per wallet over 30d (untruncated wallets, n=38): median 40, p25 0, p75 90, max 575; wallets with zero: 10
+    entry mid at +5m: median 0.535; share <0.10: 3%, 0.10-0.90: 82%, >0.90: 15%
+    time from signal to resolution (resolved, n=657): median 2.8h, p25 1.5h, p75 5.3h, p90 21.0h
+    still unresolved: 111/768 (14%); already open for median 16.1 days
+    leader's first-minute stake: median $1,067, p25 $243, p75 $2,500

@@ -66,6 +66,10 @@ curl -H "Authorization: Bearer $STATUS_TOKEN" https://your-host/status
 
 `/status` returns the config, running commit, latest equity, positions, resting orders and each market's reward settings and estimated reward so far. `/fills?since=TS` and `/equity?since=TS` return logged rows after a timestamp. Add `run=farm` to read the reward farm instead. `/health` needs no token. Nothing can be changed through it; strategy changes go through git.
 
+## Research
+
+The studies behind the strategy choices (historical order book replay, calibration, copy trading, weather, reward survey) are in `research/`, with their outputs in `reports/`. See `research/README.md`.
+
 ## Tests
 
 ```bash
