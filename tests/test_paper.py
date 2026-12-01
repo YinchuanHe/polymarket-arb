@@ -50,10 +50,11 @@ def test_a_pulled_order_only_takes_trades_from_while_it_rested():
 def test_the_book_reaching_our_price_fills_us():
     bid = Order("bid", 0.41, 48, queue=0, ts=0)
     assert crossed_fill(bid, 0.39, 500, 0.42, 500) == 0  # the ask is still above us
-    assert crossed_fill(bid, 0.39, 500, 0.41, 30) == 30  # only 30 shares are offered at our price
+    assert crossed_fill(bid, 0.39, 500, 0.41, 500) == 0  # an ask arriving at our price is another maker, not a fill
+    assert crossed_fill(bid, 0.38, 500, 0.40, 30) == 30  # only 30 shares are offered below us
     assert crossed_fill(bid, 0.37, 500, 0.40, 500) == 18 and bid.size == 0
     ask = Order("ask", 0.42, 34, queue=200, ts=0)  # the queue ahead of us must have gone first
-    assert crossed_fill(ask, 0.41, 500, 0.43, 500) == 0
+    assert crossed_fill(ask, 0.42, 500, 0.43, 500) == 0
     assert crossed_fill(ask, 0.44, 500, 0.47, 500) == 34
 
 
@@ -211,10 +212,10 @@ def test_a_fill_taken_from_the_book_is_not_counted_again_when_the_tape_reports_i
     paper, book = paper_book(tmp_path, tape, last_trade_ts=100)
     paper._trade(book, 100, 0.40, 500, 0.41, 500, 0.405)
     shares = book.orders["ask"].size
-    paper._trade(book, 120, 0.41, 500, 0.42, 500, 0.415)  # the 0.41 ask was bought out: we were filled
+    paper._trade(book, 120, 0.42, 500, 0.43, 500, 0.425)  # the market went up through our 0.41 ask: we were filled
     assert math.isclose(book.pos, -shares)
-    tape.publish(110, "BUY", 0.41, 500 + shares)
-    paper._trade(book, 200, 0.41, 500, 0.42, 500, 0.415)
+    tape.publish(110, "BUY", 0.42, 1000 + shares)
+    paper._trade(book, 200, 0.42, 500, 0.43, 500, 0.425)
     assert math.isclose(book.pos, -shares) and [f["via"] for f in fills(tmp_path)] == ["book"]
 
 

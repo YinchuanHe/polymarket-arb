@@ -18,8 +18,10 @@ The trade tape is served from a five-minute cache, so each poll asks for a fresh
 Even then it trails the order book by a few seconds, so two more rules stop the fills
 that hurt most from going missing:
 
-- when the other side of the book reaches an order's price, the order is filled there
-  and then: a real order at that price would have been hit before the book got there;
+- when the other side of the book moves past an order's price, the order is filled there
+  and then: a real order would have been hit on the way. The other side merely arriving
+  at the same price does not count, because that is usually another maker stepping into
+  the spread, who would have stayed a tick away had a real order been there;
 - an order that is pulled or moved still takes the trades that happened while it was
   resting, for as long as the tape may be late in reporting them.
 
@@ -27,7 +29,8 @@ It pulls its quotes for a cooldown after a large taker trade or a fast move.
 
 It also estimates the liquidity reward its resting orders would earn (see
 reward_share). That estimate is logged next to the P&L and is never part of it.
-State lives in data/paper/ so a restart carries on where it stopped. Set
+State lives in data/paper/run<N>/ so a restart carries on where it stopped; N is
+Config.run, which changes with the fill rules so that each set starts from a clean slate. Set
 STATUS_TOKEN to also serve a read-only HTTP view of the run (pmarb/status.py).
 """
 
@@ -65,6 +68,7 @@ class Config:
     improve: bool = True  # step one tick inside the spread when there is room, to be first in line
     max_queue_frac: float = 0.02  # when joining, skip a side whose queue is worth more than this share of 24h volume
     tape_lag_s: int = 60  # how late a fresh copy of the trade tape can be in reporting a trade
+    run: str = "2"  # bumped when the fill rules change, so results under different rules never mix
 
 
 @dataclass
@@ -175,16 +179,20 @@ def apply_trades(order: Order, trades) -> float:
 
 
 def crossed_fill(order: Order, bid: float, bid_size: float, ask: float, ask_size: float) -> float:
-    """Shares of `order` filled because the other side of the book now rests at or through its price.
+    """Shares of `order` filled because the other side of the book now rests beyond its price.
 
-    A real order there would have been matched first, so this is a fill the tape has not
-    reported yet. It is capped at the size showing on the other side. Mutates the order.
+    A real order there would have been matched on the way, so this is a fill the tape has
+    not reported. It is capped at the size showing on the other side. Mutates the order.
+
+    The other side resting at exactly our price is not a fill. In a two-tick spread makers
+    on both sides step to the middle tick, and one who found a real order there would have
+    stayed back instead of trading with it.
     """
     if order.side == "bid":
-        reached, showing = ask <= order.price + 1e-9, ask_size
+        passed, showing = ask < order.price - 1e-9, ask_size
     else:
-        reached, showing = bid >= order.price - 1e-9, bid_size
-    take = min(order.size, showing) if reached else 0.0
+        passed, showing = bid > order.price + 1e-9, bid_size
+    take = min(order.size, showing) if passed else 0.0
     order.size -= take
     return take
 
@@ -498,17 +506,18 @@ def main() -> None:
     p.add_argument("--out", default="data/paper")
     args = p.parse_args()
     cfg = Config()
+    out = Path(args.out) / f"run{cfg.run}"
     if args.report:
-        print(report(Path(args.out), cfg))
+        print(report(out, cfg))
         return
     token = os.environ.get("STATUS_TOKEN")
     if token:  # optional read-only view of the run; see pmarb/status.py
         from .status import serve
 
         port = int(os.environ.get("PORT", "8080"))
-        serve(Path(args.out), cfg, token, port)
+        serve(out, cfg, token, port)
         print(f"status endpoint listening on :{port}", flush=True)
-    Paper(Api(), cfg, Path(args.out)).run(args.cycles)
+    Paper(Api(), cfg, out).run(args.cycles)
 
 
 if __name__ == "__main__":
