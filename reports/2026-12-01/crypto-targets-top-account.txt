@@ -1,0 +1,57 @@
+ALL MARKETS: 4185 positions, profit $2,844,139 after fees
+  what-price-will-bitcoin-hit-in-M                       394 positions     +714,266
+  what-price-will-ethereum-hit-in-M                      375 positions     +531,877
+  bitcoin-above-on-M                                     804 positions     +404,840
+  what-price-will-ethereum-hit-before-#                   36 positions     +288,167
+  what-price-will-solana-hit-in-M                        308 positions     +224,501
+  ethereum-above-on-M                                    648 positions     +181,291
+  xrp-above-on-M                                         404 positions     -178,283
+  what-price-will-bitcoin-hit-before-#                    54 positions     +133,383
+  what-price-will-ethereum-hit-in-#                       14 positions     +121,980
+  what-price-will-solana-hit-before-#                     56 positions     +109,747
+  what-price-will-bitcoin-hit-M                          108 positions      +50,553
+  what-price-will-xrp-hit-in-M                           273 positions      +50,117
+  by month of last activity: {'2025-09': 39584, '2025-10': 309640, '2025-11': 568943, '2025-12': 87898, '2026-01': 660379, '2026-02': 183753, '2026-03': 85483, '2026-04': -50293, '2026-05': -9240, '2026-06': 40978, '2026-07': -33497, '2026-08': 391572, '2026-09': 26500, '2026-10': 219496, '2026-11': 356489, '2026-12': -33547}
+
+BITCOIN TARGET MARKETS in this dataset
+trades 11,526 worth $7,691,336 in 465 markets
+buys $5,444,205 (7753 trades), sells $2,247,130 (3773 trades)
+
+BUYS, dollar-weighted
+group                                 $ bought avg price model fair model edge edge>0 $ paid out return held
+all buys                             5,444,205     0.414      0.425      +1.1c      81%    0.448       +8.4%
+above: buy yes                       1,231,707     0.484      0.478      -0.6c      80%    0.501       +3.6%
+above: buy no                        1,122,266     0.423      0.438      +1.6c      85%    0.459       +8.7%
+week: buy yes                          194,567     0.143      0.167      +2.4c      67%    0.182      +27.8%
+week: buy no                           462,075     0.930      0.944      +1.4c      87%    0.930       -0.0%
+month: buy yes                       1,128,826     0.254      0.270      +1.6c      84%    0.281      +10.5%
+month: buy no                        1,304,764     0.785      0.792      +0.7c      74%    0.871      +11.1%
+  monthly and weekly touch markets by how far the target is:
+   buy yes, target 0-4% away           885,030     0.577      0.630      +5.2c      90%    0.568       -1.6%
+   buy yes, target 4-8% away           223,333     0.150      0.169      +1.8c      73%    0.202      +34.7%
+   buy yes, target 8-15% away          164,481     0.101      0.098      -0.3c      53%    0.142      +40.2%
+   buy yes, target 15-30% away          50,247     0.045      0.046      +0.1c      55%    0.083      +86.3%
+   buy no, target 0-4% away            290,204     0.568      0.546      -2.2c      48%    0.681      +19.8%
+   buy no, target 4-8% away            425,384     0.827      0.833      +0.6c      78%    0.898       +8.6%
+   buy no, target 8-15% away           543,330     0.907      0.919      +1.2c      74%    0.956       +5.4%
+   buy no, target 15-30% away          447,693     0.944      0.982      +3.8c      97%    0.985       +4.4%
+   buy no, target 30-99% away           60,229     0.981      0.998      +1.8c     100%    1.000       +2.0%
+  by price paid:
+   price 0.00-0.05                      70,994     0.024      0.018      -0.6c      29%    0.045      +89.0%
+   price 0.05-0.20                     373,976     0.103      0.104      +0.1c      50%    0.135      +30.8%
+   price 0.20-0.50                     465,861     0.300      0.339      +3.9c      64%    0.384      +28.0%
+   price 0.50-0.80                     546,557     0.683      0.708      +2.5c      68%    0.761      +11.5%
+   price 0.80-0.95                   1,584,739     0.888      0.915      +2.7c      78%    0.912       +2.6%
+   price 0.95-1.01                   2,402,078     0.979      0.993      +1.4c      95%    0.998       +1.9%
+  by time left when bought:
+   < 6 h                               964,533     0.611      0.622      +1.1c      92%    0.653       +7.0%
+   6-24 h                            1,079,013     0.596      0.602      +0.6c      81%    0.591       -0.8%
+   1-3 days                            900,557     0.290      0.295      +0.6c      69%    0.302       +4.4%
+   3-10 days                         1,158,034     0.329      0.339      +0.9c      78%    0.338       +2.7%
+   > 10 days                         1,342,068     0.426      0.448      +2.2c      82%    0.531      +24.6%
+
+SELLS, dollar-weighted (model edge of selling = price received - model fair)
+  $2,247,130 at avg price 0.375; model fair 0.375; sold above model fair: 32% of dollars; those shares later paid 0.366
+
+shares bought that were sold again before resolution: 45%
+trade size: median $150, 90th pct $1602, largest $9,990; trades per active day 64

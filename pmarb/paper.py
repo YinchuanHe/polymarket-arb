@@ -212,10 +212,17 @@ def crossed_fill(order: Order, bid: float, bid_size: float, ask: float, ask_size
     return take
 
 
-def reward_terms(m: dict) -> dict:
-    """A market's liquidity reward settings, as Book fields."""
+def reward_terms(m: dict, today: str | None = None) -> dict:
+    """A market's liquidity reward settings, as Book fields.
+
+    A market can list more than one reward entry, for instance yesterday's programme beside
+    today's. Only entries in force on `today` (UTC, YYYY-MM-DD) count towards the daily pool.
+    """
+    today = today or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    live = [r for r in (m.get("clobRewards") or [])
+            if str(r.get("startDate") or "0000")[:10] <= today <= str(r.get("endDate") or "9999")[:10]]
     return {
-        "reward_rate": sum(float(r.get("rewardsDailyRate") or 0) for r in (m.get("clobRewards") or [])),
+        "reward_rate": sum(float(r.get("rewardsDailyRate") or 0) for r in live),
         "reward_spread": float(m.get("rewardsMaxSpread") or 0) / 100,  # quoted in cents
         "reward_min_size": float(m.get("rewardsMinSize") or 0),
     }

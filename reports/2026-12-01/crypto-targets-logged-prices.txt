@@ -1,0 +1,78 @@
+markets 2640, six-hourly observations 27720, weeks 27
+
+FORECAST QUALITY (log loss, lower is better; Brier in brackets)
+  above  n  22972: market 0.4112 [0.1298]   model 0.4082 [0.1274]   50/50 blend 0.4066
+  week   n   3209: market 0.4257 [0.1343]   model 0.4546 [0.1395]   50/50 blend 0.4309
+  month  n   1539: market 0.5245 [0.1730]   model 0.5204 [0.1670]   50/50 blend 0.5196
+
+CALIBRATION of the market price, touch markets, by how far the target is from spot
+family dir     distance      n weeks  market   model happened market err   (se)
+week up            0-4%    594    27   0.413   0.501    0.354     -10.4c    5.5
+week up            4-8%    613    27   0.155   0.193    0.109      -4.3c    3.9
+week up           8-15%    322    27   0.073   0.058    0.025      -4.1c    3.9
+week down          0-4%    537    26   0.418   0.527    0.447      -1.0c    5.6
+week down          4-8%    620    27   0.164   0.195    0.177      +0.1c    5.1
+week down         8-15%    437    27   0.074   0.046    0.149      +1.1c    5.2
+week down        15-30%     64    17   0.161   0.004    0.016     -12.7c    8.2
+month up           0-4%    343    23   0.710   0.742    0.834     +10.9c    5.0
+month up           4-8%    109    11   0.424   0.437    0.486     +22.3c    8.8
+month up          8-15%     74     6   0.102   0.076    0.027      +2.2c   10.0
+month down         0-4%    393    23   0.706   0.752    0.781      +7.6c    6.3
+month down         4-8%    284    17   0.408   0.441    0.567     +21.5c    9.2
+month down        8-15%    198     9   0.183   0.181    0.505     +34.9c   13.8
+month down       15-30%    121     6   0.099   0.058    0.628     +57.1c   19.8
+
+TRADING RULE: first time the model beats the market by the threshold after costs; $1 per signal, held to resolution
+family  side thresh signals weeks avg cost avg edge  return/$ weekly mean   (se) weeks up
+above   yes    0.03     880    27    0.480    0.159    +44.4%      +26.7%   20.7   15/27
+above   yes    0.05     631    27    0.484    0.217    +53.9%      +41.5%   16.7   18/27
+above   yes    0.08     473    27    0.505    0.279    +64.0%      +57.1%   16.3   22/27
+above   yes    0.12     369    26    0.520    0.336    +71.8%      +76.6%   18.1   24/26
+above   no     0.03    1026    27    0.463    0.129    +28.6%      +34.7%   20.4   16/27
+above   no     0.05     800    27    0.471    0.167    +29.1%      +33.5%   14.5   19/27
+above   no     0.08     596    26    0.509    0.217    +28.3%      +24.1%   11.0   18/26
+above   no     0.12     439    26    0.526    0.272    +46.2%      +50.0%   19.3   22/26
+above   both   0.03    1906    27    0.471    0.143    +35.9%      +37.6%   13.8   22/27
+above   both   0.05    1431    27    0.477    0.189    +40.0%      +40.3%    8.0   26/27
+above   both   0.08    1069    27    0.507    0.245    +44.1%      +40.0%    8.3   23/27
+above   both   0.12     808    27    0.523    0.301    +57.9%      +55.2%   10.6   25/27
+week    yes    0.03     213    27    0.366    0.085    +18.4%      +18.7%   31.6    9/27
+week    yes    0.05     189    27    0.376    0.100    +17.6%      +14.1%   28.0   10/27
+week    yes    0.08     143    26    0.373    0.134    +31.3%      +17.6%   29.2   10/26
+week    yes    0.12     104    24    0.361    0.171    +12.3%       -1.3%   23.7    9/24
+week    no     0.03     199    26    0.653    0.211    +42.2%      +38.5%   14.6   20/26
+week    no     0.05     158    22    0.596    0.267    +54.4%      +67.6%   33.0   17/22
+week    no     0.08     138    22    0.567    0.303    +54.3%      +42.6%   12.7   18/22
+week    no     0.12     120    20    0.559    0.340    +67.5%      +69.2%    6.9   20/20
+week    both   0.03     412    27    0.505    0.146    +29.9%      +21.8%   13.0   16/27
+week    both   0.05     347    27    0.476    0.176    +34.3%      +20.6%   13.0   18/27
+week    both   0.08     281    27    0.468    0.217    +42.6%      +25.8%   12.7   19/27
+week    both   0.12     224    27    0.467    0.261    +41.9%      +30.1%   11.4   21/27
+month   yes    0.03      86    24    0.611    0.100    +36.3%      +30.9%   12.8   17/24
+month   yes    0.05      74    24    0.594    0.120    +35.3%      +35.1%   15.1   17/24
+month   yes    0.08      50    20    0.564    0.165    +27.9%      +36.5%   11.8   15/20
+month   yes    0.12      31    18    0.579    0.219    +28.1%      +33.7%   13.4   13/18
+month   no     0.03      40    17    0.547    0.063     +9.4%      -22.4%   23.9    7/17
+month   no     0.05      26    15    0.548    0.088    -10.6%      -18.1%   20.9    7/15
+month   both   0.03     126    24    0.591    0.088    +27.8%      +25.1%   11.8   16/24
+month   both   0.05     100    24    0.582    0.112    +23.4%      +29.8%   12.8   16/24
+month   both   0.08      63    21    0.548    0.158    +26.0%      +32.1%    9.7   16/21
+month   both   0.12      36    19    0.578    0.215    +37.2%      +40.7%   11.3   17/19
+all     yes    0.03    1179    27    0.469    0.141    +39.1%      +33.5%   19.5   16/27
+all     yes    0.05     894    27    0.470    0.184    +44.7%      +41.2%   15.2   20/27
+all     yes    0.08     666    27    0.481    0.240    +54.3%      +47.9%   12.5   23/27
+all     yes    0.12     504    27    0.491    0.295    +56.8%      +53.4%   13.6   23/27
+all     no     0.03    1265    27    0.496    0.140    +30.1%      +32.5%   14.0   18/27
+all     no     0.05     984    27    0.493    0.181    +32.1%      +34.0%   10.8   20/27
+all     no     0.08     747    26    0.520    0.231    +32.9%      +27.8%    8.7   20/26
+all     no     0.12     564    26    0.533    0.286    +51.2%      +56.7%   18.6   23/26
+all     both   0.03    2444    27    0.483    0.140    +34.4%      +32.2%   10.6   20/27
+all     both   0.05    1878    27    0.482    0.183    +38.1%      +35.9%    6.9   25/27
+all     both   0.08    1413    27    0.501    0.235    +43.0%      +36.9%    6.4   25/27
+all     both   0.12    1068    27    0.513    0.290    +53.8%      +49.3%    6.9   25/27
+
+THE POST'S TWO CLAIMS (monthly touch markets)
+  near target, about 6% away: buy YES: n 109, weeks 11; market price of that side 0.424, model 0.437, paid out 0.486; edge at market price +22.3c (se 8.8)
+  far target, about 25% away: buy NO: no observations
+  near target below, about 6% away: buy YES: n 284, weeks 17; market price of that side 0.408, model 0.441, paid out 0.567; edge at market price +21.5c (se 9.2)
+  far target below, about 25% away: buy NO: n 68, weeks 4; market price of that side 0.920, model 0.964, paid out 0.456; edge at market price -42.7c (se 27.4)

@@ -1,0 +1,55 @@
+usable taker trades 635,428 worth $89,091,596 in 2052 markets over 27 weeks; skipped {'price or size': 1132409, 'outside': 5223, 'already touched': 13487, 'no btc price': 1}
+
+WHAT TAKERS EARNED, by how the model saw the trade (edge = model fair value - price - fee)
+      model edge signals weeks avg price  return/$ weekly mean   (se) weeks up     $ traded
+     below -0.10    1526    27     0.606     -8.4%       -8.4%    3.6    9/27     5,389,859
+  -0.10 to -0.05    4610    27     0.587     +2.9%       +2.8%    3.6   16/27     9,838,197
+  -0.05 to -0.02    8688    27     0.511     +1.0%       +1.3%    6.6    8/27    14,140,116
+  -0.02 to +0.02   12463    27     0.527     +2.1%       +9.6%   12.5    9/27    27,273,209
+  +0.02 to +0.05    7194    27     0.517    +10.7%      +16.8%   15.8   12/27    20,982,687
+  +0.05 to +0.10    3492    27     0.440    +14.0%       +9.1%   13.0   13/27     8,747,944
+     above +0.10    1111    27     0.417     +5.6%       -5.0%    8.9   10/27     2,719,584
+
+TRADING RULE: buy when edge exceeds the threshold
+family  hours left thresh signals weeks avg price  return/$ weekly mean   (se) weeks up $/day available
+above          any   0.03    3668    27     0.436    +18.5%      +19.9%   16.3   13/27           59,446
+above          any   0.05    2108    27     0.413    +17.5%      +14.5%   14.5   13/27           31,647
+above          any   0.08     943    26     0.424    +11.1%       +2.5%    9.9   13/26           14,103
+above          any   0.12     426    26     0.445     -7.6%       -7.8%   12.9    8/26            5,378
+above         < 24   0.05     755    26     0.508     +4.3%       +3.8%    7.0   11/26           27,342
+above        24-72   0.05     875    26     0.356    +11.9%       +1.1%   12.8   10/26            3,286
+above         > 72   0.05     777    27     0.351    +26.6%      +17.3%   23.9   12/27            1,019
+week           any   0.03     968    27     0.441     +3.7%       +3.0%   23.1    8/27           15,600
+week           any   0.05     729    27     0.410     -0.4%       -4.2%   18.5    9/27            9,931
+week           any   0.08     477    27     0.370     +9.3%       +3.8%   19.8   12/27            5,983
+week           any   0.12     285    27     0.362    +20.9%       -4.0%   18.7   11/27            3,213
+week          < 24   0.05      85    22     0.507     +4.0%      -18.6%   15.0    9/22            1,639
+week         24-72   0.05     220    26     0.351    -35.5%      -54.2%   10.8    5/26            3,820
+week          > 72   0.05     507    27     0.400     +8.2%       +2.0%   21.3   11/27            4,473
+month          any   0.03    1477    27     0.565    +22.4%      +21.3%   22.1   11/27           53,970
+month          any   0.05     791    27     0.512    +19.6%       +9.4%   16.4   12/27           20,745
+month          any   0.08     294    27     0.462    +51.3%      +34.4%   24.2   15/27            5,012
+month          any   0.12      71    17     0.428    +48.7%      +28.8%   20.6   12/17              995
+month        24-72   0.05      52     7     0.528     -5.7%       -2.0%   10.9    4/7             1,707
+month         > 72   0.05     732    27     0.506    +21.5%       +8.4%   17.2   12/27           18,483
+all            any   0.03    6113    27     0.468    +17.1%      +17.2%   15.5   13/27          129,015
+all            any   0.05    3628    27     0.434    +14.4%       +9.2%   12.6   13/27           62,324
+all            any   0.08    1714    27     0.415    +17.5%       +8.9%   12.3   11/27           25,098
+all            any   0.12     782    27     0.413     +7.9%       -7.6%   11.0   10/27            9,587
+all           < 24   0.05     862    26     0.509     +4.1%       +2.7%    6.4    9/26           29,536
+all          24-72   0.05    1147    26     0.363     +2.0%       -7.6%   11.6   10/26            8,813
+all           > 72   0.05    2016    27     0.420    +20.1%       +7.8%   15.3   10/27           23,975
+
+BY SIDE AND PRICE at threshold 0.05 (all families)
+  buy yes priced 0.03-0.20: signals   729, weeks 27, return/$ +61.9%, weekly mean +26.4% (se 32.2), weeks up 11/27
+  buy yes priced 0.20-0.50: signals   882, weeks 27, return/$ +0.5%, weekly mean -2.7% (se 12.1), weeks up 12/27
+  buy yes priced 0.50-0.80: signals   657, weeks 27, return/$ +2.6%, weekly mean -3.9% (se 5.8), weeks up 12/27
+  buy yes priced 0.80-0.97: signals   403, weeks 27, return/$ +3.7%, weekly mean -0.2% (se 4.4), weeks up 16/27
+  buy no  priced 0.03-0.20: signals   637, weeks 27, return/$ +18.1%, weekly mean +87.2% (se 68.8), weeks up 11/27
+  buy no  priced 0.20-0.50: signals   867, weeks 27, return/$ +3.8%, weekly mean +5.0% (se 13.7), weeks up 12/27
+  buy no  priced 0.50-0.80: signals   532, weeks 27, return/$ +0.1%, weekly mean -1.6% (se 5.9), weeks up 13/27
+  buy no  priced 0.80-0.97: signals   559, weeks 27, return/$ -2.5%, weekly mean -4.0% (se 4.2), weeks up 14/27
+
+FIRST HALF vs SECOND HALF of the period at threshold 0.05 (all families)
+  first half: signals 1545, weeks 13, return/$ +25.3%, weekly mean +16.9% (se 25.0), weeks up 5/13
+  second half: signals 2083, weeks 14, return/$ +6.2%, weekly mean +2.1% (se 8.6), weeks up 8/14

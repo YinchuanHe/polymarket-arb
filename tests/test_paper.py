@@ -272,6 +272,15 @@ def test_reward_terms_are_read_from_the_market():
     assert reward_terms({}) == {"reward_rate": 0.0, "reward_spread": 0.0, "reward_min_size": 0.0}
 
 
+def test_only_reward_entries_in_force_today_count():
+    m = {"clobRewards": [{"rewardsDailyRate": 40, "startDate": "2026-11-01", "endDate": "2026-11-30"},  # ended yesterday
+                         {"rewardsDailyRate": 13, "startDate": "2026-12-01", "endDate": "2500-12-31"},
+                         {"rewardsDailyRate": 99, "startDate": "2026-12-05", "endDate": "2500-12-31"}]}  # not started
+    assert reward_terms(m, today="2026-12-01")["reward_rate"] == 13.0
+    assert reward_terms(m, today="2026-11-30")["reward_rate"] == 40.0
+    assert reward_terms({"clobRewards": [{"rewardsDailyRate": 7}]}, today="2026-12-01")["reward_rate"] == 7.0  # undated entries count
+
+
 class Exchange(Tape):
     """One rewarded market with a fixed book, enough to run whole polling cycles."""
 
