@@ -80,12 +80,18 @@ class Api:
                 break
         return out[:n]
 
-    def taker_trades(self, condition_id: str, since_ts: int, max_pages: int = 5) -> list[dict]:
-        """Taker fills for one market, newest first, back to `since_ts` or the page cap."""
+    def taker_trades(self, condition_id: str, since_ts: int, max_pages: int = 5, fresh: bool = False) -> list[dict]:
+        """Taker fills for one market, newest first, back to `since_ts` or the page cap.
+
+        The endpoint is cached for five minutes per URL. `fresh` adds a throwaway
+        parameter so the answer is current to within a few seconds.
+        """
         out: list[dict] = []
         cursor = None
         for _ in range(max_pages):
             params = {"condition": condition_id, "limit": 1000}
+            if fresh:
+                params["_"] = int(time.time())
             if cursor:
                 params["cursor"] = cursor
             page = self._request("GET", f"{DATA}/trades", params=params)
