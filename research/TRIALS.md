@@ -24,6 +24,18 @@ Everything that has been tested, including what failed. The more things are trie
 | 16 | Deadline ladders ("by March 31" against "by June 30") | 436 ladders, 1,981 pairs | $1.54 after fees in total. A first run showed $9,321: deadlines written without a year were dated a year late | Dropped |
 | 17 | Obscure event markets (small, unnoticed, not weather or price markets) | final-volume tiers (biased: +12c to +16c, discarded); ex-ante tiers (open 7+ days, under $500 / $500-5k / over $5k traded so far) × 2 sides × 6 price buckets × with and without elections, about 75 cells; 1 pooled cut | Outside elections nothing reaches t 2: takers buying NO +1.9c a share after fees (se 2.4), buying YES −1.4c (se 2.6). The one strong cell, NO at 0.50-0.70, is midterm markets: one correlated outcome. Median trade $10 | Dropped |
 
+## Decision gates
+
+Set on 2026-12-02, before the results were in, so they cannot be moved to fit them. Paper testing ends on 2026-12-09 whatever the outcome.
+
+| Date (UTC) | Strategy | Passes when | If it passes | If it fails |
+|---|---|---|---|---|
+| 2026-12-05 02:40 | Reward farm, paper (`farm2`, 72 hours) | What the fills lost is no more than half of the estimated rewards | Real-money calibration with `pmarb/live.py`: $150 budget, $30 stop-loss, 3 days | Dropped |
+| 2026-12-09 02:40 | Reward farm, calibration | Rewards actually paid are at least half of the estimate, and exceed what the real fills lost | Raise the budget in steps, up to the full $1,000 | Dropped |
+| 2026-12-09 02:40 | Option-implied value, paper (`opt1`, 8 days) | At least 60 closed or settled positions; P&L on them above +5% of dollars traded after fees; positive in each half of the period | Real money at the paper size: $20 a trade, $300 in total, for one week | Dropped |
+
+If nothing passes, no real money goes in. Real orders are switched on by the owner, on the owner's server, and by nobody else.
+
 ## Reserved data
 
 These blocks of the PMXT order book archive have not been downloaded or looked at. They are for one final check of a strategy that is about to receive real money, and each may be opened once.
