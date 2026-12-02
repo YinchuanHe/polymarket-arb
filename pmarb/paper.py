@@ -83,10 +83,14 @@ class Config:
     strategy: str = "spread"  # or "farm"
     farm_depth: float = 0.6  # farm: quote this share of the way from the midpoint to the edge of the reward range
     farm_order_usd: float = 60.0  # farm: skip a market whose minimum rewarded order costs more than this
+    max_deployed_usd: float = 0.0  # above this much cash in positions, only quotes that reduce a position; 0 = no limit
 
 
-FARM = Config(strategy="farm", run="farm1", max_markets=25, max_pos_usd=60.0, mid_band=(0.10, 0.90),
-              exclude=(), reselect_hours=1.0)
+# farm2 (2026-12-02): farm1 left $1,036 of positions in 78 markets it had stopped quoting, more than its
+# $1,000, and lost $35 in weather markets that resolved within the day. Now it stays inside its capital,
+# keeps offering out of a position after leaving a market, and skips weather and anything within 3 days.
+FARM = Config(strategy="farm", run="farm2", max_markets=25, max_pos_usd=60.0, mid_band=(0.10, 0.90),
+              exclude=("weather",), reselect_hours=1.0, min_hours_to_end=72.0, max_deployed_usd=900.0)
 
 
 @dataclass
@@ -264,12 +268,17 @@ def reward_share(orders: dict, bids: list, asks: list, max_spread: float, min_si
 
 
 def farm_quotes(bids: list, asks: list, pos: float, cfg: Config, tick: float, reward_spread: float,
-                reward_min_size: float, min_size: float = 5.0) -> dict[str, tuple[float, float, float]]:
+                reward_min_size: float, min_size: float = 5.0,
+                reduce_only: bool = False) -> dict[str, tuple[float, float, float]]:
     """side -> (price, shares, queue ahead) for a minimum-size quote set back from the midpoint.
 
     Both prices sit `farm_depth` of the way to the edge of the reward range, rounded away from the
     midpoint to the tick, so they never cross the book. A side is left out when its order would
     cost more than `farm_order_usd` or would add to a full position.
+
+    With `reduce_only`, the only quote is the one that closes the position, for no more shares than
+    are held; it needs no new cash, so the cost limit does not apply. A position smaller than the
+    exchange's minimum order cannot be quoted and stays.
     """
     if not bids or not asks or reward_spread <= 0:
         return {}
@@ -291,10 +300,15 @@ def farm_quotes(bids: list, asks: list, pos: float, cfg: Config, tick: float, re
             if abs(price - mid) < 1e-9:
                 price = round(price + tick, 6)
             cost = 1 - price
-        if blocked or not 0 < price < 1 or shares * cost > cfg.farm_order_usd:
+        size = shares
+        if reduce_only:
+            if side != ("ask" if pos > 0 else "bid") or abs(pos) < min_size or not 0 < price < 1:
+                continue
+            size = min(shares, abs(pos))
+        elif blocked or not 0 < price < 1 or shares * cost > cfg.farm_order_usd:
             continue
-        queue = next((size for p, size in ladder if abs(p - price) <= 1e-9), 0.0)
-        out[side] = (price, shares, queue)
+        queue = next((size_at for p, size_at in ladder if abs(p - price) <= 1e-9), 0.0)
+        out[side] = (price, size, queue)
     return out
 
 
@@ -386,6 +400,7 @@ class Paper:
         self.started = int(time.time())
         self.last_select = 0.0
         self.last_cycle = 0.0
+        self.deployed = 0.0  # cash in positions at the last cycle
         self.halted = False
         out.mkdir(parents=True, exist_ok=True)
         self._load()
@@ -469,9 +484,14 @@ class Paper:
                 self._trade(b, now, bid, bid_size, ask, ask_size, mid, ob)
                 share = reward_share(b.orders, ob["bids"], ob["asks"], b.reward_spread, b.reward_min_size)
                 b.reward += b.reward_rate * share * elapsed / 86400
+            elif self.cfg.strategy == "farm" and not self.halted:
+                # A market the farm has left but still holds: keep offering out of the position.
+                # No reward is credited here, which understates it if the pool is still open.
+                self._trade(b, now, bid, bid_size, ask, ask_size, mid, ob, reduce_only=True)
             b.last_mid = mid
             equity += b.cash + b.pos * mid
             deployed += exposure(b.pos, mid)
+        self.deployed = deployed
         if equity <= self.cfg.start_cash - self.cfg.stop_loss and not self.halted:
             self.halted = True
             for b in self.books.values():
@@ -508,7 +528,7 @@ class Paper:
             b.retired.append(order)
 
     def _trade(self, b: Book, now: int, bid: float, bid_size: float, ask: float, ask_size: float, mid: float,
-               ob: dict | None = None) -> None:
+               ob: dict | None = None, reduce_only: bool = False) -> None:
         cfg = self.cfg
         # Trades can show up late and out of order, so look back past the newest one seen.
         since = b.last_trade_ts - cfg.tape_lag_s
@@ -542,11 +562,16 @@ class Paper:
             return
 
         farm = cfg.strategy == "farm"
+        reduce_only = reduce_only or bool(cfg.max_deployed_usd and self.deployed >= cfg.max_deployed_usd)
         if farm:
             ob = ob or {"bids": [(bid, bid_size)], "asks": [(ask, ask_size)]}
-            want = farm_quotes(ob["bids"], ob["asks"], b.pos, cfg, b.tick, b.reward_spread, b.reward_min_size, b.min_size)
+            want = farm_quotes(ob["bids"], ob["asks"], b.pos, cfg, b.tick, b.reward_spread, b.reward_min_size, b.min_size,
+                               reduce_only)
         else:
             want = desired_quotes(bid, bid_size, ask, ask_size, b.pos, cfg, b.min_size, b.tick, b.volume24hr)
+            if reduce_only:
+                reducing = "ask" if b.pos > 1e-9 else "bid" if b.pos < -1e-9 else None
+                want = {side: quote for side, quote in want.items() if side == reducing}
         best = {"bid": bid, "ask": ask}
         for side in ("bid", "ask"):
             have = b.orders.get(side)
@@ -641,10 +666,13 @@ def main() -> None:
         from .status import serve
 
         port = int(os.environ.get("PORT", "8080"))
-        serve(out, cfg, token, port, runs={"farm": (farm_out, FARM), "options": (opt_out, opt_cfg)})
+        serve(out, cfg, token, port, runs={"farm": (farm_out, FARM), "farm1": (Path(args.out) / "farm1", FARM),
+                                             "options": (opt_out, opt_cfg)})
         print(f"status endpoint listening on :{port}", flush=True)
     api = Api()
-    run([Paper(api, cfg, out), Paper(api, FARM, farm_out), Taker(api, opt_cfg, opt_out)], args.cycles)
+    # The spread strategy was stopped at the 24-hour review on 2026-12-02 (-$67.76 on $5,559 filled).
+    # Its record in run2 stays readable through the status endpoint; nothing trades it any more.
+    run([Paper(api, FARM, farm_out), Taker(api, opt_cfg, opt_out)], args.cycles)
 
 
 if __name__ == "__main__":

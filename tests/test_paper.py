@@ -1,8 +1,8 @@
 import json
 import math
-from datetime import datetime, timezone
-
 import time
+from dataclasses import replace
+from datetime import datetime, timezone
 
 from pmarb.paper import (FARM, Book, Config, Order, Paper, apply_trades, crossed_fill, desired_quotes, exposure,
                          farm_quotes, reward_share, reward_terms, select_farm, select_markets)
@@ -364,6 +364,42 @@ def test_the_farm_strategy_quotes_back_from_the_market_and_earns_an_estimate(tmp
     paper.last_cycle = time.time() - 20
     snap = paper.cycle()
     assert snap["rewards"] > 0 and snap["pnl"] == 0 and book.orders["bid"].ts == placed  # nothing moved: the quote stays
+
+
+def test_farm_reduce_only_quotes_just_the_side_that_closes_the_position():
+    book = ([(0.38, 500.0)], [(0.43, 500.0)])
+    assert farm_quotes(*book, 0.0, FARM, 0.01, 0.045, 50, reduce_only=True) == {}  # nothing to close
+    assert farm_quotes(*book, 30.0, FARM, 0.01, 0.045, 50, reduce_only=True) == {"ask": (0.43, 30.0, 500.0)}  # no more than is held
+    assert farm_quotes(*book, -80.0, FARM, 0.01, 0.045, 50, reduce_only=True) == {"bid": (0.38, 50, 500.0)}
+    assert farm_quotes(*book, 3.0, FARM, 0.01, 0.045, 50, reduce_only=True) == {}  # under the exchange minimum of 5
+    # 200 shares would cost too much to open, but closing a position needs no new cash
+    assert farm_quotes(*book, 250.0, FARM, 0.01, 0.045, 200, reduce_only=True) == {"ask": (0.43, 200, 500.0)}
+
+
+def test_the_farm_stops_adding_once_its_capital_is_in_positions(tmp_path):
+    paper = Paper(FarmExchange(), replace(FARM, max_deployed_usd=10.0), tmp_path)
+    paper.cycle()
+    book = paper.books["0x1"]
+    assert set(book.orders) == {"bid", "ask"}
+    book.pos, book.cash = 50.0, -19.0  # the bid filled: $20 in the position, over the $10 limit
+    paper.cycle()  # this cycle measures what is deployed
+    paper.cycle()
+    assert {s: (o.price, o.size) for s, o in book.orders.items()} == {"ask": (0.43, 50)}
+
+
+def test_the_farm_keeps_offering_out_of_a_market_it_has_left(tmp_path):
+    exchange = FarmExchange()
+    paper = Paper(exchange, FARM, tmp_path)
+    paper.cycle()
+    book = paper.books["0x1"]
+    book.pos, book.cash = -30.0, 17.1
+    exchange.top_markets = lambda n: []  # the market drops out of the selection
+    paper.last_select = 0.0
+    earned = book.reward
+    paper.last_cycle = time.time() - 20
+    paper.cycle()
+    assert not book.active and {s: (o.price, o.size) for s, o in book.orders.items()} == {"bid": (0.38, 30.0)}
+    assert book.reward == earned  # no reward is credited for a market that is only being worked off
 
 
 def test_state_saved_before_these_fields_existed_still_loads(tmp_path):
