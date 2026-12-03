@@ -18,6 +18,8 @@ def server(tmp_path):
              "last_mid": 0.41, "cooldown_until": 0, "active": True, "seen": ["0xabc"], "condition_id": "0x1"},
             {"slug": "gone", "question": "G?", "category": "sports", "pos": 0.0, "cash": 0.0, "orders": {},
              "last_mid": 0.5, "cooldown_until": 0, "active": False, "seen": [], "condition_id": "0x2"},
+            {"slug": "closed", "question": "C?", "category": "politics", "pos": 0.0, "cash": 2.5, "orders": {},
+             "last_mid": 0.5, "cooldown_until": 0, "active": False, "seen": [], "condition_id": "0x3"},
         ],
     }))
     (tmp_path / "equity.jsonl").write_text('{"ts": 1, "equity": 1000}\n{"ts": 2, "equity": 1001.5}\n')
@@ -47,7 +49,7 @@ def test_status_shows_live_books_without_internals(server):
     code, body = get(server + "/status", "s3cret")
     data = json.loads(body)
     assert code == 200 and data["latest"]["equity"] == 1001.5 and data["config"]["quote_usd"] == 20.0
-    assert [b["slug"] for b in data["books"]] == ["a"]  # the dropped, flat market is left out
+    assert [b["slug"] for b in data["books"]] == ["a", "closed"]  # a market that never traded is left out; one closed at a profit stays
     assert "seen" not in data["books"][0]
 
 
