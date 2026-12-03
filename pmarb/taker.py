@@ -240,7 +240,8 @@ class Taker:
             if abs(t.pos) > 1e-9:
                 one_way[bearish(t, t.pos)] += exposure(t.pos, t.last_mid if t.last_mid is not None else 0.5)
         room = self.cfg.max_one_way * self.cfg.max_deployed_usd - self.cfg.stake_usd
-        equity = self.cfg.start_cash
+        # Markets that have ended with the position closed still hold what they made or lost.
+        equity = self.cfg.start_cash + sum(t.cash for t in self.books.values() if not (t.active or abs(t.pos) > 1e-9))
         for t in live:
             ob = books.get(t.yes_token)
             if not ob or not ob["bids"] or not ob["asks"]:

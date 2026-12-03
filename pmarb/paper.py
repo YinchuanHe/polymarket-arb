@@ -470,7 +470,8 @@ class Paper:
         # Credit rewards for the time since the last poll, but not for time spent down.
         elapsed = min(time.time() - self.last_cycle, 2 * self.cfg.poll_s) if self.last_cycle else 0.0
         self.last_cycle = time.time()
-        equity = self.cfg.start_cash
+        # Markets that were closed out and are no longer quoted still hold what they made or lost.
+        equity = self.cfg.start_cash + sum(b.cash for b in self.books.values() if not (b.active or abs(b.pos) > 1e-9))
         deployed = 0.0
         for b in live:
             ob = books.get(b.yes_token)

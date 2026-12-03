@@ -402,6 +402,18 @@ def test_the_farm_keeps_offering_out_of_a_market_it_has_left(tmp_path):
     assert book.reward == earned  # no reward is credited for a market that is only being worked off
 
 
+def test_a_market_closed_out_and_left_keeps_counting_in_the_result(tmp_path):
+    exchange = FarmExchange()
+    paper = Paper(exchange, FARM, tmp_path)
+    paper.cycle()
+    book = paper.books["0x1"]
+    book.cash = -3.0  # bought and sold again at a loss: flat, three dollars down
+    exchange.top_markets = lambda n: []  # the market drops out of the selection
+    paper.last_select = 0.0
+    snap = paper.cycle()
+    assert not book.active and book.pos == 0 and snap["pnl"] == -3.0
+
+
 def test_state_saved_before_these_fields_existed_still_loads(tmp_path):
     old = {"slug": "s", "question": "q", "condition_id": "0x1", "yes_token": "tok", "category": "economics",
            "min_size": 5.0, "pos": 3.0, "cash": -1.2, "last_mid": 0.4, "last_trade_ts": 0,

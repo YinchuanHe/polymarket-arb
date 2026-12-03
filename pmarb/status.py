@@ -41,7 +41,7 @@ def snapshot(out: Path, cfg) -> dict:
     books = [
         {k: b.get(k) for k in shown}
         for b in state["books"]
-        if b["active"] or abs(b["pos"]) > 1e-9
+        if b["active"] or abs(b["pos"]) > 1e-9 or abs(b.get("cash") or 0) > 1e-9 or (b.get("reward") or 0) > 0
     ]
     return {
         "version": os.environ.get("RAILWAY_GIT_COMMIT_SHA", "unknown")[:12],

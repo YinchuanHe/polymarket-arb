@@ -169,6 +169,7 @@ def test_a_position_left_at_the_end_is_paid_at_the_real_result(tmp_path):
     snap = t.cycle()
     assert t.books["a"].pos == 0 and fills(tmp_path)[-1]["via"] == "settle" and fills(tmp_path)[-1]["price"] == 0.0
     assert math.isclose(snap["pnl"], -shares * 0.52 - 0.01 * 0.52 * 0.48 * shares, abs_tol=0.01)  # the stake and the fee are lost
+    assert t.cycle()["pnl"] == snap["pnl"]  # and stay lost once the market is closed and flat
 
 
 def test_the_stop_loss_halts_new_entries_and_state_survives_a_restart(tmp_path):
