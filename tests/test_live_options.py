@@ -243,3 +243,27 @@ def test_sdk_receives_a_price_protected_market_buy():
     broker.client.list_account_trades.return_value.iter_items.return_value = iter([trade])
     request = OrderRequest("market", "yes", "BUY", 0.4, units(2), units(4), NOW)
     assert broker.settled_shares(receipt, request) == units(5)
+
+
+def test_a_quiet_or_missing_book_is_not_booked_as_a_loss(account):
+    journal, broker = account
+    live = LiveOptions(journal, broker, Api(), clock=lambda: NOW)
+    assert not live.send(OrderRequest("market", "yes", "BUY", 0.25, units(10), units(20), NOW), TARGET)
+    broker.balance -= units(10)
+    broker.tokens["yes"] = units(40)
+    broker.confirmed_shares = units(40)
+    assert live.reconcile()
+    live.market.surfaces["bitcoin"] = object()
+    live.market.market_data = Mock(return_value=({"bitcoin": 110}, [TARGET]))
+    book = {"yes": {"bids": [(0.6, 100)], "asks": [(0.62, 100)], "ts": NOW * 1000}}
+    live.market.api.books = Mock(return_value=book)
+    with patch("pmarb.live_options.fair_value", return_value=0.61):
+        assert live.poll(NOW)["equity"] == 114
+        live.clock = lambda: NOW + 40  # the same book, untouched for 40 seconds
+        quiet = live.poll(NOW + 40)
+        live.clock = lambda: NOW + 60
+        live.market.api.books = Mock(return_value={})  # and a poll that returns no book at all
+        missing = live.poll(NOW + 60)
+    assert (quiet["equity"], quiet["halted"]) == (114, False)
+    assert (missing["equity"], missing["halted"]) == (114, False)
+    assert not broker.requests[1:]  # nothing was traded on the old book
