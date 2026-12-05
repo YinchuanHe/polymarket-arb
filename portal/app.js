@@ -156,7 +156,10 @@ function renderTrials(data) {
   const deadline = validBaseline ? trial.start_ts + trial.duration_s : null;
   const finished = deadline != null && data.now >= deadline;
   const eligible = data.evidence?.status;
-  const matchesVersion = original?.version && trial?.version?.startsWith(original.version) && original.version !== "unknown";
+  const observedVersion = original?.version;
+  const comparableVersion = Boolean(trial?.version && observedVersion && observedVersion !== "unknown");
+  const matchesVersion = comparableVersion && trial.version.startsWith(observedVersion);
+  const versionChanged = comparableVersion && !matchesVersion;
   const observed = original?.latest?.equity;
   const inWindow = Number.isFinite(original?.latest?.ts) && original.latest.ts >= trial?.start_ts && original.latest.ts <= deadline;
   const delta = Number.isFinite(data.evidence?.net_pnl) ? data.evidence.net_pnl
@@ -169,11 +172,14 @@ function renderTrials(data) {
   text("trial-baseline", validBaseline ? "From " + money(trial.baseline_equity) + " baseline" : "");
   text("trial-count", data.runs.filter((run) => ["running", "halted"].includes(run.status)).length);
   setStatus("trial-window", finished ? "eligible" : "pending", finished ? "Ended" : "In progress");
+  setStatus("trial-version", versionChanged ? "blocked" : matchesVersion ? "eligible" : "pending",
+    versionChanged ? "Changed" : matchesVersion ? "Matches baseline" : "Unverified");
   setStatus("trial-evidence", eligible || "pending", eligible ? undefined : "Awaiting full review");
   const venue = trial?.venue_check;
   setStatus("venue", venue || "unconfigured", venue === "blocked" ? "Last check blocked" : "Unverified");
-  setStatus("evidence-status", venue === "blocked" ? "blocked" : eligible || "pending",
-    venue === "blocked" ? "Blocked" : undefined);
+  const blocked = versionChanged || venue === "blocked";
+  setStatus("evidence-status", blocked ? "blocked" : eligible || "pending",
+    versionChanged ? "Version changed" : blocked ? "Blocked" : undefined);
   text("trial-cap", trial ? money(trial.capital_limit) + " capital cap" : "");
   text("trial-loss", trial ? money(trial.loss_limit) + " loss limit" : "");
 
