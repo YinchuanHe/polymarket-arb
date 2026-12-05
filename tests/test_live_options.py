@@ -267,3 +267,20 @@ def test_a_quiet_or_missing_book_is_not_booked_as_a_loss(account):
     assert (quiet["equity"], quiet["halted"]) == (114, False)
     assert (missing["equity"], missing["halted"]) == (114, False)
     assert not broker.requests[1:]  # nothing was traded on the old book
+
+
+def test_direct_worker_preflight_requires_the_configured_country(monkeypatch):
+    from pmarb.orders import direct_options_eligibility
+
+    for key in list(os.environ):
+        if key.lower() in {"http_proxy", "https_proxy", "all_proxy"}:
+            monkeypatch.delenv(key)
+    with patch("pmarb.orders.requests.Session") as factory:
+        session = factory.return_value.__enter__.return_value
+        response = session.get.return_value
+        response.status_code = 200
+        response.json.return_value = {"blocked": False, "country": "SG"}
+        assert direct_options_eligibility("HK") == {"status": "mismatch", "country": "SG"}
+        response.json.return_value = {"blocked": False, "country": "HK"}
+        assert direct_options_eligibility("HK") == {"status": "eligible", "country": "HK"}
+        assert session.trust_env is False

@@ -29,6 +29,10 @@ The Dashboard is the default view. All paper activity belongs in Trials. The bro
 
 At the last verification, both paper feeds supplied real snapshots. Live journal, discovery, and replay feeds had no connected artifacts in the deployed portal. The portal reads those artifacts when present and leaves their production feeds unconnected until a source is configured.
 
+## Direct execution host
+
+[Hong Kong worker runbook](HK_WORKER.md). The execution process can run separately from Railway on a venue-eligible direct Hong Kong connection. Its monitor publishes bounded journal summaries and a heartbeat to a dedicated authenticated route. The portal's read-only interface displays them without sharing the execution host's wallet credentials.
+
 ## Railway ownership
 
 Project `hong-kong-proxy`, environment `production`.

@@ -380,10 +380,8 @@ class OptionsSdkBroker(SdkBroker):
         self.client.redeem_positions(condition_id=condition_id).wait()
 
 
-def make_options_broker() -> OptionsSdkBroker:
-    """Confirm direct access before initializing the live SDK."""
-    if os.environ.get("PMARB_LIVE") != "yes":
-        raise ValueError("set PMARB_LIVE=yes for the live options runner")
+def direct_options_eligibility(expected_country: str | None = None) -> dict:
+    """Read the venue's direct-connection eligibility without accessing a wallet."""
     if any(value and name.lower() in {"all_proxy", "http_proxy", "https_proxy"}
            for name, value in os.environ.items()):
         raise ValueError("live options execution requires a direct connection")
@@ -391,6 +389,21 @@ def make_options_broker() -> OptionsSdkBroker:
         session.trust_env = False
         response = session.get(GEOBLOCK, timeout=15, allow_redirects=False)
         response.raise_for_status()
-        if response.status_code != 200 or response.json().get("blocked") is not False:
-            raise ValueError("Polymarket did not confirm trading eligibility for this connection")
+        result = response.json()
+        country = result.get("country")
+        country = country if isinstance(country, str) and len(country) == 2 and country.isascii() and country.isupper() else None
+        if response.status_code != 200 or result.get("blocked") is not False:
+            return {"status": "blocked", "country": country}
+        if expected_country and expected_country != country:
+            return {"status": "mismatch", "country": country}
+        return {"status": "eligible", "country": country}
+
+
+def make_options_broker() -> OptionsSdkBroker:
+    """Confirm direct access before initializing the live SDK."""
+    if os.environ.get("PMARB_LIVE") != "yes":
+        raise ValueError("set PMARB_LIVE=yes for the live options runner")
+    result = direct_options_eligibility(os.environ.get("PMARB_EXECUTION_COUNTRY"))
+    if result["status"] != "eligible":
+        raise ValueError("Polymarket did not confirm trading eligibility for this connection")
     return OptionsSdkBroker()

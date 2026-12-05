@@ -140,6 +140,13 @@ function renderLive(data) {
   text("last-fill", stamp(current?.last_fill));
   text("live-tier", current ? "Tier " + current.tier : "—");
   setStatus("live-status", data.status);
+  const worker = data.worker;
+  setStatus("worker-status", worker?.fresh ? "running" : worker ? "stale" : "unconfigured",
+    worker?.fresh ? stamp(worker.sent_at) : worker ? "Stale" : "Not connected");
+  const check = worker?.fresh ? worker.preflight : null;
+  const checks = {eligible: "Eligible", blocked: "Blocked", mismatch: "Location mismatch", unavailable: "Unavailable"};
+  setStatus("worker-eligibility", check?.status === "mismatch" ? "blocked" : check?.status || "waiting",
+    check ? checks[check.status] + (check.country ? " · " + check.country : "") : "Unverified");
   chart("live", data.equity, current ? "Awaiting live equity snapshots" : "Live journal feed is not connected");
   table("live-strategies", ["Strategy", "Status", "Net P&L", "Exposure", "Drawdown", "Last fill"],
     data.strategies.map((run) => [run.name, status(run.status), signed(run.pnl), money(run.exposure),

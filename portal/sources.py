@@ -12,6 +12,8 @@ from urllib.error import URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
+from . import telemetry
+
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, request, file, code, message, headers, destination):
@@ -96,6 +98,24 @@ class Sources:
         return {"runs": results, "original": original_options, "trial": self.trial, "evidence": evidence, "now": int(self.clock())}
 
     def live(self, orders: bool = False) -> dict:
+        worker = self.env.get("PORTAL_WORKER_ID")
+        snapshot = telemetry.read(self.data / "worker-telemetry.sqlite", worker, int(self.clock())) if worker else None
+        if snapshot is None:
+            return self.local_live(orders)
+        result = snapshot["live"]
+        if not snapshot["fresh"]:
+            if result["status"] in {"running", "reconciling"}:
+                result["status"] = "stale"
+                for strategy in result["strategies"]:
+                    strategy["status"] = "stale"
+            else:
+                result["status"] = "waiting"
+        if not orders:
+            result["orders"] = []
+        result["worker"] = {k: snapshot[k] for k in ("worker", "sent_at", "preflight", "fresh")}
+        return result
+
+    def local_live(self, orders: bool = False) -> dict:
         path = self.data / "options-live" / "options.sqlite"
         if not path.is_file():
             return {"status": "unconfigured", "strategies": [], "equity": [], "orders": []}

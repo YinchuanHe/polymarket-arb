@@ -68,3 +68,34 @@ def test_portal_requires_auth_for_html_and_data(tmp_path):
         server.shutdown()
         server.server_close()
         thread.join()
+
+
+def test_worker_snapshot_is_write_only_and_stale_heartbeats_are_rejected(tmp_path):
+    token = "a-unique-monitoring-token-longer-than-24"
+    clock = [1000]
+    sources = Sources(tmp_path, {"PORTAL_WORKER_ID": "hk-options", "PORTAL_WORKER_TOKEN": token}, clock=lambda: clock[0])
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(sources, "portal-password"))
+    thread = Thread(target=server.serve_forever)
+    thread.start()
+    origin = f"http://127.0.0.1:{server.server_port}"
+    route = origin + "/api/worker-telemetry"
+    monitor = {"Authorization": "Bearer " + token}
+    payload = {
+        "worker": "hk-options", "sent_at": 1000, "preflight": {"status": "eligible", "country": "HK"},
+        "live": {"status": "unconfigured", "strategies": [], "orders": [], "equity": []},
+    }
+    try:
+        assert requests.post(route, json=payload, timeout=2).status_code == 401
+        assert requests.post(route, json={**payload, "wallet": "private"}, headers=monitor, timeout=2).status_code == 400
+        assert requests.post(route, json=payload, headers=monitor, timeout=2).json() == {"accepted": True}
+        assert requests.post(route, json=payload, headers=monitor, timeout=2).json() == {"accepted": False}
+        assert requests.get(origin + "/api/live", headers=monitor, timeout=2).status_code == 401
+        live = requests.get(origin + "/api/live", auth=("operator", "portal-password"), timeout=2).json()
+        assert live["worker"]["preflight"] == {"status": "eligible", "country": "HK"}
+        assert live["worker"]["fresh"] is True
+        clock[0] += 121
+        assert sources.live()["worker"]["fresh"] is False
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()

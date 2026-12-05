@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from . import telemetry
 from .sources import Sources
 
 ROOT = Path(__file__).parent
@@ -21,6 +22,9 @@ ASSETS = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js",
 
 def make_handler(sources: Sources, password: str):
     expected = ("operator:" + password).encode()
+    worker = sources.env.get("PORTAL_WORKER_ID")
+    token = sources.env.get("PORTAL_WORKER_TOKEN", "")
+    telemetry_auth = ("Bearer " + token).encode() if worker and len(token) >= 24 else None
 
     class Handler(BaseHTTPRequestHandler):
         def respond(self, status: int, data: bytes, media: str, challenge: bool = False):
@@ -73,6 +77,26 @@ def make_handler(sources: Sources, password: str):
             except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
                 return self.api(503, {"error": "Pipeline data is temporarily unavailable."})
             return self.api(404, {"error": "Not found."})
+
+        def do_POST(self):  # noqa: N802
+            if self.path != telemetry.PATH or telemetry_auth is None:
+                return self.api(404, {"error": "Not found."})
+            authorization = self.headers.get("Authorization", "").encode()
+            if not hmac.compare_digest(authorization, telemetry_auth):
+                return self.api(401, {"error": "Unauthorized."})
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= telemetry.MAX_BYTES or self.headers.get("Transfer-Encoding"):
+                    return self.api(413, {"error": "Invalid monitoring payload size."})
+                self.connection.settimeout(8)
+                payload = json.loads(self.rfile.read(size))
+                snapshot = telemetry.validate(payload, worker, int(sources.clock()))
+                saved = telemetry.save(sources.data / "worker-telemetry.sqlite", snapshot)
+                return self.api(200, {"accepted": saved})
+            except (ValueError, TypeError, KeyError, OverflowError, RecursionError):
+                return self.api(400, {"error": "Invalid monitoring payload."})
+            except (OSError, sqlite3.Error):
+                return self.api(503, {"error": "Monitoring storage is unavailable."})
 
         def log_message(self, format, *args):
             print("%s %s" % (self.command, args[1] if len(args) > 1 else ""), flush=True)

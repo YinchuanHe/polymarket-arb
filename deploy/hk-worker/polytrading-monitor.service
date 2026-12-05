@@ -1,0 +1,15 @@
+[Unit]
+Description=PolyTrading Hong Kong worker monitor
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=polytrading
+WorkingDirectory=/opt/polytrading
+EnvironmentFile=/etc/polytrading/monitor.env
+ExecStart=/opt/polytrading/.venv/bin/python -m pmarb.worker_monitor --data /var/lib/polytrading watch
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
