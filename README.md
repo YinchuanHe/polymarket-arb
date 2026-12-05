@@ -139,6 +139,14 @@ It polls over REST every 20 seconds, so it reacts slower than a live bot would. 
 
 The Docker image starts `pmarb.paper` and stores results under `/data/paper`. Deploy the `trading-pipeline` branch to its own Railway service with a dedicated volume mounted at `/data`. Use a separate service and volume when evaluating changes alongside an active trial.
 
+### Pipeline monitor
+
+The portal is a separate read-only service. Its dashboard and order journal show live execution. Trials contains both Railway paper runs and the original trial's promotion status. Missing feeds appear as unavailable or unconnected.
+
+Build with `portal/` as the Docker context. Set `PORTAL_PASSWORD` to a strong secret of at least 24 characters and sign in as `operator`. Set `PORTAL_ORIGINAL_URL` and `PORTAL_ISOLATED_URL` to the paper workers' private status origins, with their matching `PORTAL_ORIGINAL_TOKEN` and `PORTAL_ISOLATED_TOKEN` stored server-side. `PORTAL_TRIAL` accepts the trial manifest JSON with approved `capital_limit` and `loss_limit` fields. A recorded `venue_check` is optional.
+
+The portal reads sources under `PORTAL_DATA_DIR` (default `/data`). Provide the live SQLite journal at `options-live/options.sqlite`, discovery scan exports as `scans-*.jsonl`, history replay exports under `replay/`, and an assessed promotion report at `trials/options-report.json` when available. SQLite snapshots transferred between hosts must be consistent database backups. Paper equity charts show the latest snapshots from the status API. Final trial results use the assessed full-window report.
+
 ### Watching a remote run
 
 Set `STATUS_TOKEN` in the environment and the paper trader also serves a read-only HTTP view on `$PORT` (default 8080):

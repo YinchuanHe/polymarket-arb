@@ -1,0 +1,94 @@
+"""Serve the authenticated, read-only PolyTrading portal."""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import hmac
+import json
+import os
+import sqlite3
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from .sources import Sources
+
+ROOT = Path(__file__).parent
+ASSETS = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+          "/style.css": ("style.css", "text/css; charset=utf-8")}
+
+
+def make_handler(sources: Sources, password: str):
+    expected = ("operator:" + password).encode()
+
+    class Handler(BaseHTTPRequestHandler):
+        def respond(self, status: int, data: bytes, media: str, challenge: bool = False):
+            self.send_response(status)
+            self.send_header("Content-Type", media)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Content-Security-Policy",
+                             "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+            if challenge:
+                self.send_header("WWW-Authenticate", 'Basic realm="PolyTrading", charset="UTF-8"')
+            self.end_headers()
+            self.wfile.write(data)
+
+        def api(self, status: int, result):
+            self.respond(status, json.dumps(result, allow_nan=False).encode(), "application/json; charset=utf-8")
+
+        def authenticated(self) -> bool:
+            scheme, _, credential = self.headers.get("Authorization", "").partition(" ")
+            try:
+                provided = base64.b64decode(credential, validate=True) if scheme.lower() == "basic" else b""
+            except (ValueError, binascii.Error):
+                return False
+            return hmac.compare_digest(provided, expected)
+
+        def do_GET(self):  # noqa: N802
+            url = urlsplit(self.path)
+            if url.path == "/health":
+                return self.respond(200, b"ok", "text/plain")
+            if not self.authenticated():
+                return self.respond(401, b"Authentication required", "text/plain", challenge=True)
+            if url.path in ASSETS:
+                filename, media = ASSETS[url.path]
+                return self.respond(200, (ROOT / filename).read_bytes(), media)
+            try:
+                if url.path == "/api/trials":
+                    params = parse_qs(url.query)
+                    selected = params.get("source", ["original"])[0]
+                    run = params.get("run", ["options"])[0]
+                    view = params.get("view", ["equity"])[0]
+                    if selected not in sources.paper or run not in {"farm", "options"} or view not in {"equity", "activity"}:
+                        return self.api(400, {"error": "Invalid trial view."})
+                    return self.api(200, sources.trials(selected, run, view))
+                readers = {"/api/live": sources.live, "/api/orders": lambda: sources.live(orders=True),
+                           "/api/discovery": sources.discovery, "/api/backtests": sources.backtests}
+                if url.path in readers:
+                    return self.api(200, readers[url.path]())
+            except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
+                return self.api(503, {"error": "Pipeline data is temporarily unavailable."})
+            return self.api(404, {"error": "Not found."})
+
+        def log_message(self, format, *args):
+            print("%s %s" % (self.command, args[1] if len(args) > 1 else ""), flush=True)
+
+    return Handler
+
+
+def main():
+    password = os.environ.get("PORTAL_PASSWORD", "")
+    if len(password) < 24:
+        raise SystemExit("Configure PORTAL_PASSWORD with at least 24 characters.")
+    sources = Sources(Path(os.environ.get("PORTAL_DATA_DIR", "/data")))
+    server = ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT", "8080"))), make_handler(sources, password))
+    print(f"PolyTrading portal listening on {server.server_address[1]}", flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

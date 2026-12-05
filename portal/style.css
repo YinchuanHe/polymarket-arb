@@ -1,0 +1,111 @@
+html { color-scheme: light dark; background:light-dark(#f6f8fc,#111d29); }
+body { margin:0; }
+
+    #poly-monitor {
+      color-scheme: light dark;
+      --shell: light-dark(#edf2f7,#101923); --canvas: light-dark(#f6f8fc,#111d29);
+      --paper: light-dark(#ffffff,#172535); --stroke: light-dark(#d9e2ed,#304255);
+      --ink: light-dark(#14263d,#edf4fc); --dim: light-dark(#52667e,#a9bbce);
+      --brand: light-dark(#135bc4,#82b4ff); --active: light-dark(#deebff,#233e61);
+      --good: light-dark(#0b6e57,#6bddb6); --good-bg: light-dark(#e1f4eb,#193c36);
+      --warn: light-dark(#875008,#ffcc80); --warn-bg: light-dark(#fff0d7,#483820);
+      --neutral: light-dark(#eaf0f7,#243447); --grid: light-dark(#e9eff6,#2a3c51);
+      color:var(--ink); background:var(--canvas); font:14px/1.45 -apple-system,BlinkMacSystemFont,"Inter",sans-serif;
+      display:grid; grid-template-columns:158px minmax(0,1fr); border:1px solid var(--stroke);
+      border-radius:15px; overflow:hidden;
+    }
+    #poly-monitor * { box-sizing:border-box; }
+    #poly-monitor [hidden] { display:none !important; }
+    #poly-monitor h1,#poly-monitor h2,#poly-monitor p { margin:0; }
+    #poly-monitor aside { background:var(--shell); border-right:1px solid var(--stroke); padding:20px 11px; }
+    #poly-monitor .logo { display:flex; gap:8px; align-items:center; font-weight:700; padding:0 5px 26px; white-space:nowrap; }
+    #poly-monitor .logo i { background:var(--brand); color:var(--paper); padding:5px; border-radius:7px; display:grid; place-items:center; }
+    #poly-monitor nav { display:grid; gap:3px; }
+    #poly-monitor button,#poly-monitor select { font:inherit; }
+    #poly-monitor button { border:0; background:transparent; color:var(--dim); }
+    #poly-monitor button:focus-visible,#poly-monitor select:focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+    #poly-monitor nav button { display:flex; gap:8px; align-items:center; justify-content:flex-start; border-radius:7px; padding:8px 7px; text-align:left; }
+    #poly-monitor nav button:hover,#poly-monitor .link:hover { color:var(--brand); }
+    #poly-monitor nav button[aria-current="page"] { background:var(--active); color:var(--brand); font-weight:650; }
+    #poly-monitor i { display:inline-flex; }
+    #poly-monitor main { padding:20px clamp(12px,2vw,24px) 22px; min-width:0; }
+    #poly-monitor .header { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:15px; flex-wrap:wrap; padding-right:65px; }
+    #poly-monitor h1 { font-size:25px; line-height:1.18; font-weight:680; letter-spacing:-.025em; }
+    #poly-monitor h2 { font-size:15px; line-height:1.35; font-weight:670; }
+    #poly-monitor small { font-size:11.5px; color:var(--dim); }
+    #poly-monitor .muted { color:var(--dim); }
+    #poly-monitor .source { color:var(--dim); font-size:11.5px; margin-top:4px; }
+    #poly-monitor .numeric { font-variant-numeric:tabular-nums; }
+    #poly-monitor .caps { text-transform:uppercase; letter-spacing:.06em; font-size:10px; font-weight:680; }
+    #poly-monitor .status { display:inline-flex; align-items:center; gap:5px; padding:3px 7px; font-size:11px; line-height:1.4; border-radius:5px; white-space:nowrap; background:var(--neutral); color:var(--dim); }
+    #poly-monitor .status::before { content:""; width:5px; height:5px; background:currentColor; border-radius:50%; }
+    #poly-monitor .ready { color:var(--good); background:var(--good-bg); }
+    #poly-monitor .waiting { color:var(--warn); background:var(--warn-bg); }
+    #poly-monitor .panel { background:var(--paper); border:1px solid var(--stroke); border-radius:10px; }
+    #poly-monitor .summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin-bottom:11px; }
+    #poly-monitor .metric { padding:10px 12px; }
+    #poly-monitor .value { font-size:21px; font-weight:680; letter-spacing:-.025em; line-height:1.24; margin:4px 0; }
+    #poly-monitor .positive { color:var(--good); }
+    #poly-monitor .negative { color:var(--warn); }
+    #poly-monitor .split { display:grid; grid-template-columns:minmax(0,1.9fr) minmax(211px,1fr); gap:10px; }
+    #poly-monitor .section { padding:12px 13px; min-width:0; }
+    #poly-monitor .heading-row { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:flex-start; gap:6px; }
+    #poly-monitor select { max-width:100%; background:var(--paper); color:var(--ink); border:1px solid var(--stroke); border-radius:6px; padding:4px 6px; font-size:11.5px; }
+    #poly-monitor .chart { width:100%; height:145px; display:block; margin-top:9px; color:var(--dim); overflow:visible; }
+    #poly-monitor .chart text { fill:currentColor; font-size:11px; }
+    #poly-monitor .chart .grid { stroke:var(--grid); }
+    #poly-monitor .chart .track { fill:none; stroke:var(--brand); stroke-width:2; }
+    #poly-monitor .chart .dot { fill:var(--brand); }
+    #poly-monitor .chart .under { fill:var(--active); opacity:.54; }
+    #poly-monitor .gate { display:grid; grid-template-columns:1fr auto; gap:7px; align-items:center; font-size:12px; }
+    #poly-monitor .gate-list { list-style:none; padding:0; margin:10px 0; display:grid; gap:8px; }
+    #poly-monitor .limit { border-top:1px solid var(--stroke); padding-top:8px; display:flex; flex-wrap:wrap; gap:4px 11px; font-size:12px; }
+    #poly-monitor .service { margin-top:11px; }
+    #poly-monitor .table-wrap { overflow:auto; }
+    #poly-monitor table { text-align:left; width:100%; border-collapse:collapse; font-size:12px; }
+    #poly-monitor th { color:var(--dim); font-weight:530; }
+    #poly-monitor th,#poly-monitor td { padding:7px 7px 7px 0; border-bottom:1px solid var(--stroke); vertical-align:top; }
+    #poly-monitor tr:last-child td { border-bottom:0; }
+    #poly-monitor .link { padding:0; color:var(--brand); font-size:12px; text-align:left; font-weight:630; }
+    #poly-monitor .inspector { margin-top:11px; padding:13px; }
+    #poly-monitor .inspector .heading-row { margin-bottom:6px; }
+    #poly-monitor .entry { padding:10px 0; border-top:1px solid var(--stroke); margin-top:4px; }
+    #poly-monitor .entry strong { font-weight:650; }
+    #poly-monitor .inspector p { font-size:12px; color:var(--dim); }
+    #poly-monitor .empty-curve { min-height:145px; margin-top:9px; display:grid; place-items:center; text-align:center;
+      background:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,var(--grid) 35px,var(--grid) 36px); }
+    #poly-monitor .empty-curve div { background:var(--paper); padding:6px 10px; color:var(--dim); font-size:12px; }
+    #poly-monitor .table-empty { color:var(--dim); text-align:center; padding:14px 7px; }
+    @media(max-width:850px){#poly-monitor {grid-template-columns:131px minmax(0,1fr);} #poly-monitor .header{padding-right:0;}}
+    @media(max-width:700px){#poly-monitor .split{grid-template-columns:minmax(0,1fr);}}
+    @media(max-width:560px){
+      #poly-monitor {grid-template-columns:minmax(0,1fr);}
+      #poly-monitor aside {padding:10px 11px; border-right:0; border-bottom:1px solid var(--stroke);}
+      #poly-monitor .logo {padding-bottom:7px;} #poly-monitor nav {display:flex; gap:2px; flex-wrap:wrap;}
+      #poly-monitor nav button {font-size:12px; padding:6px 7px;} #poly-monitor nav button i{display:none;}
+      #poly-monitor .summary {grid-template-columns:repeat(auto-fit,minmax(126px,1fr));}
+    }
+    @media(pointer:coarse){#poly-monitor button,#poly-monitor select{min-height:44px;}}
+
+#poly-monitor { min-height:100vh; border:0; border-radius:0; grid-template-columns:175px minmax(0,1fr); font-size:1rem; }
+#poly-monitor main { width:min(100%,1270px); padding:clamp(14px,3vw,36px); }
+#poly-monitor .header { padding-right:0; }
+#poly-monitor .logo i { width:22px; height:22px; flex:none; }
+#poly-monitor .logo i::after { content:""; width:12px; height:8px; border-bottom:2px solid var(--paper); border-left:2px solid var(--paper); transform:skewY(-30deg); }
+#poly-monitor .metric { padding:13px 15px; }
+#poly-monitor .section { padding:15px; }
+#poly-monitor table,#poly-monitor .gate,#poly-monitor .limit,#poly-monitor .link { font-size:.875rem; }
+#poly-monitor .numeric { font-variant-numeric:tabular-nums; }
+#poly-monitor .chart { height:205px; }
+#poly-monitor .empty-curve { min-height:205px; }
+#poly-monitor .empty-message { padding:16px 0 4px; color:var(--dim); }
+#poly-monitor .view-note { min-height:1.4em; margin:0 0 7px; }
+#poly-monitor .controls { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; }
+#poly-monitor .controls label { display:flex; align-items:center; gap:6px; }
+#poly-monitor .controls select { font-size:.875rem; }
+#poly-monitor .table-wrap { margin-top:4px; }
+#poly-monitor .block-gap { margin-top:12px; }
+#poly-monitor .activity .section+.section { margin-top:12px; }
+#poly-monitor button:not(:disabled) { cursor:pointer; }
+@media(max-width:990px){#poly-monitor { grid-template-columns:140px minmax(0,1fr); }}
+@media(max-width:560px){#poly-monitor {grid-template-columns:minmax(0,1fr);}}
