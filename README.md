@@ -43,7 +43,13 @@ Use the complete `equity.jsonl` for the named run and verify the deployment stay
 python -m pmarb.promotion TRIAL.json EQUITY.jsonl
 ```
 
-A trial qualifies after the full window if equity increased, the strategy stayed active, and the data met the continuity and drawdown limits in the manifest. Provide the newly approved capital and loss limits to produce the next-tier plan.
+A trial qualifies after the full window if its score is positive, the strategy stayed active, and the data met the continuity and drawdown limits in the manifest. The manifest's `scoring` field fixes the rule before results arrive. `equity`, the default, scores the change from baseline equity. `opened_in_window` scores only markets the strategy first entered inside the window, so a position carried in from before the window cannot decide the result. It needs the run's complete fill log (page through the status API's `/fills`) and a `/status` snapshot taken after the window ends.
+
+```bash
+python -m pmarb.promotion TRIAL.json EQUITY.jsonl --fills FILLS.jsonl --positions STATUS.json
+```
+
+Live tiers keep `equity` scoring until the live journal supports per-position scoring. Provide the newly approved capital and loss limits to produce the next-tier plan.
 
 ```bash
 python -m pmarb.promotion TRIAL.json EQUITY.jsonl --capital 100 --loss-limit 20
@@ -71,7 +77,8 @@ When eligible, use a dedicated, funded Polymarket Deposit Wallet and the credent
 
 ```bash
 pip install -r requirements.txt -r requirements-live.txt
-PMARB_LIVE=yes python -m pmarb.live_options activate TRIAL.json APPROVAL.json --paper-equity EQUITY.jsonl
+PMARB_LIVE=yes python -m pmarb.live_options activate TRIAL.json APPROVAL.json --paper-equity EQUITY.jsonl \
+    --paper-fills FILLS.jsonl --paper-positions STATUS.json   # when the trial uses opened_in_window scoring
 PMARB_LIVE=yes python -m pmarb.live_options run
 python -m pmarb.live_options status
 python -m pmarb.live_options equity > live-equity.jsonl
