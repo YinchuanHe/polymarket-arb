@@ -37,8 +37,8 @@ class Sources:
         self.env = os.environ if env is None else env
         self.clock = clock
         self.paper = {
-            "original": ("paper-trader", self.env.get("PORTAL_ORIGINAL_URL"), self.env.get("PORTAL_ORIGINAL_TOKEN")),
-            "isolated": ("pipeline-paper", self.env.get("PORTAL_ISOLATED_URL"), self.env.get("PORTAL_ISOLATED_TOKEN")),
+            "original": ("paper-trials", self.env.get("PORTAL_ORIGINAL_URL"), self.env.get("PORTAL_ORIGINAL_TOKEN")),
+            "isolated": ("paper-validation", self.env.get("PORTAL_ISOLATED_URL"), self.env.get("PORTAL_ISOLATED_TOKEN")),
         }
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
         self.trial = json.loads(self.env.get("PORTAL_TRIAL", "null"))
