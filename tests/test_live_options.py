@@ -284,3 +284,9 @@ def test_direct_worker_preflight_requires_the_configured_country(monkeypatch):
         response.json.return_value = {"blocked": False, "country": "HK"}
         assert direct_options_eligibility("HK") == {"status": "eligible", "country": "HK"}
         assert session.trust_env is False
+
+
+def test_live_tiers_keep_equity_scoring_until_the_journal_supports_positions():
+    trial = Trial("options", "opt1", "deployed", 1, NOW, MIN_FIRST_TRIAL, 100, 300, 100, 20, "opened_in_window")
+    with pytest.raises(ValueError, match="scored on equity"):
+        qualify(trial, [], {}, None, NOW)

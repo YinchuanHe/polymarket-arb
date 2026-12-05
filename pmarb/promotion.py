@@ -1,14 +1,29 @@
-"""Assess a strategy trial before approving a new capital tier."""
+"""Assess a strategy trial before approving a new capital tier.
+
+A trial is scored by one of two rules, fixed in its manifest before results arrive:
+
+- `equity`: final equity against the baseline.
+- `opened_in_window`: the P&L of markets the strategy first entered inside the window, so positions carried in
+  from before the window cannot decide the result. It needs the run's complete fill log and a positions snapshot
+  taken at or after the window end (the paper status API's /fills and /status). Markets held at the start are left
+  out entirely, including later trades in them. Open shares are valued at the snapshot's last midpoint.
+
+Continuity, halt and drawdown checks always use the equity series.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
 import math
+from collections import defaultdict
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Iterable
+
+SCORING = ("equity", "opened_in_window")
+FLAT = 0.02  # fill shares are logged to 2 decimals, so smaller net positions are treated as closed
 
 
 @dataclass(frozen=True)
@@ -23,10 +38,13 @@ class Trial:
     max_gap_s: int
     current_capital: float = 0.0
     max_drawdown: float | None = None
+    scoring: str = "equity"
 
     def __post_init__(self) -> None:
         if not all((self.strategy, self.run, self.version)):
             raise ValueError("strategy, run and version are required")
+        if self.scoring not in SCORING:
+            raise ValueError(f"scoring must be one of {', '.join(SCORING)}")
         if any(type(n) is not int or n < 0 for n in (self.tier, self.start_ts)):
             raise ValueError("tier and start_ts must be non-negative integers")
         if type(self.duration_s) is not int or type(self.max_gap_s) is not int or not 0 < self.max_gap_s < self.duration_s:
@@ -45,7 +63,62 @@ class Trial:
         return self.start_ts + self.duration_s
 
 
-def assess(trial: Trial, rows: Iterable[dict], through_ts: int) -> dict:
+def opened_in_window(trial: Trial, fills: Iterable[dict], snapshot: dict, through_ts: int) -> dict:
+    """P&L of markets first entered inside the window, through the snapshot's latest poll."""
+    latest = (snapshot.get("latest") or {}).get("ts")
+    if type(latest) is not int:
+        raise ValueError("the positions snapshot needs its latest poll timestamp")
+    if latest < trial.end_ts:
+        raise ValueError("the positions snapshot was taken before the window ended")
+    if latest > through_ts:
+        raise ValueError("the positions snapshot is later than the assessment time")
+    pos, count, cash, new = defaultdict(float), defaultdict(int), defaultdict(float), set()
+    carried: set[str] | None = None  # markets held when the window opened
+    last_ts = None
+    for fill in fills:
+        stamp, slug, side, shares, price = fill["ts"], fill["slug"], fill["side"], fill["shares"], fill["price"]
+        fee = fill.get("fee") or 0.0
+        if type(stamp) is not int or not isinstance(slug, str) or side not in ("bid", "ask"):
+            raise ValueError("each fill needs an integer ts, a slug and a bid or ask side")
+        if any(type(n) not in (int, float) or not math.isfinite(n) or n < 0 for n in (shares, price, fee)):
+            raise ValueError("fill shares, price and fee must be finite and non-negative")
+        if last_ts is not None and stamp < last_ts:
+            raise ValueError("fills must be in time order")
+        last_ts = stamp
+        if stamp > latest:
+            break
+        signed = shares if side == "bid" else -shares
+        if stamp >= trial.start_ts:
+            if carried is None:
+                carried = {s for s, p in pos.items() if abs(p) >= FLAT}
+            if slug not in carried and slug not in new and stamp < trial.end_ts:
+                new.add(slug)
+        if slug in new:
+            cash[slug] -= signed * price + fee
+        pos[slug] += signed
+        count[slug] += 1
+    if carried is None:
+        carried = {s for s, p in pos.items() if abs(p) >= FLAT}
+    books = {b["slug"]: b for b in snapshot.get("books") or []}
+    for slug, held in pos.items():
+        reported = (books.get(slug) or {}).get("pos") or 0.0
+        if abs(held - reported) > 0.005 * count[slug] + 1e-6:
+            raise ValueError(f"fills do not reconcile with the snapshot position for {slug}; supply the complete fill log")
+    realized = opened = 0.0
+    for slug in new:
+        if abs(pos[slug]) < FLAT:
+            realized += cash[slug]
+            continue
+        mark = (books.get(slug) or {}).get("last_mid")
+        if type(mark) not in (int, float) or not 0 <= mark <= 1:
+            raise ValueError(f"no mark for the open position in {slug}")
+        opened += cash[slug] + books[slug]["pos"] * mark
+    return {"scored_through": latest, "markets": len(new), "carried_in_markets": len(carried),
+            "realized": round(realized, 2), "open": round(opened, 2), "pnl": round(realized + opened, 2)}
+
+
+def assess(trial: Trial, rows: Iterable[dict], through_ts: int,
+           fills: Iterable[dict] | None = None, snapshot: dict | None = None) -> dict:
     """Evaluate equity evidence up to the first poll on or after the deadline."""
     last_ts = trial.start_ts
     equity = peak = trial.baseline_equity
@@ -79,15 +152,22 @@ def assess(trial: Trial, rows: Iterable[dict], through_ts: int) -> dict:
             break
 
     pnl = round(equity - trial.baseline_equity, 2)
+    window = None
     if trial.max_drawdown is not None and drawdown >= trial.max_drawdown:
         reasons.append("drawdown reached the trial limit")
     if last_ts < trial.end_ts:
         status = "failed" if reasons else "pending" if through_ts < trial.end_ts else "incomplete"
     else:
-        if pnl <= 0:
+        if trial.scoring == "opened_in_window":
+            if fills is None or snapshot is None:
+                raise ValueError("this trial is scored on positions opened in the window; supply fills and a positions snapshot")
+            window = opened_in_window(trial, fills, snapshot, through_ts)
+            if window["pnl"] <= 0:
+                reasons.append("P&L on positions opened in the window was not positive")
+        elif pnl <= 0:
             reasons.append("net equity change was not positive")
         status = "failed" if reasons else "eligible"
-    return {
+    report = {
         "status": status,
         "trial": asdict(trial),
         "end_ts": trial.end_ts,
@@ -98,6 +178,9 @@ def assess(trial: Trial, rows: Iterable[dict], through_ts: int) -> dict:
         "max_drawdown": drawdown,
         "reasons": reasons,
     }
+    if window is not None:
+        report["opened_in_window"] = window
+    return report
 
 
 def next_tier(report: dict, trial: Trial, capital: float, loss_limit: float) -> dict:
@@ -122,6 +205,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trial", type=Path, help="trial manifest JSON")
     parser.add_argument("equity", type=Path, help="ordered equity JSONL from the run named in the manifest")
+    parser.add_argument("--fills", type=Path, help="complete fill log JSONL, for opened_in_window scoring")
+    parser.add_argument("--positions", type=Path, help="positions snapshot JSON taken at or after the window end")
     parser.add_argument("--capital", type=float, help="approved next-tier capital limit in USD")
     parser.add_argument("--loss-limit", type=float, help="approved next-tier loss limit in USD")
     args = parser.parse_args()
@@ -129,8 +214,11 @@ def main() -> None:
         parser.error("--capital and --loss-limit must be supplied together")
     try:
         trial = Trial(**json.loads(args.trial.read_text()))
+        fills = [json.loads(line) for line in args.fills.read_text().splitlines() if line.strip()] if args.fills else None
+        snapshot = json.loads(args.positions.read_text()) if args.positions else None
         with args.equity.open() as evidence:
-            report = assess(trial, (json.loads(line) for line in evidence if line.strip()), int(datetime.now().timestamp()))
+            report = assess(trial, (json.loads(line) for line in evidence if line.strip()), int(datetime.now().timestamp()),
+                            fills, snapshot)
         if args.capital is not None:
             report["next_tier"] = next_tier(report, trial, args.capital, args.loss_limit)
         print(json.dumps(report, indent=2))

@@ -95,10 +95,13 @@ def locked_journal(directory: Path):
             journal.close()
 
 
-def qualify(trial: Trial, rows, approval: dict, current: dict | None, now: int) -> dict:
+def qualify(trial: Trial, rows, approval: dict, current: dict | None, now: int,
+            fills=None, snapshot: dict | None = None) -> dict:
     """Check evidence and approval before creating or increasing a live budget."""
     if trial.strategy != "options":
         raise ValueError("this execution path supports only the options strategy")
+    if trial.tier and trial.scoring != "equity":
+        raise ValueError("live tiers are scored on equity until the journal supports per-position scoring")
     if trial.tier == 0:
         if current is not None or trial.run != "opt1" or trial.duration_s < MIN_FIRST_TRIAL or trial.max_gap_s > 300:
             raise ValueError("the first live tier requires a complete 72-hour options paper trial")
@@ -116,7 +119,7 @@ def qualify(trial: Trial, rows, approval: dict, current: dict | None, now: int) 
     if trial.tier:
         window = [row for row in window if row["tier"] == trial.tier and row["run"] == trial.run
                   and row["version"] == trial.version]
-    report = assess(trial, window, now)
+    report = assess(trial, window, now, fills, snapshot)
     if not window or window[0]["ts"] != trial.start_ts:
         raise ValueError("the live journal has no matching baseline")
     if (approval.get("strategy"), approval.get("tier"), approval.get("qualified_run"),
@@ -402,6 +405,8 @@ def main() -> None:
     promote.add_argument("trial", type=Path)
     promote.add_argument("approval", type=Path)
     promote.add_argument("--paper-equity", type=Path, help="version-verified paper equity JSONL for first activation")
+    promote.add_argument("--paper-fills", type=Path, help="complete paper fill log JSONL, for opened_in_window scoring")
+    promote.add_argument("--paper-positions", type=Path, help="paper positions snapshot JSON taken after the window")
     runner = commands.add_parser("run", help="execute the active tier")
     runner.add_argument("--cycles", type=int)
     commands.add_parser("status", help="read the active tier and runtime state")
@@ -428,11 +433,16 @@ def main() -> None:
                     raise ValueError("first activation requires --paper-equity")
                 if trial.tier and args.paper_equity:
                     raise ValueError("live promotions use evidence from their own journal")
+                if trial.tier and (args.paper_fills or args.paper_positions):
+                    raise ValueError("live promotions use evidence from their own journal")
                 now = int(time.time())
                 if args.paper_equity:
+                    fills = ([json.loads(line) for line in args.paper_fills.read_text().splitlines() if line.strip()]
+                             if args.paper_fills else None)
+                    snapshot = json.loads(args.paper_positions.read_text()) if args.paper_positions else None
                     with args.paper_equity.open() as stream:
                         decision = qualify(trial, (json.loads(line) for line in stream if line.strip()),
-                                           approval, journal.load(), now)
+                                           approval, journal.load(), now, fills, snapshot)
                 else:
                     decision = qualify(trial, journal.equity(), approval, journal.load(), now)
                 broker = make_options_broker()
