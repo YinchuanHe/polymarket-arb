@@ -1,0 +1,53 @@
+pool A wallets with a P&L series: 1600   eligible: 1349
+
+== persistence across all eligible wallets ==
+Spearman(selection P&L, test P&L), all eligible (inactive = 0 test P&L): +0.056  n=1349
+Spearman(selection P&L, test P&L), active in test: +0.068  n=1158
+Spearman(selection ROI, test ROI), active in test: +0.039  n=1158
+Spearman(selection P&L, test ROI), active in test: +0.054  n=1158
+Spearman(selection up-day share, test ROI): +0.082  n=1158
+all eligible                       n=1349 active_in_test=1158 (86%)  test P&L>0: 39%  median test P&L $      -120  sum $  -15,970,980  P&L/volume pooled -0.79%  median -0.84%
+selection P&L > 0                  n= 652 active_in_test= 598 (92%)  test P&L>0: 46%  median test P&L $         0  sum $   -7,578,512  P&L/volume pooled -0.59%  median -0.08%
+selection P&L <= 0                 n= 697 active_in_test= 560 (80%)  test P&L>0: 33%  median test P&L $      -353  sum $   -8,392,468  P&L/volume pooled -1.14%  median -1.90%
+
+== by selection-window P&L decile (1 = best) ==
+decile 1                           n= 134 active_in_test= 121 (90%)  test P&L>0: 48%  median test P&L $         0  sum $   -6,091,452  P&L/volume pooled -0.74%  median -0.25%
+decile 2                           n= 135 active_in_test= 124 (92%)  test P&L>0: 47%  median test P&L $         0  sum $   -1,314,230  P&L/volume pooled -0.61%  median +0.02%
+decile 3                           n= 135 active_in_test= 125 (93%)  test P&L>0: 43%  median test P&L $       -42  sum $      -61,695  P&L/volume pooled -0.06%  median -0.44%
+decile 4                           n= 135 active_in_test= 125 (93%)  test P&L>0: 47%  median test P&L $         0  sum $     -228,612  P&L/volume pooled -0.26%  median +0.03%
+decile 5                           n= 135 active_in_test= 120 (89%)  test P&L>0: 42%  median test P&L $       -11  sum $       74,463  P&L/volume pooled +0.15%  median -0.08%
+decile 6                           n= 135 active_in_test= 107 (79%)  test P&L>0: 27%  median test P&L $      -535  sum $     -572,656  P&L/volume pooled -1.67%  median -2.10%
+decile 7                           n= 135 active_in_test= 113 (84%)  test P&L>0: 31%  median test P&L $      -498  sum $     -415,265  P&L/volume pooled -1.10%  median -1.68%
+decile 8                           n= 135 active_in_test= 117 (87%)  test P&L>0: 41%  median test P&L $         0  sum $     -125,471  P&L/volume pooled -0.16%  median -1.17%
+decile 9                           n= 135 active_in_test= 104 (77%)  test P&L>0: 33%  median test P&L $        -1  sum $     -590,350  P&L/volume pooled -0.49%  median -2.54%
+decile 10                          n= 135 active_in_test= 102 (76%)  test P&L>0: 32%  median test P&L $         0  sum $   -6,645,713  P&L/volume pooled -1.45%  median -2.71%
+
+== by selection-window ROI (P&L / volume) decile, wallets with selection volume >= $50k ==
+ROI decile 1                       n= 125 active_in_test= 102 (82%)  test P&L>0: 40%  median test P&L $         0  sum $   -8,025,466  P&L/volume pooled -6.57%  median -2.74%
+ROI decile 2                       n= 125 active_in_test= 117 (94%)  test P&L>0: 41%  median test P&L $      -829  sum $      974,422  P&L/volume pooled +0.55%  median -1.28%
+ROI decile 3                       n= 125 active_in_test= 122 (98%)  test P&L>0: 54%  median test P&L $       762  sum $   -2,571,361  P&L/volume pooled -1.01%  median +0.74%
+ROI decile 4                       n= 125 active_in_test= 116 (93%)  test P&L>0: 44%  median test P&L $         0  sum $       52,402  P&L/volume pooled +0.02%  median -0.13%
+ROI decile 5                       n= 126 active_in_test= 121 (96%)  test P&L>0: 53%  median test P&L $       821  sum $    1,977,633  P&L/volume pooled +0.45%  median +0.12%
+ROI decile 6                       n= 125 active_in_test= 115 (92%)  test P&L>0: 33%  median test P&L $    -1,943  sum $     -994,482  P&L/volume pooled -0.51%  median -1.17%
+ROI decile 7                       n= 125 active_in_test= 108 (86%)  test P&L>0: 34%  median test P&L $      -936  sum $    2,943,489  P&L/volume pooled +1.34%  median -1.99%
+ROI decile 8                       n= 125 active_in_test= 104 (83%)  test P&L>0: 30%  median test P&L $      -776  sum $   -9,008,893  P&L/volume pooled -5.85%  median -3.04%
+ROI decile 9                       n= 125 active_in_test=  98 (78%)  test P&L>0: 39%  median test P&L $         0  sum $    1,131,329  P&L/volume pooled +1.26%  median -0.84%
+ROI decile 10                      n= 126 active_in_test=  87 (69%)  test P&L>0: 35%  median test P&L $         0  sum $   -2,344,191  P&L/volume pooled -4.37%  median -3.40%
+
+== selected groups ==
+top 40 by selection P&L            n=  40 active_in_test=  34 (85%)  test P&L>0: 45%  median test P&L $      -272  sum $   -3,983,378  P&L/volume pooled -0.79%  median -0.80%
+top 20 by selection P&L            n=  20 active_in_test=  18 (90%)  test P&L>0: 50%  median test P&L $         0  sum $   -6,436,535  P&L/volume pooled -2.41%  median -1.62%
+top 100 by selection P&L           n= 100 active_in_test=  89 (89%)  test P&L>0: 51%  median test P&L $         0  sum $   -6,305,541  P&L/volume pooled -0.83%  median +0.24%
+top 40 by selection ROI (vol>=50k) n=  40 active_in_test=  27 (68%)  test P&L>0: 40%  median test P&L $         0  sum $     -187,691  P&L/volume pooled -1.28%  median -2.64%
+random control 40                  n=  40 active_in_test=  31 (78%)  test P&L>0: 30%  median test P&L $    -1,213  sum $     -655,723  P&L/volume pooled -3.07%  median -2.40%
+top 40, <=3000 sel trades          n=  40 active_in_test=  32 (80%)  test P&L>0: 40%  median test P&L $      -272  sum $   -3,581,408  P&L/volume pooled -2.61%  median -4.45%
+all eligible, <=3000 sel trades    n=1019 active_in_test= 840 (82%)  test P&L>0: 37%  median test P&L $        -9  sum $   -8,160,742  P&L/volume pooled -1.52%  median -1.25%
+all eligible, >3000 sel trades     n= 330 active_in_test= 318 (96%)  test P&L>0: 46%  median test P&L $      -977  sum $   -7,810,238  P&L/volume pooled -0.53%  median -0.44%
+share with test P&L>0 in random 40-wallet draws: median 40%, 5th-95th pct 28%-52%
+
+== contrast: today's month leaderboard (ranked ON the test window) ==
+leaderboard month PNL top 50: P&L>0 in ranking window 82%; P&L>0 in the PRIOR 30d 56%; no trading history before T-60d: 10; median prior-30d P&L $4,955
+leaderboard month PNL top 100: P&L>0 in ranking window 85%; P&L>0 in the PRIOR 30d 55%; no trading history before T-60d: 25; median prior-30d P&L $5,338
+leaderboard month PNL top 300: P&L>0 in ranking window 83%; P&L>0 in the PRIOR 30d 47%; no trading history before T-60d: 71; median prior-30d P&L $0
+
+(per-wallet detail omitted)

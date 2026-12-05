@@ -1,0 +1,55 @@
+# Trial log
+
+Everything that has been tested, including what failed. The more things are tried, the more likely one of them looks good by chance, so a new result is judged against this whole list and not on its own.
+
+**Tally at 2026-12-01: 16 directions, roughly 110 variants or result cells. None clears the bar in `research/README.md`.**
+
+| # | Direction | Variants tried | Result | Status |
+|---|---|---|---|---|
+| 1 | Structural arbitrage in multi-outcome events (buy all YES, buy NO sets) | 2 set types over 16,134 events | $0.72 after fees in total | Dropped |
+| 2 | Maker markout on public trades (small fills, front of queue assumed) | 2 reference prices × category, tier, spread, size | +0.35% to +0.5% of flow | Superseded by 10: the front-of-queue assumption does not hold |
+| 3 | Spread market making, paper | join; step inside; touch-fill and move-past-fill rules | −$67.76 in 25 hours on $5,559 filled (−1.22%), estimated rewards $7.83 | Stopped 2026-12-02 |
+| 4 | Reward farm, paper | 1 depth (60% of range), minimum size | farm1, 24 hours: fills −$29.93 on $2,790 (−1.07%), estimated rewards $161. Weather markets alone: −$35 on fills for $10 of rewards. It ended with $1,036 of positions in markets it had left, more than its capital, and one market's estimate was twice its pool | Open as farm2: no weather, 3 days from resolution, $900 capital limit, works off positions. farm2 after 24 hours: fills −$176.45 on $3,796 (−4.6%), estimated rewards $204, so fills cost 86% of the estimate against a gate of 50%. Two more estimates above the pool now listed. It hit its $200 stop-loss after 28.7 hours (−$201.81, 87%) and halted. At the gate, 72 hours: −$112.78 against $232.56, 48.5%, so it passes, on the price of leftover positions and within a range of 46.5% to 53.5% over the last three hours; without markets under $1 and with two estimates capped at their pool it is 59%. Next: real-money calibration, switched on by the owner |
+| 5 | Buying near-certain outcomes | logged-price first entry (biased by volume selection); per-event share weighting (biased); first executed trade per market (kept) × 7 price buckets × 2 roles | No edge at 0.95 and above, all within error | Dropped |
+| 6 | Copying profitable wallets | 3 wallet groups × 4 delays × 3 horizons | Past winners do not persist; follower −5.6% (se 3.5) | Dropped |
+| 7 | Weather markets against a public forecast | 2 decision times × 2 models × 4 thresholds | Market far sharper; −32% to −52% per dollar | Dropped |
+| 8 | Threshold ladders (ordering violations) | 607 ladders | 1 real violation, 0.76% for up to 13 months of lock-up | Dropped |
+| 9 | Liquidity reward survey | 2 quote placements × 2 category sets | Median 0.45% of capital a day, estimated | Input to 4 |
+| 10 | Replay on historical books, single markets | 8 quoting rules × 6 blocks | All negative: spread rule −0.92% of dollars filled at 60 min (se 0.28) | Decided against 3 |
+| 11 | Replay on historical books, complete-set market making | 4 variants × 6 blocks | All negative at midpoint, close-out and resolution | Dropped |
+| 12 | Split + convert, keep the long shots | 2 cut-offs × 2 universes | Kept basket costs about its own ask; no arbitrage | Dropped |
+| 13 | Crypto target prices against option-implied value | logged prices (artefact: +38%); executed prices × 3 families × 4 thresholds × time-left, price and half-period splits (about 40 cells) | +9% per dollar, se 13, t about 0.7; one cell of seven at t 2.3 | Lead only. Not evidence |
+| 14 | Trade pattern of the top crypto account | 1 account, chosen because it ranks first | 81% of its dollars bought below model value; +8.4% if held; +$2.8M over 15 months | Description of one survivor |
+| 15 | Option-implied value, paper (`pmarb/taker.py`) | 1 rule: 5c threshold, strike-by-strike Deribit volatility, exit at fair value | 39 hours: +$30.35 on $443 traded; +$36.87 on 10 closed or settled markets, −$6.52 on 7 open ones, both after fees. One settled market made +$33.93. At 87.5 hours: +$971.64 on $2,349 traded; +$963.55 on 33 closed or settled markets (22 up, 11 down), +$8.09 on 17 open ones. Five markets, all bets on Bitcoin falling, made 95% of it during one fall to about $53,500 | Open until 2026-12-09: 33 of the 60 positions the gate needs, and one correlated outcome so far |
+| 16 | Deadline ladders ("by March 31" against "by June 30") | 436 ladders, 1,981 pairs | $1.54 after fees in total. A first run showed $9,321: deadlines written without a year were dated a year late | Dropped |
+| 17 | Obscure event markets (small, unnoticed, not weather or price markets) | final-volume tiers (biased: +12c to +16c, discarded); ex-ante tiers (open 7+ days, under $500 / $500-5k / over $5k traded so far) × 2 sides × 6 price buckets × with and without elections, about 75 cells; 1 pooled cut | Outside elections nothing reaches t 2: takers buying NO +1.9c a share after fees (se 2.4), buying YES −1.4c (se 2.6). The one strong cell, NO at 0.50-0.70, is midterm markets: one correlated outcome. Median trade $10 | Dropped |
+| 18 | Trade pattern of an account promoted for 5-minute Bitcoin markets (a post credited it with $1.47M and a "Kalman drift + Kelly" system) | 1 account, chosen because a post advertised it; lifetime figures and its last 20,000 trades (38 hours, 506 markets) | The $1.47M is profit before fees. Fees paid $1.65M, so trading lost $150k; fee rebates and rewards of $693k make the net +$543k on $174M traded (0.3%). It buys both Up and Down in 91% of markets, 42% of its dollars at 0.95 or above; gross +0.8% of dollars (t 1.2), below the taker fee | Description of one account. Not the system the post describes, and not reachable with $1,000 |
+
+Correction, 2026-12-03: until this date the paper service's P&L left out any market that had been closed out and was no longer quoted. Rebuilt from the fills, the 24-hour figures for trials 3 and 4 (farm1) do not change by more than $0.10. farm2 and the options run were affected, and the figures above are the rebuilt ones.
+
+## Decision gates
+
+Set on 2026-12-02, before the results were in, so they cannot be moved to fit them. Paper testing ends on 2026-12-09 whatever the outcome.
+
+| Date (UTC) | Strategy | Passes when | If it passes | If it fails |
+|---|---|---|---|---|
+| 2026-12-05 02:40 | Reward farm, paper (`farm2`, 72 hours) | What the fills lost is no more than half of the estimated rewards | Real-money calibration with `pmarb/live.py`: $150 budget, $30 stop-loss, 3 days | Dropped |
+| 2026-12-09 02:40 | Reward farm, calibration | Rewards actually paid are at least half of the estimate, and exceed what the real fills lost | Raise the budget in steps, up to the full $1,000 | Dropped |
+| 2026-12-09 02:40 | Option-implied value, paper (`opt1`, 8 days) | At least 60 closed or settled positions; P&L on them above +5% of dollars traded after fees; positive in each half of the period | Real money at the paper size: $20 a trade, $300 in total, for one week | Dropped |
+
+Result, 2026-12-05: the paper farm passes its gate at 48.5%, narrowly (see trial 4 and `reports/2026-12-05/farm-gate.txt`). The calibration uses the same market rules as the run that was tested: no weather, three days from resolution.
+
+If nothing passes, no real money goes in. Real orders are switched on by the owner, on the owner's server, and by nobody else.
+
+## Reserved data
+
+These blocks of the PMXT order book archive have not been downloaded or looked at. They are for one final check of a strategy that is about to receive real money, and each may be opened once.
+
+| Block (UTC start, 7 hours) | Opened |
+|---|---|
+| 2026-06-10T08 | no |
+| 2026-06-24T16 | no |
+| 2026-07-13T04 | no |
+| 2026-08-01T10 | no |
+
+Only the hour 2026-08-01T12 has been confirmed to exist (size check, not read).

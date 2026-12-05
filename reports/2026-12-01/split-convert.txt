@@ -1,0 +1,43 @@
+NegRisk events with 3+ open outcomes: 4006
+
+Sell every outcome bid at 0.05+, keep the rest - all: 2244 events
+  median: outcomes 9, kept 7; sold fetch $0.747; kept basket costs $0.253
+          the same basket: bids $0.032, midpoints $0.090, asks $0.403
+  basket cheaper than its own bids (pure arbitrage): 1 events
+  cheaper than midpoints: 610 (27%);  cheaper than asks: 1615 (72%)
+  median (cost - midpoints): +0.062;  sum of all bids median 0.827, sum of all asks 1.431
+
+Sell every outcome bid at 0.05+, keep the rest - 24h volume >= $10k: 112 events
+  median: outcomes 11, kept 10; sold fetch $0.940; kept basket costs $0.060
+          the same basket: bids $0.027, midpoints $0.046, asks $0.054
+  basket cheaper than its own bids (pure arbitrage): 0 events
+  cheaper than midpoints: 39 (35%);  cheaper than asks: 66 (59%)
+  median (cost - midpoints): +0.005;  sum of all bids median 0.984, sum of all asks 1.030
+
+Sell every outcome bid at 0.10+, keep the rest - all: 1949 events
+  median: outcomes 9, kept 7; sold fetch $0.802; kept basket costs $0.198
+          the same basket: bids $0.055, midpoints $0.116, asks $0.280
+  basket cheaper than its own bids (pure arbitrage): 2 events
+  cheaper than midpoints: 578 (30%);  cheaper than asks: 1413 (72%)
+  median (cost - midpoints): +0.038;  sum of all bids median 0.895, sum of all asks 1.187
+
+Sell every outcome bid at 0.10+, keep the rest - 24h volume >= $10k: 110 events
+  median: outcomes 11, kept 10; sold fetch $0.908; kept basket costs $0.092
+          the same basket: bids $0.051, midpoints $0.071, asks $0.098
+  basket cheaper than its own bids (pure arbitrage): 1 events
+  cheaper than midpoints: 43 (39%);  cheaper than asks: 72 (65%)
+  median (cost - midpoints): +0.004;  sum of all bids median 0.984, sum of all asks 1.026
+
+Best cases (cut 0.05, volume >= $10k): cost vs midpoints
+  cost $0.692 vs bids $0.302 / mids $1.287 / asks $3.014  kept 115/120  sum bids 0.625  vol $26,113  pgl-major-singapore-2026-mvp
+  cost $0.571 vs bids $0.030 / mids $0.790 / asks $6.275  kept 31/37  sum bids 0.480  vol $13,454  bun-s04-dor-2026-12-06-exact-score
+  cost $0.590 vs bids $0.000 / mids $0.800 / asks $6.017  kept 32/37  sum bids 0.430  vol $11,842  fl1-tro-lyo-2026-12-06-exact-score
+  cost $0.619 vs bids $0.035 / mids $0.793 / asks $4.004  kept 31/37  sum bids 0.435  vol $13,798  bun-fre-hof-2026-12-05-exact-score
+  cost $0.733 vs bids $0.070 / mids $0.895 / asks $8.404  kept 33/37  sum bids 0.350  vol $10,528  spl-neo-kho-2026-12-04-exact-score
+  cost $0.685 vs bids $0.000 / mids $0.800 / asks $5.853  kept 32/37  sum bids 0.330  vol $10,576  sea-ven-sas-2026-12-07-exact-score
+  cost $0.087 vs bids $0.059 / mids $0.123 / asks $0.187  kept 19/21  sum bids 0.989  vol $26,236  best-ai-lab-end-of-january-2027
+  cost $0.106 vs bids $0.063 / mids $0.133 / asks $0.205  kept 6/10  sum bids 0.963  vol $10,082  donald-trump-of-truth-social-posts-november-27
+  cost $0.065 vs bids $0.061 / mids $0.087 / asks $0.114  kept 17/19  sum bids 0.996  vol $15,421  where-will-the-next-us-iran-senior-diplomatic-
+  cost $0.186 vs bids $0.143 / mids $0.205 / asks $0.267  kept 6/11  sum bids 0.963  vol $12,457  donald-trump-of-truth-social-posts-december-1-
+  cost $0.034 vs bids $0.017 / mids $0.052 / asks $0.087  kept 19/21  sum bids 0.997  vol $14,466  best-ai-lab-on-january-15-2027
+  cost $0.040 vs bids $0.016 / mids $0.058 / asks $0.099  kept 36/37  sum bids 0.978  vol $10,533  bul-dun-pcs-2026-12-01-exact-score

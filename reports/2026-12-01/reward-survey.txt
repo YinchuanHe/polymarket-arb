@@ -1,0 +1,43 @@
+rounds 20 over 57 min, markets 863
+eligible (mid 0.10-0.90 throughout, >24h to end, <=$150 per quote pair): 402 markets, pools $24,427/day
+
+Quotes at the best prices, all categories: 36 markets chosen at the first sample, capital $1000
+  estimated $/day at each sample: 302 295 256 257 239 295 277 256 242 245 256 268 236 254 263 266 248 246 237 254
+  first 302, average over the period 259.6, last 254; markets whose mid moved 2c+ in the period: 16
+  by category: culture $61, weather $59, tech $41, no_fee $40, mentions $21, finance_prices $14
+
+Quotes at the best prices, excluding weather/tech/zero-fee/mentions: 23 markets chosen at the first sample, capital $1000
+  estimated $/day at each sample: 209 202 200 199 189 212 200 180 171 169 169 180 170 188 190 163 157 171 172 189
+  first 209, average over the period 184.1, last 189; markets whose mid moved 2c+ in the period: 8
+  by category: culture $76, no_fee $47, politics $28, economics $18, finance_prices $14, crypto $0
+
+Quotes further back (60% of the way to the edge), all categories: 32 markets chosen at the first sample, capital $999
+  estimated $/day at each sample: 362 367 342 329 320 337 338 320 298 293 334 349 331 327 259 320 349 313 269 251
+  first 362, average over the period 320.4, last 251; markets whose mid moved 2c+ in the period: 20
+  by category: tech $129, economics $109, weather $24, no_fee $17, politics $16, culture $9
+
+Quotes further back (60% of the way to the edge), excluding weather/tech/zero-fee/mentions: 27 markets chosen at the first sample, capital $997
+  estimated $/day at each sample: 200 208 206 194 189 206 198 181 163 159 191 193 190 199 184 167 187 182 187 176
+  first 200, average over the period 187.8, last 176; markets whose mid moved 2c+ in the period: 12
+  by category: economics $113, no_fee $22, culture $21, politics $18, finance_prices $8, crypto $5
+
+Per-market yield (average over the period, quotes further back), all eligible markets:
+  percentiles of $/day per $ of capital: p10 0.03%, p25 0.13%, p50 0.45%, p75 2.27%, p90 6.37%, p97 24.75%
+  median by category: weather 3.70% (n=41), tech 1.43% (n=55), politics 0.82% (n=44), no_fee 0.53% (n=58), finance_prices 0.49% (n=21), zero 0.30% (n=33), economics 0.28% (n=23), culture 0.27% (n=58), politics_elections 0.08% (n=12), crypto 0.06% (n=20), sports 0.03% (n=32)
+
+Top 15 by average yield, quotes further back:
+   307.9%/day  est $ 47.76 (first sample $ 50.00)  capital $  16  pool $   50  vol24 $   2,392  moved 11.0c  [tech] next-claude-opus-released-by-december-14
+   263.6%/day  est $ 42.46 (first sample $ 50.00)  capital $  16  pool $   50  vol24 $   1,539  moved 14.0c  [tech] next-claude-opus-released-by-december-11
+   129.4%/day  est $ 61.97 (first sample $  1.56)  capital $  48  pool $  500  vol24 $   1,768  moved 12.5c  [no_fee] us-x-iran-effective-ceasefire-continues-
+    72.6%/day  est $100.00 (first sample $100.00)  capital $ 138  pool $  100  vol24 $   5,805  moved 8.0c  [economics] will-core-scientific-get-a-credit-rating
+    51.3%/day  est $  9.42 (first sample $ 13.63)  capital $  18  pool $   29  vol24 $  10,307  moved 1.5c  [weather] will-there-be-more-than-13-earthquakes-o
+    44.9%/day  est $  8.60 (first sample $  2.71)  capital $  19  pool $   18  vol24 $   1,795  moved 6.5c  [economics] will-usd-be-between-2pt5m-and-3pt0m-iran
+    35.3%/day  est $  6.40 (first sample $  0.45)  capital $  18  pool $   15  vol24 $   1,488  moved 12.5c  [politics_elections] will-jon-ossoff-not-announce-a-run-for-t
+    31.4%/day  est $  5.03 (first sample $  0.58)  capital $  16  pool $    6  vol24 $   3,017  moved 10.5c  [no_fee] will-ursula-von-der-leyen-visit-ukraine-
+    29.8%/day  est $  4.90 (first sample $  6.00)  capital $  16  pool $    6  vol24 $   2,161  moved 10.0c  [politics] will-no-next-israeli-minister-of-interio
+    28.9%/day  est $ 20.00 (first sample $ 20.00)  capital $  69  pool $   20  vol24 $   4,894  moved 12.5c  [tech] will-core-scientific-or-any-subsidiary-d
+    26.6%/day  est $  5.07 (first sample $  4.29)  capital $  19  pool $   12  vol24 $   3,321  moved 5.0c  [weather] highest-temperature-in-los-angeles-on-de
+    26.0%/day  est $ 12.55 (first sample $  5.14)  capital $  48  pool $   35  vol24 $   4,128  moved 2.5c  [no_fee] russia-x-ukraine-energy-ceasefire-agreem
+    25.5%/day  est $  4.49 (first sample $  4.00)  capital $  18  pool $    5  vol24 $   1,584  moved 8.5c  [politics] trump-signs-a-bill-from-the-new-congress
+    24.8%/day  est $  4.75 (first sample $  1.49)  capital $  19  pool $   26  vol24 $   3,778  moved 12.0c  [weather] highest-temperature-in-milan-on-december
+    18.2%/day  est $  3.00 (first sample $  3.00)  capital $  16  pool $    3  vol24 $   1,567  moved 2.5c  [no_fee] will-trump-meet-with-volodymyr-zelenskyy

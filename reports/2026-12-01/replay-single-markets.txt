@@ -1,0 +1,108 @@
+markets replayed 3557; more than 24h from resolution/kick-off: 1901; closer: 1656
+
+SPREAD STRATEGY UNIVERSE: >24h out, excluding zero-fee/tech/weather  (1792 markets)
+strategy    fills  $ filled mkt-days $/mkt-day |  1 min %  10 min %   (se)  60 min %   (se) | c/share 60m P&L per mkt-day
+spread       5870    80,284    174.4     460.2 |    -0.47     -0.66   0.10     -0.92   0.28 |       -0.45           -4.23
+join         3307    53,972    174.4     309.4 |    -0.66     -0.92   0.13     -1.15   0.33 |       -0.56           -3.57
+inside       3273    40,207     68.3     588.4 |    -0.39     -0.49   0.14     -0.78   0.38 |       -0.37           -4.58
+thinq        4844    65,800    107.9     609.6 |    -0.50     -0.72   0.12     -0.98   0.36 |       -0.47           -5.98
+
+ALL MARKETS >24h out  (1901 markets)
+strategy    fills  $ filled mkt-days $/mkt-day |  1 min %  10 min %   (se)  60 min %   (se) | c/share 60m P&L per mkt-day
+spread       6052    81,713    184.4     443.1 |    -0.49     -0.68   0.10     -0.93   0.29 |       -0.45           -4.12
+join         3400    54,906    184.4     297.7 |    -0.69     -0.95   0.14     -1.17   0.35 |       -0.57           -3.48
+inside       3382    41,045     72.6     565.2 |    -0.40     -0.51   0.13     -0.79   0.37 |       -0.37           -4.48
+thinq        5020    67,132    115.3     582.2 |    -0.52     -0.74   0.12     -0.99   0.37 |       -0.48           -5.74
+farm_1.0c    4061    55,661    418.6     133.0 |    -1.57     -1.95   0.23     -2.30   0.53 |       -1.09           -3.05
+farm_2.0c    1683    22,233    418.6      53.1 |    -2.80     -3.45   0.49     -4.12   1.00 |       -1.99           -2.19
+farm_2.7c     860    11,758    418.6      28.1 |    -3.86     -4.26   0.69     -5.22   1.44 |       -2.52           -1.47
+farm_4.0c     474     6,440    418.6      15.4 |    -5.16     -5.64   1.10     -7.85   2.21 |       -3.77           -1.21
+
+FOR CONTRAST: within 24h of resolution or kick-off (the rules exclude these)  (1656 markets)
+strategy    fills  $ filled mkt-days $/mkt-day |  1 min %  10 min %   (se)  60 min %   (se) | c/share 60m P&L per mkt-day
+spread      18569   220,796    166.1    1329.7 |    -0.39     -0.69   0.26     -1.91   0.75 |       -0.96          -25.43
+join         6605    93,854    166.1     565.2 |    -1.42     -1.78   0.24     -1.93   0.51 |       -1.00          -10.92
+inside      14484   169,464     69.9    2423.0 |    -0.14     -0.46   0.33     -2.04   0.96 |       -1.02          -49.53
+thinq       17486   205,303    118.7    1730.1 |    -0.37     -0.69   0.28     -2.07   0.80 |       -1.04          -35.83
+farm_1.0c   11033   136,747    245.6     556.9 |    -1.86     -2.53   0.24     -2.98   0.64 |       -1.52          -16.61
+farm_2.0c    4432    56,366    245.6     229.5 |    -2.82     -3.63   0.43     -4.12   0.94 |       -2.17           -9.47
+farm_2.7c    2321    30,573    245.6     124.5 |    -3.76     -4.56   0.67     -5.71   1.18 |       -3.03           -7.11
+farm_4.0c    1354    18,219    245.6      74.2 |    -4.39     -5.20   1.05     -7.69   1.71 |       -4.12           -5.71
+
+FARM UNIVERSE: >24h out and with a reward programme  (1689 markets)
+strategy    fills  $ filled mkt-days $/mkt-day |  1 min %  10 min %   (se)  60 min %   (se) | c/share 60m P&L per mkt-day
+farm_1.0c    3829    52,423    368.4     142.3 |    -1.62     -2.03   0.27     -2.37   0.59 |       -1.12           -3.38
+farm_2.0c    1647    21,529    368.4      58.4 |    -2.81     -3.49   0.51     -4.14   1.04 |       -1.99           -2.42
+farm_2.7c     844    11,400    368.4      30.9 |    -3.83     -4.25   0.73     -5.19   1.48 |       -2.50           -1.61
+farm_4.0c     470     6,361    368.4      17.3 |    -5.07     -5.57   1.16     -7.83   2.23 |       -3.76           -1.35
+
+  farm universe, least traded third (<= $0/hour)  (899 markets)
+strategy    fills  $ filled mkt-days $/mkt-day |  1 min %  10 min %   (se)  60 min %   (se) | c/share 60m P&L per mkt-day
+farm_1.0c      40       619    188.4       3.3 |   -39.38    -33.61   4.24    -30.66   3.92 |      -13.96           -1.01
+farm_2.0c      39       614    188.4       3.3 |   -38.70    -32.88   4.33    -29.90   4.01 |      -13.69           -0.97
+farm_2.7c      36       600    188.4       3.2 |   -36.97    -31.07   4.35    -27.96   3.97 |      -12.78           -0.89
+farm_4.0c      35       574    188.4       3.0 |   -35.62    -29.45   4.41    -26.21   4.17 |      -11.94           -0.80
+
+  farm universe, middle third  (228 markets)
+strategy    fills  $ filled mkt-days $/mkt-day |  1 min %  10 min %   (se)  60 min %   (se) | c/share 60m P&L per mkt-day
+farm_1.0c     452     2,063     50.2      41.1 |    -1.69     -1.70   0.84     -2.80   0.90 |       -1.18           -1.15
+farm_2.0c     341     1,338     50.2      26.7 |    -0.95     -1.62   1.24     -2.28   1.23 |       -1.01           -0.61
+farm_2.7c     164       805     50.2      16.0 |    -1.36     -1.64   1.85     -2.07   1.87 |       -0.89           -0.33
+farm_4.0c     107       520     50.2      10.4 |    -0.39     -0.66   2.77     -2.18   2.69 |       -0.95           -0.23
+
+  farm universe, most traded third (> $17/hour)  (562 markets)
+strategy    fills  $ filled mkt-days $/mkt-day |  1 min %  10 min %   (se)  60 min %   (se) | c/share 60m P&L per mkt-day
+farm_1.0c    3337    49,742    129.8     383.3 |    -1.16     -1.65   0.22     -1.99   0.49 |       -0.94           -7.62
+farm_2.0c    1267    19,576    129.8     150.9 |    -1.83     -2.70   0.46     -3.42   0.96 |       -1.66           -5.16
+farm_2.7c     644     9,996    129.8      77.0 |    -2.06     -2.86   0.63     -4.00   1.46 |       -1.95           -3.08
+farm_4.0c     328     5,268    129.8      40.6 |    -2.23     -3.45   1.08     -6.31   2.47 |       -3.08           -2.56
+
+  farm universe, weather  (36 markets)
+strategy    fills  $ filled mkt-days $/mkt-day |  1 min %  10 min %   (se)  60 min %   (se) | c/share 60m P&L per mkt-day
+farm_2.0c      59       337      7.1      47.7 |    -3.46     -1.71   1.19     -3.79   3.07 |       -1.69           -1.81
+farm_2.7c      37       209      7.1      29.6 |    -3.29     -1.22   1.61     -2.12   3.82 |       -0.96           -0.63
+farm_4.0c      16       114      7.1      16.2 |    -4.08     -0.79   2.55     -3.68   9.67 |       -1.42           -0.60
+
+  farm universe, sports  (814 markets)
+strategy    fills  $ filled mkt-days $/mkt-day |  1 min %  10 min %   (se)  60 min %   (se) | c/share 60m P&L per mkt-day
+farm_2.0c     324     3,596    178.2      20.2 |    -4.91     -5.25   1.43     -5.02   1.61 |       -2.41           -1.01
+farm_2.7c     143     2,078    178.2      11.7 |    -7.06     -7.41   2.16     -6.71   2.41 |       -3.23           -0.78
+farm_4.0c      88     1,167    178.2       6.6 |   -11.04    -11.26   3.13    -11.44   3.22 |       -5.03           -0.75
+
+  farm universe, politics  (217 markets)
+strategy    fills  $ filled mkt-days $/mkt-day |  1 min %  10 min %   (se)  60 min %   (se) | c/share 60m P&L per mkt-day
+farm_2.0c     227     2,758     47.2      58.5 |    -2.76     -4.72   2.15     -6.13   6.96 |       -2.78           -3.59
+farm_2.7c     119     1,504     47.2      31.9 |    -2.29     -3.91   2.18     -8.78   8.82 |       -4.08           -2.80
+farm_4.0c      77       973     47.2      20.6 |    -1.73     -3.97   3.09    -16.97  11.28 |       -7.93           -3.50
+
+  farm universe, no_fee  (171 markets)
+strategy    fills  $ filled mkt-days $/mkt-day |  1 min %  10 min %   (se)  60 min %   (se) | c/share 60m P&L per mkt-day
+farm_2.0c     494     7,884     40.2     196.1 |    -0.65     -1.45   0.36     -2.00   0.48 |       -0.99           -3.92
+farm_2.7c     230     3,698     40.2      92.0 |    -0.59     -1.55   0.60     -2.05   0.55 |       -0.96           -1.89
+farm_4.0c      98     1,762     40.2      43.8 |    -0.13     -1.23   0.84     -1.59   0.98 |       -0.74           -0.70
+
+  farm universe, crypto  (132 markets)
+strategy    fills  $ filled mkt-days $/mkt-day |  1 min %  10 min %   (se)  60 min %   (se) | c/share 60m P&L per mkt-day
+farm_2.0c     201     2,098     27.1      77.3 |    -2.58     -1.46   0.84     -0.66   1.24 |       -0.30           -0.51
+farm_2.7c      99       937     27.1      34.5 |    -4.42     -2.07   1.43     -0.23   1.84 |       -0.11           -0.08
+farm_4.0c      49       500     27.1      18.4 |    -4.47     -2.15   2.43     -0.11   3.10 |       -0.05           -0.02
+
+  farm universe, finance_prices  (92 markets)
+strategy    fills  $ filled mkt-days $/mkt-day |  1 min %  10 min %   (se)  60 min %   (se) | c/share 60m P&L per mkt-day
+farm_2.0c     112     1,751     20.2      86.6 |    -1.46     -2.29   1.02     -3.50   1.33 |       -1.66           -3.03
+farm_2.7c      62     1,025     20.2      50.7 |    -1.80     -1.93   1.70     -2.88   1.91 |       -1.44           -1.46
+farm_4.0c      26       511     20.2      25.3 |    -2.23     -2.49   3.07     -4.06   3.55 |       -2.23           -1.03
+
+  farm universe, culture  (45 markets)
+strategy    fills  $ filled mkt-days $/mkt-day |  1 min %  10 min %   (se)  60 min %   (se) | c/share 60m P&L per mkt-day
+farm_2.0c      78       882      9.0      98.1 |    -7.99     -8.06   4.10    -10.07   4.06 |       -3.89           -9.87
+farm_2.7c      47       624      9.0      69.4 |    -9.42     -7.46   4.71     -8.66   3.78 |       -3.91           -6.01
+farm_4.0c      24       295      9.0      32.8 |   -15.61    -11.42   8.24     -7.60   5.65 |       -3.48           -2.49
+
+STABILITY: spread strategy 60-minute result by block (its own universe)
+  2026-05-20T10: spread -1.45% on $13,081 (262 mkts) | farm 2.7c +0.13% on $1,969 (229 mkts)
+  2026-06-03T06: spread -0.01% on $22,397 (296 mkts) | farm 2.7c -6.31% on $1,069 (284 mkts)
+  2026-06-17T00: spread -2.32% on $11,428 (398 mkts) | farm 2.7c -6.55% on $2,789 (334 mkts)
+  2026-07-08T14: spread -0.06% on $14,145 (307 mkts) | farm 2.7c -3.05% on $1,798 (298 mkts)
+  2026-07-18T02: spread -2.00% on $4,940 (251 mkts) | farm 2.7c -5.76% on $1,232 (257 mkts)
+  2026-07-27T16: spread -1.65% on $5,673 (278 mkts) | farm 2.7c -11.58% on $1,347 (287 mkts)

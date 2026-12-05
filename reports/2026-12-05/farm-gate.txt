@@ -1,0 +1,166 @@
+Reward farm, decision gate, 2026-12-05 02:40 UTC. Every figure is paper: no real order was sent.
+The gate, set on 2026-12-02: over the 72 hours, what the fills lost is no more than half of the estimated rewards.
+
+Reward farm (farm2): 72.2 hours since the start, 360 fills, $3,997 traded
+  P&L -112.78   closed or settled -43.44 in 20 markets   open positions -69.34 in 63 markets
+  estimated rewards 232.56   P&L plus rewards +119.78   in positions $688
+  what the fills lost as a share of estimated rewards: 48.5% against a gate of 50%: passes, narrowly
+
+What the pass rests on
+  The run quoted for 28.7 hours only. At 2026-12-03 07:20 it reached its own $200 stop-loss (P&L -201.81, 87% of the
+  estimate) and halted. It has placed no order and earned no estimated reward since. The move from -201.81 to
+  -112.78 is the price of the positions it was left holding, which nothing in the strategy controls.
+  In the last 2.8 hours before the gate the P&L ranged from -124.49 to -108.17, which is 46.5% to 53.5% of the estimate:
+  the result is on the line, not clear of it.
+  Of the estimate, $31.31 sits in 109 markets that earned under $1 each. Polymarket does not pay amounts under $1.
+  Estimate above the pool listed: will-vox-hold-the-family-ministry-in-the-next-spanish-govern estimate 9.57, pool $2 a day (2.39 for 28.7 hours)
+  Estimate above the pool listed: will-donald-trump-publicly-insult-hakeem-jeffries-by-decembe estimate 8.24, pool $5 a day (5.98 for 28.7 hours)
+  Without the under-$1 markets and with those two capped at their pool the estimate is 191.82, and the loss is 59% of it.
+  The gate was written on the estimate as the service reports it, so it is applied that way and it passes. Whether the
+  estimate is real money is the question the calibration answers.
+
+Next step under the gate: real-money calibration with pmarb/live.py, $150 budget, $30 stop-loss, 3 days,
+switched on by the owner on the owner's server. Its own gate on 2026-12-09: rewards actually paid are at least half
+of the estimate, and exceed what the real fills lost.
+
+Markets with a position or a realised result (83), worst first
+      P&L fills  traded  position    mid  reward  market
+   -38.75     6      57     -68.3  0.998    1.04  will-earrings-malcom-todd-be-the-2-song-in-the-us-for-2026-2026072920560 [culture]
+   -24.69     7      42     -96.5  0.680    1.36  will-fut-qualify-to-the-playoffs-at-pgl-major-singapore-2026 [sports]
+   -10.83     6      35      18.3  0.250    2.86  will-sheikh-hasina-return-to-bangladesh-by-march-31 [no_fee]
+    -9.76     5      88     -17.6  0.805    2.60  netanyahu-out-by-december-20-2026 [no_fee]
+    -8.81     8      59      76.0  0.150    4.79  will-the-gatorade-shower-at-super-bowl-lxi-be-orange [culture]
+    -8.40     5      48       0.0  0.455    0.88  will-the-total-domestic-gross-for-the-hunger-games-sunrise-on-the-reapin [culture]
+    -7.49     2      22     -33.9  0.875    0.16  howard-lutnick-publicly-testifies-before-congress-by-december-17 [politics]
+    -7.40     5     109       0.0  0.430    6.24  section-232-rate-on-canadian-aluminum-end-of-2027-above-40-to-50 [politics]
+    -6.77    11      86      36.8  0.345    9.57  will-vox-hold-the-family-ministry-in-the-next-spanish-government [politics]
+    -5.50    13     508       0.0  0.820    1.90  netanyahu-out-before-2027-684-719-226-657 [no_fee]
+    -5.26    14     465       0.0  0.665    2.60  us-x-iran-effective-ceasefire-continues-through-december-7-20261130 [no_fee]
+    -5.03     1       5     -20.0  0.518    0.03  will-alphabets-market-capitalization-be-less-than-3pt00t-at-the-end-of-2 [finance_prices]
+    -5.02    11      88       0.0  0.150    1.72  next-israeli-government-formed-by-december-6-2026 [politics]
+    -4.90     3      21      20.0  0.225    0.78  will-japan-q4-gdp-growth-annualized-be-between-0pt0-and-0pt8 [economics]
+    -4.84     8     168       0.0  0.855    1.60  netanyahu-out-by-march-31-2027 [no_fee]
+    -4.61     6      37     -22.8  0.685    0.69  will-the-swiss-national-bank-increase-the-snb-policy-rate-by-25-bps-at-t [economics]
+    -3.78     2       6      40.0  0.054    0.37  will-techno4k-be-the-pgl-major-singapore-2026-mvp [sports]
+    -3.69     6      62       0.0  0.220    0.42  will-naftali-bennett-be-the-next-israeli-minister-of-finance [politics]
+    -3.57     2      12      25.0  0.345    1.23  will-urmas-reinsalu-be-the-next-prime-minister-of-estonia [politics]
+    -3.09     1       4      10.0  0.041    0.68  will-violent-night-2-opening-weekend-box-office-be-between-10m-and-12m-2 [culture]
+    -3.09     1       6      20.0  0.129    1.71  will-li-shulei-be-the-next-party-secretary-of-shanghai [politics]
+    -2.75     1      42     -50.0  0.885    0.05  h200-average-rental-price-in-december-2027-above-2pt00 [zero]
+    -2.64     5      31     -28.0  0.730    0.04  will-the-odyssey-be-the-1-searched-movie-on-google-this-year-20260730181 [culture]
+    -2.60     2      17       0.0  0.500    0.05  will-the-swiss-national-bank-make-no-change-to-the-snb-policy-rate-at-th [economics]
+    -2.55     4      26     -26.4  0.650    4.56  will-eurozone-gdp-growth-in-q4-2026-be-between-1pt2-and-1pt5 [economics]
+    -2.40     2      11     -20.0  0.690    0.14  next-israeli-government-a-minority-government [politics]
+    -1.98     1       4      20.0  0.092    0.49  will-tyreek-hill-sign-with-the-los-angeles-rams-in-2026 [sports]
+    -1.70     7      25      20.0  0.165    0.55  will-iren-default-before-2028-1 [tech]
+    -1.70     1      10     -20.0  0.575    0.65  pedro-snchez-out-as-pm-of-spain-by-january-22-2027 [no_fee]
+    -1.60     3      32      20.0  0.400    0.98  will-russia-and-ukraine-hold-any-diplomatic-meeting-by-december-15-2026- [no_fee]
+    -1.60     2      12       0.0  0.310    0.61  ilhan-omar-arrested-by-june-30-2027 [politics]
+    -1.50     3      10       0.0  0.135    0.27  will-no-listed-leader-be-out-before-2027-20260630194627385 [no_fee]
+    -1.33     2      17     -20.0  0.915    0.04  will-discord-not-ipo-by-december-31-2027-20260626210212286 [tech]
+    -1.26     8     166      70.8  0.685   14.86  next-israeli-government-formed-by-december-15-2026 [no_fee]
+    -1.19     1       5      17.0  0.220    3.16  will-hy4-debut-at-a-score-of-at-least-1480-by-june-30-2027 [tech]
+    -1.14     1       4      20.0  0.127    1.17  will-israel-have-an-alternate-prime-minister-by-february-28-2027 [politics]
+    -1.11     5      13     -13.0  0.290    2.26  next-claude-opus-released-by-december-14-2026 [tech]
+    -1.10     3      39     -60.0  0.665    1.55  will-the-bank-of-israel-make-no-change-to-the-bank-of-israel-interest-ra [economics]
+    -1.04     6      44     -40.2  0.495    7.64  next-astra-model-6pt3-released-by-december-31-2026 [tech]
+    -1.02    14      52       0.0  0.115    2.84  netanyahu-out-by-december-6-2026 [no_fee]
+    -1.01     1       4       8.8  0.385    2.30  will-the-bank-of-korea-make-no-change-to-the-base-rate-at-the-february-2 [economics]
+    -0.77     1       6      19.2  0.250    8.12  wlfi-delisted-by-major-exchange-by-march-31-2027 [crypto]
+    -0.73    10      97      -1.0  0.235   10.13  us-x-iran-effective-ceasefire-continues-through-december-22-20261130 [no_fee]
+    -0.66     2      18       0.0  0.515    0.22  russia-x-ukraine-energy-ceasefire-agreement-by-june-30-2027 [no_fee]
+    -0.50     2      44    -100.0  0.445    0.08  will-rsa-1024-be-factored-by-december-31-2027 [tech]
+    -0.42     2      12       8.8  0.245    0.33  will-the-ornn-rtx-6000-index-be-between-1pt25-and-1pt50-on-december-31-2 [zero]
+    -0.32     3       9       2.2  0.186    4.32  israel-government-blocs-unity-government [politics_elections]
+    -0.28     6      96       0.0  0.695    1.58  will-4-jensen-huang-affairs-be-reported-by-december-31 [politics]
+    -0.20     1       1       5.0  0.150    0.16  will-shi-taifeng-be-a-member-of-chinas-21st-politburo-standing-committee [politics]
+    -0.15     2       7      -7.5  0.610    2.84  will-lana-nusseibeh-be-the-next-secretary-general-of-the-united-nations- [politics]
+    -0.14     1       0       2.0  0.110    0.59  will-the-uptspt-lift-caatsa-sanctions-on-turkey-by-december-31-2026-2026 [no_fee]
+    -0.05     1       1      -2.4  0.260    0.34  will-south-koreas-sa-unemployment-rate-increase-between-october-and-nove [economics]
+    +0.09     2      10       0.0  0.575    0.52  magdalena-andersson-announced-resignation-or-removal-by-march-31-2027 [politics]
+    +0.09     2       1      -0.0  0.125    1.47  vote-of-confidence-in-knesset-by-december-6-2026 [politics]
+    +0.10     3      35      10.0  0.600    2.64  will-the-total-domestic-gross-for-the-hunger-games-sunrise-on-the-reapin [culture]
+    +0.11     2       3       0.4  0.005    4.29  jensen-huang-pleads-the-fifth-at-senate-hearing [politics]
+    +0.15     2       4       0.0  0.210    0.29  will-usd-be-between-2pt5m-and-3pt0m-iranian-rials-on-december-31 [economics]
+    +0.29     6      48       0.0  0.185    0.13  pete-hegseth-out-as-secretary-of-defense-by-december-31 [politics]
+    +0.40     2       6       0.0  0.155    0.86  will-sheikh-hasina-return-to-bangladesh-by-december-31 [no_fee]
+    +0.40     1      13     -20.0  0.620    0.10  will-the-2-year-treasury-yield-hit-4pt90-before-2027 [economics]
+    +0.60     1       3      15.0  0.210    0.12  eu-country-expels-a-russian-diplomat-by-december-15-2026 [no_fee]
+    +0.80     2       8       0.0  0.205    0.10  will-applied-digital-default-before-2028-1 [tech]
+    +1.00     2      17       0.0  0.405    0.83  will-cai-qi-be-a-member-of-chinas-21st-politburo-standing-committee [politics]
+    +1.29     5      56     -21.2  0.487    1.25  will-the-riemann-hypothesis-be-the-next-millennium-prize-problem-solved- [tech]
+    +1.36     4      33     -10.0  0.368    2.27  will-google-be-the-second-best-code-arena-webdev-ai-lab-at-the-end-of-de [tech]
+    +1.40     1       5     -20.0  0.180    2.15  israel-x-lebanon-diplomatic-meeting-by-december-31-2026-20261022 [no_fee]
+    +1.42     5      48     -16.7  0.705    0.02  any-swedish-party-leader-announced-resignation-or-removal-by-june-30-202 [politics]
+    +1.59     4      22      25.6  0.360    8.24  will-donald-trump-publicly-insult-hakeem-jeffries-by-december-31-2026 [culture]
+    +1.60     2      34       0.0  0.875    0.05  will-data-center-utility-cost-protection-become-law-this-year [politics]
+    +1.70     1       9     -20.0  0.385    0.88  will-vitality-reach-the-grand-final-at-pgl-major-singapore-2026 [sports]
+    +1.82     5     150      27.6  0.914    1.47  netanyahu-out-by-june-30-2027 [no_fee]
+    +2.54     5      17     -22.1  0.195    1.78  will-likud-be-in-the-next-israeli-government [politics]
+    +2.89     7      21      -5.0  0.173    2.75  colette-kress-announced-resignation-or-removal-by-december-31-2026 [tech]
+    +2.94    12     111     -59.1  0.605    4.23  will-usd-be-between-3pt0m-and-3pt5m-iranian-rials-on-december-31 [economics]
+    +3.60     1       7      20.0  0.550    0.50  will-umich-consumer-sentiment-be-between-53pt0-and-55pt9-in-december [economics]
+    +4.33     6     107     -33.4  0.355    3.01  us-x-iran-effective-ceasefire-continues-through-december-15-20261130 [no_fee]
+    +4.70     1      18     -50.0  0.264    2.75  will-the-5-year-treasury-yield-hit-5pt10-before-2027 [economics]
+    +7.44     4      25      40.0  0.487    1.00  will-south-koreas-2026-annual-inflation-be-between-2pt7-and-2pt9 [economics]
+    +8.08    20     222      86.3  0.810    0.98  will-benjamin-netanyahu-be-the-next-leader-out-before-2027-2026063019462 [no_fee]
+    +9.29     6      34     -46.0  0.162    7.41  will-no-israeli-government-be-formed-after-the-2026-knesset-vote [politics]
+    +9.73     6      74      46.6  0.445    7.60  will-violent-night-2-opening-weekend-box-office-be-between-8m-and-10m-20 [culture]
+   +13.71     3      19     -25.0  0.009    1.21  will-mrbeasts-next-video-get-between-110-and-115-million-views-on-week-1 [culture]
+   +14.47    11      56      37.1  0.655    6.48  netanyahu-out-by-december-13-2026 [no_fee]
+
+Estimated rewards by market, $1 and above
+   14.86  pool $250 a day  next-israeli-government-formed-by-december-15-2026
+   10.13  pool $30 a day  us-x-iran-effective-ceasefire-continues-through-december-22-20261130
+    9.57  pool $2 a day  will-vox-hold-the-family-ministry-in-the-next-spanish-government
+    8.24  pool $5 a day  will-donald-trump-publicly-insult-hakeem-jeffries-by-december-31-2026
+    8.12  pool $50 a day  wlfi-delisted-by-major-exchange-by-march-31-2027
+    7.64  pool $50 a day  next-astra-model-6pt3-released-by-december-31-2026
+    7.60  pool $20 a day  will-violent-night-2-opening-weekend-box-office-be-between-8m-and-10m-20
+    7.41  pool $74 a day  will-no-israeli-government-be-formed-after-the-2026-knesset-vote
+    6.77  pool $50 a day  will-rsa-1024-be-factored-by-december-31-2028
+    6.48  pool $150 a day  netanyahu-out-by-december-13-2026
+    6.24  pool $103 a day  section-232-rate-on-canadian-aluminum-end-of-2027-above-40-to-50
+    5.77  pool $35 a day  iran-full-airspace-closure-by-june-30-2027
+    5.49  pool $189 a day  will-186-187-deputies-vote-yes-in-feijoo-first-investiture-vote
+    4.79  pool $14 a day  will-the-gatorade-shower-at-super-bowl-lxi-be-orange
+    4.56  pool $6 a day  will-eurozone-gdp-growth-in-q4-2026-be-between-1pt2-and-1pt5
+    4.32  pool $18 a day  israel-government-blocs-unity-government
+    4.29  pool $100 a day  jensen-huang-pleads-the-fifth-at-senate-hearing
+    4.24  pool $100 a day  will-oracle-default-before-2028-1
+    4.23  pool $28 a day  will-usd-be-between-3pt0m-and-3pt5m-iranian-rials-on-december-31
+    3.63  pool $19 a day  will-obama-say-artificial-during-his-democracy-forum-keynote
+    3.16  pool $14 a day  will-hy4-debut-at-a-score-of-at-least-1480-by-june-30-2027
+    3.01  pool $30 a day  us-x-iran-effective-ceasefire-continues-through-december-15-20261130
+    2.86  pool $20 a day  will-sheikh-hasina-return-to-bangladesh-by-march-31
+    2.84  pool $8 a day  will-lana-nusseibeh-be-the-next-secretary-general-of-the-united-nations-
+    2.84  pool $50 a day  netanyahu-out-by-december-6-2026
+    2.81  pool $25 a day  next-claude-opus-released-by-december-11-2026
+    2.75  pool $10 a day  colette-kress-announced-resignation-or-removal-by-december-31-2026
+    2.75  pool $25 a day  will-the-5-year-treasury-yield-hit-5pt10-before-2027
+    2.64  pool $27 a day  will-the-total-domestic-gross-for-the-hunger-games-sunrise-on-the-reapin
+    2.60  pool $30 a day  us-x-iran-effective-ceasefire-continues-through-december-7-20261130
+    2.60  pool $150 a day  netanyahu-out-by-december-20-2026
+    2.30  pool $100 a day  will-the-bank-of-korea-make-no-change-to-the-base-rate-at-the-february-2
+    2.27  pool $7 a day  will-google-be-the-second-best-code-arena-webdev-ai-lab-at-the-end-of-de
+    2.26  pool $50 a day  next-claude-opus-released-by-december-14-2026
+    2.15  pool $11 a day  israel-x-lebanon-diplomatic-meeting-by-december-31-2026-20261022
+    1.90  pool $50 a day  netanyahu-out-before-2027-684-719-226-657
+    1.78  pool $5 a day  will-likud-be-in-the-next-israeli-government
+    1.72  pool $300 a day  next-israeli-government-formed-by-december-6-2026
+    1.71  pool $98 a day  will-li-shulei-be-the-next-party-secretary-of-shanghai
+    1.70  pool $28 a day  will-the-central-bank-of-chile-make-no-change-to-the-monetary-policy-rat
+    1.60  pool $50 a day  netanyahu-out-by-march-31-2027
+    1.58  pool $100 a day  will-4-jensen-huang-affairs-be-reported-by-december-31
+    1.55  pool $121 a day  will-the-bank-of-israel-make-no-change-to-the-bank-of-israel-interest-ra
+    1.47  pool $8 a day  vote-of-confidence-in-knesset-by-december-6-2026
+    1.47  pool $50 a day  netanyahu-out-by-june-30-2027
+    1.36  pool $4 a day  will-fut-qualify-to-the-playoffs-at-pgl-major-singapore-2026
+    1.25  pool $70 a day  will-the-riemann-hypothesis-be-the-next-millennium-prize-problem-solved-
+    1.23  pool $4 a day  will-urmas-reinsalu-be-the-next-prime-minister-of-estonia
+    1.23  pool $50 a day  ilhan-omar-federally-charged-by-june-30-2027
+    1.21  pool $24 a day  will-mrbeasts-next-video-get-between-110-and-115-million-views-on-week-1
+    1.17  pool $20 a day  will-israel-have-an-alternate-prime-minister-by-february-28-2027
+    1.04  pool $54 a day  will-earrings-malcom-todd-be-the-2-song-in-the-us-for-2026-2026072920560
+    1.03  pool $39 a day  will-gps-win-80-or-more-seats-in-the-2026-sarawak-state-election
+    1.02  pool $50 a day  will-anthropics-valuation-hit-high-1pt6t-by-december-31
