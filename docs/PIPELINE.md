@@ -35,7 +35,7 @@ At the last verification, both paper feeds supplied real snapshots. Live journal
 
 ## Railway ownership
 
-Project `hong-kong-proxy`, environment `production`.
+Project `polytrading` (renamed from `hong-kong-proxy` on 2026-12-05), environment `production`.
 
 | Service | Role | Release and storage |
 | --- | --- | --- |

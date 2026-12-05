@@ -23,7 +23,7 @@ python -m pmarb.backtest replay maker WORK/blocks/2026-07-08T14 data/replay/make
 
 Use `complete-set` with a prepared event block containing `events.json` instead of the maker selection file. The historical simulators share the paper strategy's maker quote and fill rules.
 
-The existing Railway `hong-kong-proxy / paper-trader` service runs forward paper trading from the `paper-trader` branch and stores its state under `/data/paper`. To fetch results, set `PMARB_PAPER_STATUS_URL` to the service's HTTPS origin and provide its existing `STATUS_TOKEN` through the environment.
+The existing Railway `polytrading / paper-trader` service runs forward paper trading from the `paper-trader` branch and stores its state under `/data/paper`. To fetch results, set `PMARB_PAPER_STATUS_URL` to the service's HTTPS origin and provide its existing `STATUS_TOKEN` through the environment.
 
 ```bash
 python -m pmarb.backtest railway --run options
