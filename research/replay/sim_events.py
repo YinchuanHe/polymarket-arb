@@ -11,7 +11,8 @@ import sys, json, bisect
 from collections import defaultdict
 import duckdb, numpy as np
 sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]))  # repository root
-from pmarb.paper import Config, Order, apply_trades, crossed_fill, desired_quotes
+from pmarb.orders import Order, apply_trades, crossed_fill
+from pmarb.strategy import Config, desired_quotes
 
 block_dir, out_path = sys.argv[1], sys.argv[2]
 con = duckdb.connect()

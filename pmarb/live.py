@@ -49,15 +49,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-import requests
-
 from .api import Api, token_ids
-from .paper import Config, Order, category, exposure, farm_quotes, reward_share, reward_terms, select_farm
+from .orders import DryBroker, LiveOrder, LiveOrders, Order, SdkBroker, location_allowed, make_broker, tick_str
+from .strategy import Config, category, exposure, farm_quotes, reward_share, reward_terms, select_farm
 
 HARD_BUDGET_USD = 300.0  # ceilings no configuration can exceed without editing this file
 HARD_ORDER_USD = 50.0
-DONE = {"matched", "canceled", "cancelled", "expired", "unmatched", "invalid"}  # order states that will never fill again
-GEOBLOCK = "https://polymarket.com/api/geoblock"
 
 
 @dataclass
@@ -90,19 +87,6 @@ class LiveConfig:
 
 
 @dataclass
-class LiveOrder:
-    id: str
-    cid: str
-    outcome: str  # "yes" or "no": the token being bought
-    token: str
-    price: float  # price of that token
-    size: float
-    matched: float
-    placed: int
-    expires: int
-
-
-@dataclass
 class LiveBook:
     cid: str
     slug: str
@@ -125,115 +109,6 @@ class LiveBook:
         return self.yes_shares * mid + self.no_shares * (1 - mid)
 
 
-class DryBroker:
-    """Stands in for the exchange when not live: accepts everything, fills nothing, sends nothing."""
-
-    live = False
-
-    def __init__(self) -> None:
-        self.n = 0
-
-    def place(self, token: str, price: str, size: str, expiration: int) -> tuple[str | None, str]:
-        self.n += 1
-        return f"dry-{self.n}", "dry run"
-
-    def cancel(self, order_ids: list[str]) -> set[str]:
-        return set(order_ids)
-
-    def order(self, order_id: str) -> dict:
-        return {"status": "live", "matched": 0.0}
-
-    def scoring(self, order_ids: list[str]) -> dict[str, bool]:
-        return {}
-
-    def earnings(self, date: str) -> float | None:
-        return None
-
-    def balance(self) -> float | None:
-        return None
-
-    def describe(self) -> str:
-        return "dry run (no account)"
-
-    def close(self) -> None:
-        pass
-
-
-class SdkBroker:
-    """The real exchange, through Polymarket's official `polymarket-client` package."""
-
-    live = True
-
-    def __init__(self, env: dict | None = None) -> None:
-        from polymarket import RelayerApiKey, SecureClient  # imported here so the paper trader does not need the package
-
-        env = os.environ if env is None else env
-        key = env.get("POLYMARKET_RELAYER_API_KEY") or env.get("POLYMARKET_API_KEY")
-        address = env.get("POLYMARKET_RELAYER_API_KEY_ADDRESS") or env.get("POLYMARKET_API_ADDRESS")
-        if not env.get("POLYMARKET_PRIVATE_KEY") or not key or not address:
-            raise SystemExit("missing credentials: set POLYMARKET_PRIVATE_KEY, POLYMARKET_RELAYER_API_KEY and POLYMARKET_RELAYER_API_KEY_ADDRESS")
-        self.client = SecureClient.create(private_key=env["POLYMARKET_PRIVATE_KEY"], wallet=env.get("POLYMARKET_WALLET_ADDRESS") or None,
-                                          api_key=RelayerApiKey(key=key, address=address))
-
-    def place(self, token: str, price: str, size: str, expiration: int) -> tuple[str | None, str]:
-        try:
-            r = self.client.place_limit_order(token_id=token, price=price, size=size, side="BUY", post_only=True, expiration=expiration)
-        except Exception as e:  # rejected, rate limited or the network failed: treat as not placed
-            return None, f"{type(e).__name__}: {e}"
-        if not r.ok:
-            return None, f"{r.code}: {r.message}"
-        return r.order_id, r.status
-
-    def cancel(self, order_ids: list[str]) -> set[str]:
-        return set(self.client.cancel_orders(order_ids=order_ids).canceled) if order_ids else set()
-
-    def order(self, order_id: str) -> dict:
-        o = self.client.get_order(order_id=order_id)
-        return {"status": str(o.status).lower(), "matched": float(o.size_matched)}
-
-    def scoring(self, order_ids: list[str]) -> dict[str, bool]:
-        return dict(self.client.get_orders_scoring(order_ids=order_ids)) if order_ids else {}
-
-    def earnings(self, date: str) -> float | None:
-        return float(sum(row.earnings for row in self.client.get_total_earnings_for_user_for_day(date=date, sponsored=True)))
-
-    def balance(self) -> float | None:
-        return self.client.get_balance_allowance(asset_type="COLLATERAL").balance / 1e6
-
-    def describe(self) -> str:
-        return f"wallet {self.client.wallet} ({self.client.wallet_type})"
-
-    def close(self) -> None:
-        self.client.close()
-
-
-def location_allowed(get=requests.get) -> tuple[bool, str]:
-    """Polymarket's own answer to whether this machine's location may trade. Unknown counts as no."""
-    try:
-        data = get(GEOBLOCK, timeout=20).json()
-    except Exception as e:
-        return False, f"location check failed: {e}"
-    where = f"{data.get('country')}/{data.get('region')}"
-    return (not data.get("blocked", True)), ("allowed in " if not data.get("blocked", True) else "Polymarket restricts trading from ") + where
-
-
-def make_broker(live: bool, env: dict | None = None, get=requests.get):
-    """A real broker only when asked twice and the location check passes; otherwise the dry one."""
-    env = os.environ if env is None else env
-    if not live:
-        return DryBroker()
-    if env.get("PMARB_LIVE") != "yes":
-        raise SystemExit("--live also needs PMARB_LIVE=yes in the environment; nothing was sent")
-    ok, why = location_allowed(get)
-    if not ok:
-        raise SystemExit(f"not trading: {why}")
-    return SdkBroker(env)
-
-
-def tick_str(value: float, tick: float) -> str:
-    return f"{value:.{3 if tick < 0.01 else 2}f}"
-
-
 class Live:
     def __init__(self, api: Api, broker, cfg: LiveConfig, out: Path):
         self.api, self.broker, self.cfg, self.out = api, broker, cfg, out
@@ -250,6 +125,7 @@ class Live:
             self.started, self.halted = state["started"], state["halted"]
             self.books = {b["cid"]: LiveBook(**b) for b in state["books"]}
             self.orders = {o["id"]: LiveOrder(**o) for o in state["orders"]}
+        self.execution = LiveOrders(broker, self.orders, self.books, self._log)
 
     # --- bookkeeping
     def _save(self) -> None:
@@ -269,18 +145,7 @@ class Live:
 
     # --- orders
     def cancel(self, ids: list[str], why: str) -> None:
-        if not ids:
-            return
-        done = self.broker.cancel(ids)
-        for i in ids:
-            o = self.orders.get(i)
-            if o is None:
-                continue
-            if i in done:
-                self._log("orders.jsonl", {"event": "cancel", "why": why, "id": i, "slug": self.books[o.cid].slug, "outcome": o.outcome})
-                del self.orders[i]
-            else:  # already filled, expired or refused: the next sync reads its true state
-                self._log("orders.jsonl", {"event": "cancel_failed", "why": why, "id": i})
+        self.execution.cancel(ids, why)
 
     def stop(self, why: str) -> None:
         """Cancel everything this program placed and place nothing more until the state file is removed."""
@@ -290,27 +155,7 @@ class Live:
         self._save()
 
     def sync(self) -> None:
-        """Read each tracked order from the exchange and book any new fills."""
-        for i, o in list(self.orders.items()):
-            try:
-                info = self.broker.order(i)
-            except Exception as e:
-                self._log("orders.jsonl", {"event": "sync_failed", "id": i, "error": f"{type(e).__name__}: {e}"})
-                continue
-            got = info["matched"] - o.matched
-            b = self.books[o.cid]
-            if got > 1e-9:
-                o.matched = info["matched"]
-                if o.outcome == "yes":
-                    b.yes_shares += got
-                else:
-                    b.no_shares += got
-                b.cost += got * o.price
-                self._log("fills.jsonl", {"slug": b.slug, "outcome": o.outcome, "price": o.price, "shares": round(got, 4), "id": i,
-                                          "yes_shares": round(b.yes_shares, 4), "no_shares": round(b.no_shares, 4)})
-            # Forget an order once it is finished, or once it is well past its own expiry whatever the exchange calls it.
-            if info["status"] in DONE or o.size - o.matched <= 1e-9 or time.time() > o.expires + 120:
-                del self.orders[i]
+        self.execution.sync()
 
     def reselect(self) -> None:
         now = datetime.now(timezone.utc)
@@ -367,12 +212,7 @@ class Live:
             token, price, size = target
             if size * price > self.cfg.order_usd or self.committed() + size * price > self.cfg.budget_usd:
                 continue
-            expires = now + 60 + self.cfg.lifetime_s  # the exchange treats an order as expired a minute early
-            order_id, note = self.broker.place(token, tick_str(price, b.tick), f"{size:g}", expires)
-            self._log("orders.jsonl", {"event": "place" if order_id else "rejected", "slug": b.slug, "outcome": outcome, "price": price,
-                                       "size": size, "id": order_id, "note": note})
-            if order_id:
-                self.orders[order_id] = LiveOrder(order_id, b.cid, outcome, token, price, size, 0.0, now, expires - 60)
+            self.execution.place(b, outcome, token, price, size, now, self.cfg.lifetime_s)
 
     # --- one polling cycle
     def cycle(self) -> dict:

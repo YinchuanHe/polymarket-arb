@@ -1,8 +1,85 @@
 # polymarket-arb
 
-Read-only scanner for structural arbitrage on Polymarket. It places no orders and uses no credentials.
+Polymarket strategy research, historical replay, forward paper trading and order execution.
 
-## Run
+## Trading pipeline
+
+| Stage | Module | Output |
+| --- | --- | --- |
+| Discovery | `pmarb.discovery`, `pmarb.markout` | Structural arbitrage candidates and a maker watchlist, plus trade-tape evidence for evaluating new ideas. |
+| Backtest | `pmarb.backtest`, `research/replay` | Historical fill simulations from prepared order-book blocks and forward paper results from Railway. |
+| Strategy | `pmarb.strategy` | Desired maker quotes and option-implied entry or exit decisions. `pmarb.paper` and `pmarb.taker` supply market data and track each run. |
+| Orders | `pmarb.orders` | Applies simulated fills and quote changes, or submits, cancels and reconciles the existing calibration orders through the configured broker. |
+
+Record each discovery hypothesis in [the trial log](research/TRIALS.md) and use the [research workflow](research/README.md) to prepare historical inputs. Review replay results before configuring a paper run. The discovery scanner produces research leads. The paper runner uses its configured strategies.
+
+```bash
+pip install -r requirements.txt -r requirements-research.txt
+python -m pmarb.discovery
+python -m pmarb.backtest replay maker WORK/blocks/2026-07-08T14 data/replay/maker.jsonl
+```
+
+Use `complete-set` with a prepared event block containing `events.json` instead of the maker selection file. The historical simulators share the paper strategy's maker quote and fill rules.
+
+The existing Railway `hong-kong-proxy / paper-trader` service runs forward paper trading from the `paper-trader` branch and stores its state under `/data/paper`. To fetch results, set `PMARB_PAPER_STATUS_URL` to the service's HTTPS origin and provide its existing `STATUS_TOKEN` through the environment.
+
+```bash
+python -m pmarb.backtest railway --run options
+python -m pmarb.backtest railway --run farm --view equity --since 0 --limit 100
+python -m pmarb.paper --report
+```
+
+The Railway reader uses the deployed service's authenticated read-only status endpoint. The existing calibration CLI defaults to a dry broker.
+
+### Promoting a strategy
+
+Start a fresh observation window at each capital tier. The trial manifest records the strategy, run, deployed commit, starting equity, observation window, and maximum gap between snapshots. For a live trial, also record its current capital and the maximum permitted drawdown during the trial.
+
+Use the complete `equity.jsonl` for the named run and verify the deployment stayed on the recorded version throughout the window. The Railway paper runner stores equity under `/data/paper/<run>/equity.jsonl`. The results endpoint returns at most 500 rows per request.
+
+```bash
+python -m pmarb.promotion TRIAL.json EQUITY.jsonl
+```
+
+A trial qualifies after the full window if equity increased, the strategy stayed active, and the data met the continuity and drawdown limits in the manifest. Provide the newly approved capital and loss limits to produce the next-tier plan.
+
+```bash
+python -m pmarb.promotion TRIAL.json EQUITY.jsonl --capital 100 --loss-limit 20
+```
+
+### Live options execution
+
+`pmarb.live_options` uses the options paper runner's market selection and decision rules, then sends price-protected fill-and-kill orders through the Polymarket SDK. The live runner starts with the dedicated wallet's own cash and positions. Paper positions stay on Railway.
+
+The first activation requires the completed 72-hour paper trial, its version-verified equity export, and a matching approval. The approval JSON has these fields.
+
+```json
+{
+  "strategy": "options",
+  "tier": 1,
+  "qualified_run": "opt1",
+  "qualified_version": "<paper deployment commit>",
+  "trial_start_ts": 1796316033,
+  "capital_limit": 100,
+  "loss_limit": 20
+}
+```
+
+When eligible, use a dedicated, funded Polymarket Deposit Wallet and the credentials documented in `pmarb.orders`. The runner requires a direct connection and checks eligibility before initializing the SDK.
+
+```bash
+pip install -r requirements.txt -r requirements-live.txt
+PMARB_LIVE=yes python -m pmarb.live_options activate TRIAL.json APPROVAL.json --paper-equity EQUITY.jsonl
+PMARB_LIVE=yes python -m pmarb.live_options run
+python -m pmarb.live_options status
+python -m pmarb.live_options equity > live-equity.jsonl
+```
+
+The capital cap limits funding and open purchase cost. The loss budget sets a cash floor against total loss of held shares. A drawdown to the loss limit halts further orders on the next observed valuation. The runner reserves fees, records each intent before submitting it, and advances only after settlement and matching wallet balances. A `STOP` file under the live output directory halts further orders. A lost submission acknowledgement leaves the runner halted with the intent in its SQLite journal for manual reconciliation.
+
+For a higher tier, build the trial manifest from an observation window in the current live journal and record explicit new limits in a matching approval. Stop the current runner and call `activate` again using the same directory and wallet, this time omitting `--paper-equity`. Activation evaluates the journal's live equity and carries forward cash and positions. The runner fingerprints the strategy and execution files. A code change requires operator review before reusing the journal.
+
+## Discovery scanner
 
 ```bash
 pip install -r requirements.txt
@@ -57,6 +134,10 @@ The reward farm has its own $1,000, state and logs (`data/paper/farm2/`). Every 
 A third strategy, `pmarb/taker.py`, takes liquidity instead of providing it. For Bitcoin and Ethereum markets of the form "above K on a date" or "reaches K during a period" it computes the probability implied by the spot price and Deribit's option marks, buys YES or NO at the prices showing in the book when that differs from the price by more than five cents after the taker fee, and sells when the book comes back to fair value. It deploys at most $300 of its $1,000, half of it at most in bets that all win the same way. State and logs are in `data/paper/opt1/`. On historical executed prices this rule earned +9% per dollar with a standard error of 13, so it is a lead being watched, not a result.
 
 It polls over REST every 20 seconds, so it reacts slower than a live bot would. That makes the adverse-selection side of the result pessimistic and the fill side roughly fair.
+
+### Isolated Railway deployment
+
+The Docker image starts `pmarb.paper` and stores results under `/data/paper`. Deploy the `trading-pipeline` branch to its own Railway service with a dedicated volume mounted at `/data`. Use a separate service and volume when evaluating changes alongside an active trial.
 
 ### Watching a remote run
 

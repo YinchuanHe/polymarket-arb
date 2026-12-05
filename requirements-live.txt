@@ -1,2 +1,2 @@
-# Only for pmarb/live.py, the real-money calibration. The paper trader does not need it.
+# For live calibration and live options execution. Paper runs do not need the SDK.
 polymarket-client>=0.20,<0.21

@@ -55,7 +55,7 @@ python REPO/research/replay/sim.py blocks/2026-07-08T14 sim/2026-07-08T14.jsonl
 python REPO/research/replay/analyze.py
 ```
 
-`extract.py DATE HOUR HOURS OUT` pulls contiguous hours of the PMXT order book archive (`r2v2.pmxt.dev`, hourly files from mid-May to early August 2026 were present when this was run; later dates were not) and keeps 600 sampled markets. Markets are chosen from the first hour only, and that hour is not traded. `meta.py` and `analyze.py` expect `blocks/` and `sim/` in the current directory. `sim.py` imports the paper trader's own `desired_quotes`, `apply_trades` and `crossed_fill`, so a change to those rules changes the replay. The event scripts follow the same pattern with `neg/` and `simneg/`.
+`extract.py DATE HOUR HOURS OUT` pulls contiguous hours of the PMXT order book archive (`r2v2.pmxt.dev`, hourly files from mid-May to early August 2026 were present when this was run; later dates were not) and keeps 600 sampled markets. Markets are chosen from the first hour only, and that hour is not traded. `meta.py` and `analyze.py` expect `blocks/` and `sim/` in the current directory. `sim.py` shares `desired_quotes` from `pmarb.strategy` and `apply_trades` and `crossed_fill` from `pmarb.orders`, so a change to those rules changes the replay. The event scripts follow the same pattern with `neg/` and `simneg/`.
 
 ## Reading the results
 
