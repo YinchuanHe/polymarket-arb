@@ -339,15 +339,20 @@ class LiveOptions:
             target.pos = position["shares"] / UNIT * (1 if position["yes"] else -1) if position else 0.0
         spots, targets = self.market.market_data(now)
         tokens = list(dict.fromkeys(token for target in targets for token in (target.yes_token, target.no_token) if token))
-        books = self.market.api.books(tokens)
+        quoted = self.market.api.books(tokens)
         now = max(now, int(self.clock()))
-        books = {token: book for token, book in books.items() if -1000 <= now * 1000 - book["ts"] <= 30_000}
+        # A book's timestamp is when it last changed. A quiet book is old without being wrong:
+        # orders need a fresh one, valuation uses the book as it stands.
+        books = {token: book for token, book in quoted.items() if -1000 <= now * 1000 - book["ts"] <= 30_000}
         stale_entries = [condition for condition, stamp in self.state["last_entries"].items()
                          if now - stamp >= self.cfg.reentry_s]
         for condition in stale_entries:
             del self.state["last_entries"][condition]
-        value = sum(self.liquidation_value(position, books.get(position["token"], {}))
-                    for position in self.positions.values())
+        value = 0
+        for position in self.positions.values():
+            if position["token"] in quoted:
+                position["mark"] = self.liquidation_value(position, quoted[position["token"]])
+            value += position.get("mark", position["cost"])  # no book this poll: keep the last value, or cost before the first
         row = self.snapshot(now, value)
         if self.state["halt"]:
             return row
