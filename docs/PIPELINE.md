@@ -39,19 +39,20 @@ Project `polytrading` (renamed from `hong-kong-proxy` on 2026-12-05), environmen
 
 | Service | Role | Release and storage |
 | --- | --- | --- |
-| `paper-trader` | Original options paper run `opt1` and reward-farm paper state | Tracks the GitHub `paper-trader` branch. Owns the original `/data` volume. |
-| `pipeline-paper` | Independent validation of the pipeline build in paper mode | Uploaded from `trading-pipeline`. The root Dockerfile starts only `pmarb.paper`. Owns a separate `/data` volume. |
-| `pipeline-portal` | Read-only web portal | Uploaded from `trading-pipeline` with `portal/` as the Docker context. Owns its artifact volume and reads both paper services' private status APIs. |
-| `hk-proxy` | Existing project infrastructure | Separate service. |
+| `paper-trials` | Original options paper run `opt1` and reward-farm paper state | Tracks the GitHub `paper-trader` branch. Owns the original `/data` volume. |
+| `paper-validation` | Independent validation of the pipeline build in paper mode | Uploaded from `trading-pipeline`. The root Dockerfile starts only `pmarb.paper`. Owns a separate `/data` volume. |
+| `portal` | Read-only web portal | Uploaded from `trading-pipeline` with `portal/` as the Docker context. Owns its artifact volume and reads both paper services' private status APIs. |
 
-When deploying, use a named target so a portal or validation update cannot replace `paper-trader`. Check the original run's deployment ID and recent paper polls before and after the change. Service and run name belong together in monitoring and evidence records because both paper services can use `opt1`.
+On 2026-12-05 the services were renamed from `paper-trader`, `pipeline-paper` and `pipeline-portal`, and the unused `hk-proxy` service was removed. Internal hostnames, public domains and volume names kept their original names, for example `paper-trader.railway.internal` and `paper-trader-volume`. Records before that date use the old service names.
+
+When deploying, use a named target so a portal or validation update cannot replace `paper-trials`. Check the original run's deployment ID and recent paper polls before and after the change. Service and run name belong together in monitoring and evidence records because both paper services can use `opt1`.
 
 ## Options trial and promotion decisions
 
 - The approved first live tier has a **$100 total capital cap and $20 loss limit**. This is conditional on qualifying paper evidence and a passing eligibility check. Local direct eligibility returned blocked during the build. Real-money execution was tested with simulated and SDK-backed fixtures.
 - The first options trial observed `paper-trader / opt1` from **2026-12-04 00:40:33 to 2026-12-07 00:40:33 Shanghai time**. It started at **$1,436.03** equity under commit `4a536136c5f4fafe1e9195d4fc81551801598f35`, with a 300-second maximum gap between observations.
 - On **2026-12-05 at 10:45 Shanghai time**, Railway deployed `10d3449d52743f74fc274334f783e3c0a1b2cdb8` to `paper-trader`. This preceded the portal deployment. The paper service kept producing data, and the portal flags the version change. The mixed-version window cannot qualify under the original manifest.
-- A fresh window started for `paper-trader / opt1` from **2026-12-05 18:20:21 to 2026-12-08 18:20:21 Shanghai time** under commit `10d3449d52743f74fc274334f783e3c0a1b2cdb8` (deployment `8f9eddfa`), baseline **$1,922.76**, 300-second maximum gap. The portal's `PORTAL_TRIAL` points at it and the manifest is `data/trials/options-72h-w2.json`. The change from `4a53613` touched only `pmarb/live.py`, a report, the trial log and a test, not the options strategy. Do not deploy to `paper-trader` before the window ends. A qualifying result still needs a new approval that names this window.
+- A fresh window started for `paper-trials / opt1` from **2026-12-05 18:20:21 to 2026-12-08 18:20:21 Shanghai time** under commit `10d3449d52743f74fc274334f783e3c0a1b2cdb8` (deployment `8f9eddfa`), baseline **$1,922.76**, 300-second maximum gap. The portal's `PORTAL_TRIAL` points at it and the manifest is `data/trials/options-72h-w2.json`. The change from `4a53613` touched only `pmarb/live.py`, a report, the trial log and a test, not the options strategy. Do not deploy to `paper-trader` before the window ends. A qualifying result still needs a new approval that names this window.
 - [Promotion](../pmarb/promotion.py) checks the completed window, positive incremental net equity, continuity, halt state, and the configured drawdown limit when applicable. A higher tier requires a fresh qualifying trial in the current live journal and explicit approval of the new capital and loss limits. The live runner checks eligibility before initializing its broker.
 - The older [research decision table](../research/TRIALS.md#decision-gates) records separate experimental criteria and proposed budgets. For the options workflow on `trading-pipeline`, use the version-bound activation rules and the explicit limits above.
 

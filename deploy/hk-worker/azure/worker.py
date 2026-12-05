@@ -6,7 +6,7 @@
     python deploy/hk-worker/azure/worker.py status          # service states and eligibility
 
 `deploy` writes /etc/polytrading/monitor.env only when it is missing. Set RAILWAY_LINKED_DIR to a directory linked
-to the hong-kong-proxy project so the portal worker token can be read. It never enables or starts the live service.
+to the polytrading Railway project so the portal worker token can be read. It never enables or starts the live service.
 """
 from __future__ import annotations
 
@@ -65,7 +65,7 @@ def worker_token() -> str:
     linked = os.environ.get("RAILWAY_LINKED_DIR")
     if not linked:
         raise SystemExit("monitor.env is missing on the VM; set RAILWAY_LINKED_DIR to read PORTAL_WORKER_TOKEN.")
-    out = subprocess.run(["railway", "variable", "list", "--service", "pipeline-portal", "--json"],
+    out = subprocess.run(["railway", "variable", "list", "--service", "portal", "--json"],
                          cwd=linked, capture_output=True, text=True, check=True).stdout
     token = json.loads(out)["PORTAL_WORKER_TOKEN"]
     if not re.fullmatch(r"[A-Za-z0-9_-]{24,128}", token):
