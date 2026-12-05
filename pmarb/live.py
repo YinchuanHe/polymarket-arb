@@ -75,7 +75,8 @@ class LiveConfig:
     fast_move: float = 0.02  # pull a market's quotes for cooldown_s after its midpoint moves this much between polls
     cooldown_s: int = 600
     scoring_every_s: int = 600  # how often to ask the exchange whether our orders are earning rewards
-    exclude: tuple[str, ...] = ()
+    exclude: tuple[str, ...] = ("weather",)  # the paper run that passed its gate left weather out
+    min_hours_to_end: float = 72.0  # and stayed three days away from resolution
 
     def __post_init__(self) -> None:
         if self.budget_usd > HARD_BUDGET_USD or self.order_usd > HARD_ORDER_USD:
@@ -86,7 +87,8 @@ class LiveConfig:
     def farm(self) -> Config:
         """The paper farm's settings at this size, so both pick and quote by the same rules."""
         return Config(strategy="farm", start_cash=self.budget_usd, max_markets=self.max_markets, max_pos_usd=self.max_pos_usd,
-                      farm_order_usd=self.order_usd, mid_band=(0.10, 0.90), exclude=self.exclude, stop_loss=self.stop_loss_usd)
+                      farm_order_usd=self.order_usd, mid_band=(0.10, 0.90), exclude=self.exclude, stop_loss=self.stop_loss_usd,
+                      min_hours_to_end=self.min_hours_to_end)
 
 
 @dataclass
@@ -545,7 +547,7 @@ def main() -> None:
     p.add_argument("--cycles", type=int, help="stop after this many polls")
     p.add_argument("--budget", type=float, default=LiveConfig.budget_usd, help=f"most cash to tie up, at most {HARD_BUDGET_USD:.0f}")
     p.add_argument("--markets", type=int, default=LiveConfig.max_markets)
-    p.add_argument("--exclude", default="", help="comma-separated categories to leave out, e.g. weather,tech")
+    p.add_argument("--exclude", default=",".join(LiveConfig.exclude), help="comma-separated categories to leave out, e.g. weather,tech")
     args = p.parse_args()
     cfg = LiveConfig(budget_usd=args.budget, max_markets=args.markets, exclude=tuple(x for x in args.exclude.split(",") if x))
     out = Path(args.out)
