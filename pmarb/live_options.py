@@ -17,8 +17,7 @@ from pathlib import Path
 from .api import Api
 from .orders import make_options_broker
 from .promotion import Trial, assess, next_tier
-from .strategy import TakeOrder, TakerConfig, bearish, take_order
-from .taker import OptionMarkets, Target, fair_value
+from .taker import OptionMarkets, TakeOrder, TakerConfig, Target, bearish, fair_value, take_order
 
 UNIT = 1_000_000  # collateral and shares both use six base-unit decimals
 CENT = UNIT // 100
@@ -37,7 +36,7 @@ def version() -> str:
     """Fingerprint the files that determine the live signals and execution."""
     directory = Path(__file__).parent
     digest = hashlib.sha256()
-    for name in ("api.py", "fair.py", "live_options.py", "orders.py", "promotion.py", "strategy.py", "taker.py"):
+    for name in ("api.py", "fair.py", "fills.py", "live_options.py", "orders.py", "promotion.py", "taker.py"):
         digest.update((directory / name).read_bytes())
     return digest.hexdigest()
 

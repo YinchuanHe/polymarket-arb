@@ -1,4 +1,6 @@
-"""Market selection and order decisions shared by paper trading and replay."""
+"""Market selection and quoting for the maker strategies (spread and farm), shared by paper trading and replay.
+
+The options taker's decisions are in pmarb/taker.py."""
 
 from __future__ import annotations
 
@@ -7,12 +9,11 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
-from .api import token_ids
-from .orders import Order
+from .api import _when, token_ids
+from .fills import Order, exposure
 
 if TYPE_CHECKING:
     from .paper import Book
-    from .taker import Target
 
 
 @dataclass
@@ -51,14 +52,6 @@ FARM = Config(strategy="farm", run="farm2", max_markets=25, max_pos_usd=60.0, mi
 
 def category(m: dict) -> str:
     return (m.get("feeType") or "no_fee").replace("_fees", "").split("_v")[0]
-
-
-def _when(stamp: str) -> datetime:
-    """Parse Gamma's two timestamp styles: 2026-12-01T01:00:00Z and 2026-12-01 01:00:00+00."""
-    stamp = stamp.strip().replace(" ", "T").replace("Z", "+00:00")
-    if stamp[-3] in "+-":  # "+00" -> "+00:00"
-        stamp += ":00"
-    return datetime.fromisoformat(stamp)
 
 
 def select_markets(markets: list[dict], cfg: Config, now: datetime) -> list[dict]:
@@ -226,11 +219,6 @@ def select_farm(markets: list[dict], books: dict, cfg: Config, now: datetime) ->
     return picked
 
 
-def exposure(pos: float, mid: float) -> float:
-    """Cash tied up in a position: YES shares at mid, or NO shares at 1 - mid."""
-    return pos * mid if pos >= 0 else -pos * (1 - mid)
-
-
 def desired_quotes(
     bid: float, bid_size: float, ask: float, ask_size: float, pos: float, cfg: Config,
     min_size: float = 5.0, tick: float = 0.01, volume24hr: float = float("inf"),
@@ -268,8 +256,6 @@ def desired_quotes(
     return out
 
 
-
-
 def maker_quotes(book: Book, cfg: Config, now: int, bid: float, bid_size: float,
                  ask: float, ask_size: float, order_book: dict | None,
                  reduce_only: bool, deployed: float) -> dict:
@@ -286,59 +272,3 @@ def maker_quotes(book: Book, cfg: Config, now: int, bid: float, bid_size: float,
         reducing = "ask" if book.pos > 1e-9 else "bid" if book.pos < -1e-9 else None
         return {side: quote for side, quote in want.items() if side == reducing}
     return want
-
-
-@dataclass
-class TakerConfig:
-    strategy: str = "options"
-    run: str = "opt1"
-    start_cash: float = 1000.0
-    stake_usd: float = 20.0  # cash put into one entry
-    max_pos_usd: float = 40.0  # per market
-    max_deployed_usd: float = 300.0  # across all markets: the swings are large, so most of the account stays out
-    max_one_way: float = 0.5  # share of that which may sit in bets that all win on a fall, or all on a rise
-    edge_in: float = 0.05  # fair value minus price minus fee needed to enter
-    stop_loss: float = 200.0
-    price_band: tuple[float, float] = (0.03, 0.97)
-    min_hours_left: float = 1.0
-    reentry_s: int = 1800  # wait this long before adding to the same market
-    chain_every_s: int = 300
-    discover_every_s: int = 1800
-    poll_s: float = 20.0
-
-
-def bearish(t: Target, shares: float) -> bool:
-    """Does holding `shares` of YES in this market (negative: NO) win when the coin falls?"""
-    return (t.kind == "down") == (shares > 0)
-
-
-@dataclass(frozen=True)
-class TakeOrder:
-    shares: float  # positive buys YES, negative sells YES
-    price: float   # in YES terms
-    reason: str
-
-
-def take_order(target: Target, cfg: TakerConfig, fair: float, now: int,
-               bid: float, bid_size: float, ask: float, ask_size: float,
-               halted: bool, deployed: float, one_way: dict[bool, float]) -> TakeOrder | None:
-    """Decide whether to cross the book based on fair value, fees and inventory."""
-    fee_bid = target.fee_rate * bid * (1 - bid)
-    fee_ask = target.fee_rate * ask * (1 - ask)
-    if target.pos > 1e-9 and bid - fee_bid >= fair:
-        return TakeOrder(-min(target.pos, bid_size), bid, "exit")
-    if target.pos < -1e-9 and ask + fee_ask <= fair:
-        return TakeOrder(min(-target.pos, ask_size), ask, "exit")
-    mid = (bid + ask) / 2
-    if (not target.active or halted or now - target.last_entry < cfg.reentry_s
-            or (target.end - now) / 3600 < cfg.min_hours_left
-            or not cfg.price_band[0] <= mid <= cfg.price_band[1]
-            or deployed + cfg.stake_usd > cfg.max_deployed_usd
-            or exposure(target.pos, mid) >= cfg.max_pos_usd):
-        return None
-    room = cfg.max_one_way * cfg.max_deployed_usd - cfg.stake_usd
-    if fair - ask - fee_ask > cfg.edge_in and target.pos >= 0 and one_way[bearish(target, 1)] <= room:
-        return TakeOrder(min(cfg.stake_usd / ask, ask_size), ask, "take")
-    if bid - fair - fee_bid > cfg.edge_in and target.pos <= 0 and one_way[bearish(target, -1)] <= room:
-        return TakeOrder(-min(cfg.stake_usd / (1 - bid), bid_size), bid, "take")
-    return None

@@ -29,12 +29,30 @@ from pathlib import Path
 
 import requests
 
-from .api import GAMMA, Api, token_ids
+from .api import GAMMA, Api, _when, token_ids
 from .fair import YEAR, VolSurface, above_prob, touch_prob
-from .orders import book_paper_fill
-from .strategy import TakerConfig, _when, bearish, exposure, take_order
+from .fills import book_paper_fill, exposure
 
 ASSETS = {"bitcoin": ("BTC", "BTC-USD"), "ethereum": ("ETH", "ETH-USD")}  # Gamma tag -> Deribit currency, Coinbase product
+
+
+@dataclass
+class TakerConfig:
+    strategy: str = "options"
+    run: str = "opt1"
+    start_cash: float = 1000.0
+    stake_usd: float = 20.0  # cash put into one entry
+    max_pos_usd: float = 40.0  # per market
+    max_deployed_usd: float = 300.0  # across all markets: the swings are large, so most of the account stays out
+    max_one_way: float = 0.5  # share of that which may sit in bets that all win on a fall, or all on a rise
+    edge_in: float = 0.05  # fair value minus price minus fee needed to enter
+    stop_loss: float = 200.0
+    price_band: tuple[float, float] = (0.03, 0.97)
+    min_hours_left: float = 1.0
+    reentry_s: int = 1800  # wait this long before adding to the same market
+    chain_every_s: int = 300
+    discover_every_s: int = 1800
+    poll_s: float = 20.0
 
 
 @dataclass
@@ -138,6 +156,43 @@ def fair_value(t: Target, spot: float, surface: VolSurface, now: float) -> float
     return above_prob(spot, t.strike, vol, years) if t.kind == "above" else touch_prob(spot, t.strike, vol, years)
 
 
+def bearish(t: Target, shares: float) -> bool:
+    """Does holding `shares` of YES in this market (negative: NO) win when the coin falls?"""
+    return (t.kind == "down") == (shares > 0)
+
+
+@dataclass(frozen=True)
+class TakeOrder:
+    shares: float  # positive buys YES, negative sells YES
+    price: float   # in YES terms
+    reason: str
+
+
+def take_order(target: Target, cfg: TakerConfig, fair: float, now: int,
+               bid: float, bid_size: float, ask: float, ask_size: float,
+               halted: bool, deployed: float, one_way: dict[bool, float]) -> TakeOrder | None:
+    """Decide whether to cross the book based on fair value, fees and inventory."""
+    fee_bid = target.fee_rate * bid * (1 - bid)
+    fee_ask = target.fee_rate * ask * (1 - ask)
+    if target.pos > 1e-9 and bid - fee_bid >= fair:
+        return TakeOrder(-min(target.pos, bid_size), bid, "exit")
+    if target.pos < -1e-9 and ask + fee_ask <= fair:
+        return TakeOrder(min(-target.pos, ask_size), ask, "exit")
+    mid = (bid + ask) / 2
+    if (not target.active or halted or now - target.last_entry < cfg.reentry_s
+            or (target.end - now) / 3600 < cfg.min_hours_left
+            or not cfg.price_band[0] <= mid <= cfg.price_band[1]
+            or deployed + cfg.stake_usd > cfg.max_deployed_usd
+            or exposure(target.pos, mid) >= cfg.max_pos_usd):
+        return None
+    room = cfg.max_one_way * cfg.max_deployed_usd - cfg.stake_usd
+    if fair - ask - fee_ask > cfg.edge_in and target.pos >= 0 and one_way[bearish(target, 1)] <= room:
+        return TakeOrder(min(cfg.stake_usd / ask, ask_size), ask, "take")
+    if bid - fair - fee_bid > cfg.edge_in and target.pos <= 0 and one_way[bearish(target, -1)] <= room:
+        return TakeOrder(-min(cfg.stake_usd / (1 - bid), bid_size), bid, "take")
+    return None
+
+
 class OptionMarkets:
     """Refresh the shared option strategy market universe and valuation inputs."""
 
@@ -175,9 +230,10 @@ class OptionMarkets:
 
 
 class Taker(OptionMarkets):
-    def __init__(self, api: Api, cfg: TakerConfig, out: Path, feeds=None):
+    def __init__(self, api: Api, cfg: TakerConfig, out: Path, feeds=None, version: str = ""):
         super().__init__(api, cfg, feeds)
         self.out = out
+        self.version = version  # the strategy record's version, written into each equity snapshot
         self.started = int(time.time())
         self.halted = False
         out.mkdir(parents=True, exist_ok=True)
@@ -258,6 +314,8 @@ class Taker(OptionMarkets):
                 "deployed": round(sum(exposure(t.pos, t.last_mid if t.last_mid is not None else 0.5) for t in self.books.values()), 2),
                 "markets": sum(t.active for t in self.books.values()), "resting": 0, "rewards": 0.0, "halted": self.halted,
                 "priced": sum(t.active and t.last_fair is not None for t in self.books.values())}
+        if self.version:
+            snap["version"] = self.version
         self._log("equity.jsonl", snap)
         self._save()
         return snap

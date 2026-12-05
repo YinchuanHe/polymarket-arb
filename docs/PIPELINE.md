@@ -8,10 +8,20 @@ Last verified operational snapshot on 2026-12-05, Shanghai time. Inspect Railway
 | --- | --- | --- |
 | Discovery | [Scanner](../pmarb/discovery.py), [maker markout](../pmarb/markout.py) | Public market, book, and trade data become structural arbitrage candidates, unsafe flags, and maker watchlists. Scan output is `data/scans-YYYYMMDD.jsonl`. |
 | Historical backtesting | [Backtest CLI](../pmarb/backtest.py), [replay code](../research/replay/) | Prepared historical order-book blocks produce maker and complete-set replay JSONL. The replays reuse maker quoting and simulated fill primitives. The CLI can also read forward paper data for review. |
-| Strategy | [Decision rules](../pmarb/strategy.py), [paper runner](../pmarb/paper.py), [options market data](../pmarb/taker.py) | Market data and inventory become desired maker quotes or entry and exit decisions. The options paper and live runners share market selection and signal rules. |
-| Orders | [Order handlers](../pmarb/orders.py), [live options runner](../pmarb/live_options.py) | Paper orders update simulated positions. Live options orders use price-protected fill-and-kill orders, a durable SQLite journal, confirmed trade sizes, and wallet balance reconciliation. The separate [reward-farm calibration runner](../pmarb/live.py) uses post-only orders. |
+| Strategy | [Strategy registry](../pmarb/registry.py) and [records](../strategies/), [maker rules](../pmarb/strategy.py), [paper runner](../pmarb/paper.py), [options rules and market data](../pmarb/taker.py) | Records choose which strategies run with which parameters. Market data and inventory become desired maker quotes or entry and exit decisions. The options paper and live runners share market selection and signal rules. |
+| Orders | [Paper fills](../pmarb/fills.py), [order handlers](../pmarb/orders.py), [live options runner](../pmarb/live_options.py) | Paper orders update simulated positions. Live options orders use price-protected fill-and-kill orders, a durable SQLite journal, confirmed trade sizes, and wallet balance reconciliation. The separate [reward-farm calibration runner](../pmarb/live.py) uses post-only orders. |
 
 A discovery candidate enters research review, then historical replay when suitable data exists. Forward paper trials run against current market data. An operator reviews the evidence before activation. For live options, each intent is journaled before submission. An unresolved submission blocks later orders while the operator reconciles it. Paper and live positions use separate stores.
+
+## Strategies as entities
+
+A strategy is a kind (code, registered in `pmarb/registry.py`) plus a record (data, one JSON file in `strategies/`). Only a new or changed kind needs a code change. The [README](../README.md#strategy-records) has the record format. The work is in three phases:
+
+1. **Done on the `strategy-registry` branch, not deployed.** Records, versions computed per strategy from its kind's modules and params, a paper runner that trades every paper-stage record, and `/status` and equity snapshots that carry the version. Options and maker code no longer share modules, so a change to one leaves the other's version alone. A replay of recorded venue inputs checks that `opt1` decides exactly as before.
+2. **Next.** Records move to a `registry` branch that the paper service and the Hong Kong worker pull, so a record change needs no deploy. Add commands to start a trial, score it and record an approval, with an audit log. Trial manifests and the portal use the strategy version instead of the git commit, and the portal lists records instead of fixed run names.
+3. **Then.** A generic live runner that takes a record and an approval, sizes from the approved capital and refuses a record whose version differs from the evidence. Each live strategy gets its own wallet and systemd service.
+
+Deploying phase 1 to `paper-trials` changes its deployment, so it must wait until the w2 window ends on 2026-12-08 18:20:21 Shanghai time. Trial manifests still name the git commit until phase 2.
 
 ## Portal design and data sources
 

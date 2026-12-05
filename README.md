@@ -10,8 +10,8 @@ See the [pipeline design and handoff](docs/PIPELINE.md) for module boundaries, p
 | --- | --- | --- |
 | Discovery | `pmarb.discovery`, `pmarb.markout` | Structural arbitrage candidates and a maker watchlist, plus trade-tape evidence for evaluating new ideas. |
 | Backtest | `pmarb.backtest`, `research/replay` | Historical fill simulations from prepared order-book blocks and forward paper results from Railway. |
-| Strategy | `pmarb.strategy` | Desired maker quotes and option-implied entry or exit decisions. `pmarb.paper` and `pmarb.taker` supply market data and track each run. |
-| Orders | `pmarb.orders` | Applies simulated fills and quote changes, or submits, cancels and reconciles the existing calibration orders through the configured broker. |
+| Strategy | `pmarb.registry`, `pmarb.taker`, `pmarb.strategy` | [Strategy records](#strategy-records) choose what runs with which parameters. `pmarb.taker` makes option-implied entry and exit decisions; `pmarb.strategy` makes maker quotes, which `pmarb.paper` trades. |
+| Orders | `pmarb.fills`, `pmarb.orders` | `pmarb.fills` applies simulated fills and quote changes. `pmarb.orders` submits, cancels and reconciles real orders through the configured broker. |
 
 Record each discovery hypothesis in [the trial log](research/TRIALS.md) and use the [research workflow](research/README.md) to prepare historical inputs. Review replay results before configuring a paper run. The discovery scanner produces research leads. The paper runner uses its configured strategies.
 
@@ -129,11 +129,9 @@ Samples markets across volume tiers, pulls their taker fills and per-minute midp
 ## Paper trader
 
 ```bash
-python -m pmarb.paper
-```
-
-```bash
-python -m pmarb.paper --report
+python -m pmarb.registry list     # strategy records, stages and versions
+python -m pmarb.registry run      # trade every paper-stage record; python -m pmarb.paper does the same
+python -m pmarb.registry report
 ```
 
 **Stopped on 2026-12-02** after 25 hours: −$67.76 on $5,559 filled, in line with the historical replay. The service no longer runs it; its record stays readable. What it did: it tested the small-size maker strategy without placing orders. It rests a virtual $20 bid and ask at the best prices of up to 20 liquid, tight, fee-paying markets, skipping the categories where makers lost in the markout study and anything within a day of resolution or kick-off. When the spread is three ticks or more it quotes one tick inside it on both sides, so it is first in line; with two ticks only the side with the longer queue steps in. Where it can only join the best price, it skips a side whose queue is worth more than 2% of the market's 24h volume. Fills come from the public trade tape under pessimistic queue rules for joined levels and an optimistic one for improved levels (see the module docstring). That tape is cached for five minutes per URL, so each poll asks for a fresh copy. Because even a fresh copy trails the book by a few seconds, an order is also filled as soon as the other side of the book moves past its price, and an order that was pulled still takes the trades that happened while it rested. Quotes are pulled for ten minutes after a $2,000 taker trade or a 2c move between polls, and everything halts at a $200 loss. It also estimates the liquidity reward its resting orders would earn, using Polymarket's published scoring and assuming every other order in the book is credited in full. The estimate is logged as `rewards` beside the P&L and is not part of it. State and logs live in `data/paper/run<N>/`, so a restart carries on; `N` changes whenever the fill rules do, so results under different rules never mix.
@@ -144,9 +142,25 @@ A third strategy, `pmarb/taker.py`, takes liquidity instead of providing it. For
 
 It polls over REST every 20 seconds, so it reacts slower than a live bot would. That makes the adverse-selection side of the result pessimistic and the fill side roughly fair.
 
+### Strategy records
+
+A strategy is a kind plus a record. The kind is code, registered in `pmarb/registry.py`: its parameter type, its paper runner, and the modules whose source decides its behaviour (`options`, `farm`, `spread`). The record is one JSON file in [`strategies/`](strategies/), named after its id:
+
+```json
+{"id": "opt1", "kind": "options", "stage": "paper", "aliases": ["options"], "params": {"edge_in": 0.05, "...": "every parameter"}}
+```
+
+- The id names the strategy's state directory (`data/paper/<id>/`) and its status API run.
+- `stage` is `paper` (the paper service trades it) or `retired` (its history is served; nothing trades).
+- `params` lists every parameter of the kind, so the record states exactly what runs and a changed default in code cannot alter it.
+
+A strategy's version is a hash of its kind's modules and its params, shown by `list` and `/status` and written into every equity snapshot. Retune by adding a record with a new id; retire by changing `stage`. Neither touches code. Changing a kind's modules gives every record of that kind a new version, which has to earn promotion again. Deploying changes to anything else, including other kinds, leaves the version unchanged. A test (`tests/test_registry.py`) checks that each kind's module list covers everything its code imports.
+
+`tests/test_options_replay.py` replays recorded venue inputs through `opt1` and checks the fills and equity against those produced by the commit named in the fixture. A deliberate change to the options decisions needs a regenerated fixture (`tests/options_replay.py`).
+
 ### Isolated Railway deployment
 
-The Docker image starts `pmarb.paper` and stores results under `/data/paper`. Deploy the `trading-pipeline` branch to its own Railway service with a dedicated volume mounted at `/data`. Use a separate service and volume when evaluating changes alongside an active trial.
+The Docker image runs `pmarb.registry run`, which trades every paper-stage record in `strategies/` and stores results under `/data/paper/<id>`. Deploy the `trading-pipeline` branch to its own Railway service with a dedicated volume mounted at `/data`. Use a separate service and volume when evaluating changes alongside an active trial.
 
 ### Pipeline monitor
 
@@ -164,7 +178,7 @@ Set `STATUS_TOKEN` in the environment and the paper trader also serves a read-on
 curl -H "Authorization: Bearer $STATUS_TOKEN" https://your-host/status
 ```
 
-`/status` returns the config, running commit, latest equity, positions, resting orders and each market's reward settings and estimated reward so far. `/fills?since=TS` and `/equity?since=TS` return logged rows after a timestamp. With no `run` it shows the stopped spread strategy. Add `run=farm` to read the reward farm (`run=farm1` for its first version), or `run=options` for the option-implied strategy. `/health` needs no token. Nothing can be changed through it; strategy changes go through git.
+`/status` returns the strategy record and version, config, running commit, latest equity, positions, resting orders and each market's reward settings and estimated reward so far. `/fills?since=TS` and `/equity?since=TS` return logged rows after a timestamp. Add `run=` with a record's id or alias: `run=opt1` (alias `options`) for the option-implied strategy, `run=farm2` (alias `farm`) for the reward farm, `run=farm1` for its first version. With no `run` it shows the stopped spread strategy (`run2`). `/health` needs no token. Nothing can be changed through it; strategy changes are record changes.
 
 ## Real-money calibration (not running anywhere)
 

@@ -30,35 +30,32 @@ It pulls its quotes for a cooldown after a large taker trade or a fast move.
 It also estimates the liquidity reward its resting orders would earn (see
 reward_share). That estimate is logged next to the P&L and is never part of it.
 
-Two strategies run side by side, each with its own cash, state and logs:
+This module trades two strategy kinds, each with its own cash, state and logs:
 
 - "spread" (above): quote the best prices of liquid, tight markets and earn the spread;
 - "farm": quote the minimum size that earns liquidity rewards, set back from the
   midpoint, in the markets where that is estimated to pay most per dollar. It is
   there to measure whether those rewards outweigh what the fills cost.
 
-A third, "options" (pmarb/taker.py), takes liquidity in crypto target-price markets
-when the price is far from option-implied value. It runs in the same loop.
-State lives in data/paper/run<N>/ so a restart carries on where it stopped; N is
-Config.run, which changes with the fill rules so that each set starts from a clean slate. Set
-STATUS_TOKEN to also serve a read-only HTTP view of the run (pmarb/status.py).
+Which strategies run, with which parameters, comes from the strategy records read by
+pmarb/registry.py, which also runs the options taker (pmarb/taker.py) in the same loop.
+Each record keeps its state in data/paper/<id>/ so a restart carries on where it stopped.
+Set STATUS_TOKEN to also serve a read-only HTTP view of every record (pmarb/status.py).
 """
 
 from __future__ import annotations
 
-import argparse
 import json
-import os
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
 from .api import Api, token_ids
+from .fills import Order, apply_trades, book_paper_fill, crossed_fill, exposure, match_paper_orders, update_paper_orders
 from .markout import normalize
-from .orders import Order, apply_trades, book_paper_fill, crossed_fill, match_paper_orders, update_paper_orders
 from .strategy import (
-    FARM, Config, _when, category, desired_quotes, exposure, farm_quotes, maker_quotes,
+    FARM, Config, _when, category, desired_quotes, farm_quotes, maker_quotes,
     reward_share, reward_terms, select_farm, select_markets,
 )
 
@@ -91,8 +88,9 @@ class Book:
 
 
 class Paper:
-    def __init__(self, api: Api, cfg: Config, out: Path):
+    def __init__(self, api: Api, cfg: Config, out: Path, version: str = ""):
         self.api, self.cfg, self.out = api, cfg, out
+        self.version = version  # the strategy record's version, written into each equity snapshot
         self.books: dict[str, Book] = {}
         self.started = int(time.time())
         self.last_select = 0.0
@@ -204,6 +202,8 @@ class Paper:
             "rewards": round(sum(b.reward for b in self.books.values()), 4),
             "halted": self.halted,
         }
+        if self.version:
+            snap["version"] = self.version
         self._log("equity.jsonl", snap)
         self._save()
         return snap
@@ -250,78 +250,11 @@ class Paper:
             print(f"{self.cfg.strategy} cycle failed: {e}", flush=True)
 
 
-def run(traders: list[Paper], cycles: int | None) -> None:
-    """Poll every trader in turn, forever or for a fixed number of rounds."""
-    n = 0
-    while cycles is None or n < cycles:
-        t0 = time.time()
-        for trader in traders:
-            trader.step()
-        n += 1
-        if cycles is None or n < cycles:
-            time.sleep(max(0.0, traders[0].cfg.poll_s - (time.time() - t0)))
-
-
-def report(out: Path, cfg: Config) -> str:
-    def rows(name):
-        path = out / name
-        return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
-
-    fills, equity = rows("fills.jsonl"), rows("equity.jsonl")
-    if not equity:
-        return "no paper-trading data yet"
-    hours = (equity[-1]["ts"] - equity[0]["ts"]) / 3600
-    volume = sum(f["shares"] * f["price"] for f in fills)
-    # Spread captured at the fill, against the midpoint seen in the same poll.
-    captured = sum(f["shares"] * (f["mid"] - f["price"]) * (1 if f["side"] == "bid" else -1) for f in fills)
-    last = equity[-1]
-    lines = [
-        f"Paper run: {hours:.1f} h, {len(equity)} polls, {last['markets']} markets quoted{' (HALTED by stop-loss)' if last['halted'] else ''}",
-        f"Fills: {len(fills)}  traded ${volume:,.2f}  spread captured at fill ${captured:+.2f}",
-        f"P&L: {last['pnl']:+.2f} on ${cfg.start_cash:,.0f}  (deployed now ${last['deployed']:.2f}, "
-        f"worst {min(e['pnl'] for e in equity):+.2f}, best {max(e['pnl'] for e in equity):+.2f})",
-        f"Estimated liquidity rewards: ${last.get('rewards', 0.0):.2f} (not included in P&L)",
-    ]
-    by = {}
-    for f in fills:
-        g = by.setdefault(f["slug"], [0, 0.0])
-        g[0] += 1
-        g[1] += f["shares"] * f["price"]
-    for slug, (n, vol) in sorted(by.items(), key=lambda kv: -kv[1][1])[:10]:
-        lines.append(f"  {n:>3} fills  ${vol:>8,.2f}  {slug[:70]}")
-    return "\n".join(lines)
-
-
 def main() -> None:
-    p = argparse.ArgumentParser(description="Paper trader for the small-size maker strategy (no real orders)")
-    p.add_argument("--cycles", type=int, help="stop after this many polls")
-    p.add_argument("--report", action="store_true")
-    p.add_argument("--out", default="data/paper")
-    args = p.parse_args()
-    cfg = Config()
-    out = Path(args.out) / f"run{cfg.run}"
-    from .taker import Taker, TakerConfig  # here, because taker.py imports from this module
+    """`python -m pmarb.paper` runs the strategy records, as it did before they existed."""
+    from .registry import main as registry_main
 
-    farm_out = Path(args.out) / FARM.run
-    opt_cfg = TakerConfig()
-    opt_out = Path(args.out) / opt_cfg.run
-    if args.report:
-        print(report(out, cfg))
-        print("\nReward farm\n" + report(farm_out, FARM))
-        print("\nOption-implied value\n" + report(opt_out, opt_cfg))
-        return
-    token = os.environ.get("STATUS_TOKEN")
-    if token:  # optional read-only view of the run; see pmarb/status.py
-        from .status import serve
-
-        port = int(os.environ.get("PORT", "8080"))
-        serve(out, cfg, token, port, runs={"farm": (farm_out, FARM), "farm1": (Path(args.out) / "farm1", FARM),
-                                             "options": (opt_out, opt_cfg)})
-        print(f"status endpoint listening on :{port}", flush=True)
-    api = Api()
-    # The spread strategy was stopped at the 24-hour review on 2026-12-02 (-$67.76 on $5,559 filled).
-    # Its record in run2 stays readable through the status endpoint; nothing trades it any more.
-    run([Paper(api, FARM, farm_out), Taker(api, opt_cfg, opt_out)], args.cycles)
+    registry_main()
 
 
 if __name__ == "__main__":

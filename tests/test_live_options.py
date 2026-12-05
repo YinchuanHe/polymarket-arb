@@ -9,8 +9,7 @@ from pmarb.live_options import (
     MIN_FIRST_TRIAL, Journal, LiveOptions, OrderRequest, activate, qualify, units, version,
 )
 from pmarb.promotion import Trial
-from pmarb.strategy import TakeOrder
-from pmarb.taker import Target
+from pmarb.taker import TakeOrder, Target
 
 
 class Broker:

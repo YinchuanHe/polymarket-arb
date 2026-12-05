@@ -50,8 +50,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from .api import Api, token_ids
-from .orders import DryBroker, LiveOrder, LiveOrders, Order, SdkBroker, location_allowed, make_broker, tick_str
-from .strategy import Config, category, exposure, farm_quotes, reward_share, reward_terms, select_farm
+from .fills import Order
+from .orders import DryBroker, LiveOrder, LiveOrders, SdkBroker, location_allowed, make_broker, tick_str
+from .strategy import Config, category, farm_quotes, reward_share, reward_terms, select_farm
 
 HARD_BUDGET_USD = 300.0  # ceilings no configuration can exceed without editing this file
 HARD_ORDER_USD = 50.0
