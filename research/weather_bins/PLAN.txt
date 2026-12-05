@@ -1,0 +1,10 @@
+Trial 19, written 2026-12-05 before any result was seen.
+Question: are temperature bins mispriced on their own, one day ahead, so that no forecast is needed?
+Universe: every city and measure the promoted account ever traded (102 event prefixes), event dates every third day
+from 2026-10-01 to 2026-11-30 (21 dates), every bin of every event that existed.
+Decision time: 12:00 UTC on the day before the event date. Price: the hourly price-history point at or just before
+it (a midpoint or last price, not an executable one).
+Cells (6): YES price in [0.03,0.08) [0.08,0.15) [0.15,0.25) [0.25,0.40) [0.40,0.70) [0.70,0.97]. Measure: how often
+YES won minus the price, t clustered by date. One pooled cut: NO on bins priced 0.10-0.60.
+Selection test (1): among bins in the same price bucket and events, did the bins the account bought NO in lose (for
+YES) more often than the ones it did not buy?

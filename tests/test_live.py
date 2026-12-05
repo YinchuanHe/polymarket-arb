@@ -225,3 +225,8 @@ def test_the_remote_view_reads_everything_but_can_only_stop(tmp_path):
         srv.shutdown()
     with pytest.raises(ValueError):
         serve(tmp_path, "", 0)
+
+
+def test_it_picks_markets_by_the_rules_of_the_paper_run_that_was_tested():
+    farm = LiveConfig().farm()
+    assert "weather" in farm.exclude and farm.min_hours_to_end == 72.0

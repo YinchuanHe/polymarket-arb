@@ -1,0 +1,98 @@
+Trial 19, 2026-12-05. An account promoted in a post for weather markets, and whether its edge can be had without a forecast.
+Nothing here was traded. The account is one of four with the same name, picked out by a post that carries a referral link.
+
+1. The account: every fill against how its market resolved (research/weather_bins/analyze_account.py)
+   Polymarket's own figure for its trading profit is +56,048 on 1,122,853 traded; the rebuild below gives +56,697.
+   temperature fills 194547 unresolved or missing 839
+   all fills                      fills 193708 usd   1109139 pnl    +56697 =   +5.1%  t(event)  +5.0 t(day)  +4.6 days 256
+   maker                          fills 166764 usd    848415 pnl    +44730 =   +5.3%  t(event)  +4.5 t(day)  +4.2 days 256
+     maker BUY Yes                fills 106569 usd    307235 pnl    +20650 =   +6.7%  t(event)  +2.0 t(day)  +2.0 days 254
+     maker BUY No                 fills  35817 usd    367814 pnl    +18826 =   +5.1%  t(event)  +6.2 t(day)  +5.2 days 253
+     maker SELL Yes               fills  13838 usd     82051 pnl     +5261 =   +6.4%  t(event)  +1.5 t(day)  +1.5 days 251
+     maker SELL No                fills  10540 usd     91315 pnl        -7 =   -0.0%  t(event)  -0.0 t(day)  -0.0 days 251
+   taker                          fills  26944 usd    260724 pnl    +11967 =   +4.6%  t(event)  +3.2 t(day)  +3.0 days 175
+     taker BUY Yes                fills  14598 usd     93036 pnl     +4429 =   +4.8%  t(event)  +1.4 t(day)  +1.3 days 171
+     taker BUY No                 fills   9892 usd    154086 pnl     +6927 =   +4.5%  t(event)  +4.1 t(day)  +4.4 days 173
+     taker SELL Yes               fills   1492 usd      7066 pnl      +459 =   +6.5%  t(event)  +1.0 t(day)  +1.0 days 99
+     taker SELL No                fills    962 usd      6536 pnl      +152 =   +2.3%  t(event)  +0.8 t(day)  +0.8 days 111
+   maker BUY YES by price
+     0-0.03                       fills   5461 usd      4772 pnl    +11074 = +232.1%  t(event)  +1.7 t(day)  +1.7 days 189
+     0.03-0.08                    fills  15698 usd     21730 pnl     +5394 =  +24.8%  t(event)  +1.6 t(day)  +1.5 days 248
+     0.08-0.15                    fills  23327 usd     46888 pnl     +3075 =   +6.6%  t(event)  +0.8 t(day)  +0.9 days 252
+     0.15-0.25                    fills  30814 usd     86050 pnl     -3506 =   -4.1%  t(event)  -1.0 t(day)  -1.0 days 252
+     0.25-0.4                     fills  25801 usd    108710 pnl      -940 =   -0.9%  t(event)  -0.3 t(day)  -0.3 days 253
+     0.4-0.7                      fills   5219 usd     36851 pnl     +5395 =  +14.6%  t(event)  +3.4 t(day)  +3.8 days 212
+     0.7-1.01                     fills    249 usd      2233 pnl      +158 =   +7.1%  t(event)  +1.0 t(day)  +0.9 days 50
+   maker BUY NO by price
+     0-0.4                        fills    534 usd      4417 pnl      +952 =  +21.6%  t(event)  +0.9 t(day)  +0.9 days 59
+     0.4-0.6                      fills   4516 usd     41852 pnl     +4373 =  +10.4%  t(event)  +2.8 t(day)  +2.7 days 209
+     0.6-0.75                     fills  16113 usd    157468 pnl     +7013 =   +4.5%  t(event)  +3.7 t(day)  +3.5 days 252
+     0.75-0.9                     fills  14654 usd    164077 pnl     +6489 =   +4.0%  t(event)  +5.2 t(day)  +5.2 days 251
+   by month, maker / taker
+     maker 2026-02                fills     10 usd        85 pnl        -7 =   -8.7%  t(event)  -0.1 t(day)  -0.1 days 2
+     maker 2026-03                fills   3612 usd      7013 pnl       +78 =   +1.1%  t(event)  +0.4 t(day)  +0.4 days 9
+     maker 2026-04                fills  29948 usd    102431 pnl     +6222 =   +6.1%  t(event)  +2.8 t(day)  +3.7 days 32
+     maker 2026-05                fills  36325 usd    137456 pnl     +6597 =   +4.8%  t(event)  +1.4 t(day)  +1.5 days 34
+     maker 2026-06                fills  18089 usd     76635 pnl     +5637 =   +7.4%  t(event)  +1.4 t(day)  +1.4 days 32
+     maker 2026-07                fills  16244 usd     68794 pnl      +643 =   +0.9%  t(event)  +0.3 t(day)  +0.2 days 33
+     maker 2026-08                fills   7714 usd     40898 pnl     +4048 =   +9.9%  t(event)  +1.8 t(day)  +1.6 days 33
+     maker 2026-09                fills  20332 usd    123347 pnl     +1184 =   +1.0%  t(event)  +0.4 t(day)  +0.4 days 31
+     maker 2026-10                fills  16195 usd    104668 pnl     +3831 =   +3.7%  t(event)  +1.3 t(day)  +1.5 days 33
+     maker 2026-11                fills  17048 usd    169949 pnl    +15867 =   +9.3%  t(event)  +3.1 t(day)  +2.6 days 32
+     maker 2026-12                fills   1247 usd     17140 pnl      +631 =   +3.7%  t(event)  +0.4 t(day)  +0.7 days 4
+     taker 2026-02                fills     11 usd       157 pnl        -4 =   -2.9%  t(event)  -0.2 t(day)  -1.3 days 2
+     taker 2026-03                fills    894 usd      2632 pnl      +234 =   +8.9%  t(event)  +1.2 t(day)  +1.0 days 9
+     taker 2026-04                fills   6675 usd     37142 pnl     +2786 =   +7.5%  t(event)  +2.7 t(day)  +2.9 days 32
+     taker 2026-05                fills   4294 usd     33738 pnl     +2941 =   +8.7%  t(event)  +2.2 t(day)  +2.1 days 33
+     taker 2026-06                fills   5007 usd     60873 pnl     +2929 =   +4.8%  t(event)  +1.4 t(day)  +1.3 days 32
+     taker 2026-07                fills   5564 usd     65768 pnl      +363 =   +0.6%  t(event)  +0.2 t(day)  +0.2 days 33
+     taker 2026-08                fills   3492 usd     47191 pnl     +3476 =   +7.4%  t(event)  +2.2 t(day)  +2.8 days 33
+     taker 2026-09                fills   1006 usd     12967 pnl      -758 =   -5.8%  t(event)  -1.0 t(day)  -2.5 days 12
+     taker 2026-12                fills      1 usd       255 pnl        -0 =   -0.1%  t(event)  +0.0 t(day)  +0.0 days 1
+   maker buys by whole days before the end of the event day (UTC)
+     0 day(s)                     fills   3324 usd     20639 pnl     +4326 =  +21.0%  t(event)  +2.2 t(day)  +2.1 days 218
+     1 day(s)                     fills  77949 usd    377277 pnl    +31553 =   +8.4%  t(event)  +3.4 t(day)  +3.2 days 252
+     2 day(s)                     fills  54098 usd    262570 pnl     +2158 =   +0.8%  t(event)  +0.5 t(day)  +0.5 days 246
+     3 day(s)                     fills   3023 usd      5291 pnl      +375 =   +7.1%  t(event)  +0.9 t(day)  +1.3 days 14
+     4 day(s)+                    fills   2529 usd      4661 pnl     +1163 =  +24.9%  t(event)  +3.2 t(day)  +2.7 days 13
+   event days 255  total +56688  winning days 61%  mean/day +222 sd 766  worst -1765 best +4362  max drawdown 4640
+   bought per event day: median $3767 p90 $5070 max $7649
+   markets 26448 top 10 markets share of pnl 30%, top 100 111% | losing markets 12815
+
+2. The plan, written before the result
+   Trial 19, written 2026-12-05 before any result was seen.
+   Question: are temperature bins mispriced on their own, one day ahead, so that no forecast is needed?
+   Universe: every city and measure the promoted account ever traded (102 event prefixes), event dates every third day
+   from 2026-10-01 to 2026-11-30 (21 dates), every bin of every event that existed.
+   Decision time: 12:00 UTC on the day before the event date. Price: the hourly price-history point at or just before
+   it (a midpoint or last price, not an executable one).
+   Cells (6): YES price in [0.03,0.08) [0.08,0.15) [0.15,0.25) [0.25,0.40) [0.40,0.70) [0.70,0.97]. Measure: how often
+   YES won minus the price, t clustered by date. One pooled cut: NO on bins priced 0.10-0.60.
+   Selection test (1): among bins in the same price bucket and events, did the bins the account bought NO in lose (for
+   YES) more often than the ones it did not buy?
+
+3. The result (research/weather_bins/analyze_bins.py)
+   bins with a price within 3 hours of the decision time 11330 events 1030 dates 21
+   sum of YES prices per event: median 1.028 p10 0.993 p90 1.060
+   Buying YES at the day-ahead price, all bins
+     YES 0.03-0.08                    bins  1084 avg price 0.051 YES won 0.044  edge/share  -0.6c  per dollar  -12.5%  t -0.9  dates up 9/21
+     YES 0.08-0.15                    bins   722 avg price 0.110 YES won 0.105  edge/share  -0.4c  per dollar   -4.0%  t -0.4  dates up 9/21
+     YES 0.15-0.25                    bins   633 avg price 0.197 YES won 0.186  edge/share  -1.0c  per dollar   -5.2%  t -0.6  dates up 9/21
+     YES 0.25-0.4                     bins   976 avg price 0.323 YES won 0.341  edge/share  +1.8c  per dollar   +5.5%  t +1.4  dates up 12/21
+     YES 0.4-0.7                      bins   901 avg price 0.489 YES won 0.476  edge/share  -1.3c  per dollar   -2.7%  t -1.2  dates up 8/21
+     YES 0.7-0.971                    bins    12 avg price 0.765 YES won 0.917  edge/share +15.2c  per dollar  +19.8%  t +1.8  dates up 10/11
+   Pooled: buying NO on bins priced 0.10-0.60
+     NO, all such bins                bins  2920 avg price 0.307 YES won 0.306  edge/share  +0.1c  per dollar   +0.1%  t +0.2  dates up 9/21
+     NO, first half of dates          bins  1379 avg price 0.308 YES won 0.309  edge/share  -0.1c  per dollar   -0.2%  t -0.2  dates up 4/10
+     NO, second half                  bins  1541 avg price 0.307 YES won 0.304  edge/share  +0.3c  per dollar   +0.4%  t +0.8  dates up 5/11
+   Selection: bins priced 0.10-0.60, by what the account did
+     it bought NO                     bins   654 avg price 0.300 YES won 0.275  edge/share  +2.4c  per dollar   +3.5%  t +1.9  dates up 13/21
+     it bought YES                    bins   628 avg price 0.307 YES won 0.309  edge/share  -0.2c  per dollar   -0.3%  t -0.2  dates up 10/21
+     both                             bins   147 avg price 0.319 YES won 0.340  edge/share  -2.1c  per dollar   -3.1%  t -0.7  dates up 7/19
+     neither                          bins  1491 avg price 0.309 YES won 0.315  edge/share  -0.6c  per dollar   -0.9%  t -0.8  dates up 8/21
+     0.1-0.25 it bought NO            bins   254 avg price 0.172 YES won 0.142  edge/share  +3.1c  per dollar   +3.7%  t +1.2  dates up 13/21
+     0.1-0.25 it did not buy NO       bins   804 avg price 0.161 YES won 0.163  edge/share  -0.2c  per dollar   -0.2%  t -0.1  dates up 10/21
+     0.25-0.4 it bought NO            bins   244 avg price 0.323 YES won 0.324  edge/share  -0.1c  per dollar   -0.2%  t -0.0  dates up 12/21
+     0.25-0.4 it did not buy NO       bins   683 avg price 0.324 YES won 0.344  edge/share  -2.1c  per dollar   -3.0%  t -1.5  dates up 8/21
+     0.4-0.6 it bought NO             bins   156 avg price 0.471 YES won 0.417  edge/share  +5.4c  per dollar  +10.3%  t +1.7  dates up 14/21
+     0.4-0.6 it did not buy NO        bins   622 avg price 0.478 YES won 0.473  edge/share  +0.5c  per dollar   +1.0%  t +0.3  dates up 10/21
