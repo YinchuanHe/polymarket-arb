@@ -2,6 +2,8 @@
 
 Polymarket strategy research, historical replay, forward paper trading and order execution.
 
+See the [pipeline design and handoff](docs/PIPELINE.md) for module boundaries, portal behavior, Railway service ownership, and the options trial record.
+
 ## Trading pipeline
 
 | Stage | Module | Output |

@@ -29,6 +29,8 @@ Correction, 2026-12-03: until this date the paper service's P&L left out any mar
 
 ## Decision gates
 
+These are historical research criteria. See the [pipeline handoff](../docs/PIPELINE.md#options-trial-and-promotion-decisions) for the later version-bound options trial and its authorized live tier.
+
 Set on 2026-12-02, before the results were in, so they cannot be moved to fit them. Paper testing ends on 2026-12-09 whatever the outcome.
 
 | Date (UTC) | Strategy | Passes when | If it passes | If it fails |

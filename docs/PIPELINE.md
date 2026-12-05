@@ -1,0 +1,53 @@
+# PolyTrading pipeline design and handoff
+
+Last verified operational snapshot on 2026-12-05, Shanghai time. Inspect Railway for current deployment state. The [README](../README.md) has run commands, configuration names, and test instructions.
+
+## Modules and handoffs
+
+| Stage | Owner | Inputs and outputs |
+| --- | --- | --- |
+| Discovery | [Scanner](../pmarb/discovery.py), [maker markout](../pmarb/markout.py) | Public market, book, and trade data become structural arbitrage candidates, unsafe flags, and maker watchlists. Scan output is `data/scans-YYYYMMDD.jsonl`. |
+| Historical backtesting | [Backtest CLI](../pmarb/backtest.py), [replay code](../research/replay/) | Prepared historical order-book blocks produce maker and complete-set replay JSONL. The replays reuse maker quoting and simulated fill primitives. The CLI can also read forward paper data for review. |
+| Strategy | [Decision rules](../pmarb/strategy.py), [paper runner](../pmarb/paper.py), [options market data](../pmarb/taker.py) | Market data and inventory become desired maker quotes or entry and exit decisions. The options paper and live runners share market selection and signal rules. |
+| Orders | [Order handlers](../pmarb/orders.py), [live options runner](../pmarb/live_options.py) | Paper orders update simulated positions. Live options orders use price-protected fill-and-kill orders, a durable SQLite journal, confirmed trade sizes, and wallet balance reconciliation. The separate [reward-farm calibration runner](../pmarb/live.py) uses post-only orders. |
+
+A discovery candidate enters research review, then historical replay when suitable data exists. Forward paper trials run against current market data. An operator reviews the evidence before activation. For live options, each intent is journaled before submission. An unresolved submission blocks later orders while the operator reconciles it. Paper and live positions use separate stores.
+
+## Portal design and data sources
+
+[PolyTrading portal](https://pipeline-portal-production.up.railway.app) serves an authenticated, read-only view. The [portal source](../portal/) contains the page, client logic, server, and data adapters. Each surface distinguishes unavailable data from a real zero or empty result.
+
+| View | Scope | Source |
+| --- | --- | --- |
+| Dashboard | Real-money net P&L after fees, deployed capital, active strategies, equity, drawdown, execution health, and last fill | Live options SQLite journal at `options-live/options.sqlite` beneath `PORTAL_DATA_DIR` |
+| Orders & Fills | Live order intents, reconciliation, and confirmed fills | Same live journal |
+| Discovery | Latest structural candidates and maker watchlist | `scans-*.jsonl` |
+| Backtests | Historical replay outputs | `replay/*.jsonl` |
+| Trials | Paper equity, simulated fills, positions, service comparison, and promotion status | Private paper status APIs, `PORTAL_TRIAL`, and optional `trials/options-report.json` |
+
+The Dashboard is the default view. All paper activity belongs in Trials. The browser calls the portal's authenticated API, and the server calls the paper services over Railway private networking. Paper status tokens stay server-side. Portal login uses the `operator` account and the Railway service's `PORTAL_PASSWORD`. Each paper chart shows a recent window from the status API. Full-window promotion assessment uses the complete equity log. Transferred SQLite artifacts need transaction-consistent snapshots.
+
+At the last verification, both paper feeds supplied real snapshots. Live journal, discovery, and replay feeds had no connected artifacts in the deployed portal. The portal reads those artifacts when present and leaves their production feeds unconnected until a source is configured.
+
+## Railway ownership
+
+Project `hong-kong-proxy`, environment `production`.
+
+| Service | Role | Release and storage |
+| --- | --- | --- |
+| `paper-trader` | Original options paper run `opt1` and reward-farm paper state | Tracks the GitHub `paper-trader` branch. Owns the original `/data` volume. |
+| `pipeline-paper` | Independent validation of the pipeline build in paper mode | Uploaded from `trading-pipeline`. The root Dockerfile starts only `pmarb.paper`. Owns a separate `/data` volume. |
+| `pipeline-portal` | Read-only web portal | Uploaded from `trading-pipeline` with `portal/` as the Docker context. Owns its artifact volume and reads both paper services' private status APIs. |
+| `hk-proxy` | Existing project infrastructure | Separate service. |
+
+When deploying, use a named target so a portal or validation update cannot replace `paper-trader`. Check the original run's deployment ID and recent paper polls before and after the change. Service and run name belong together in monitoring and evidence records because both paper services can use `opt1`.
+
+## Options trial and promotion decisions
+
+- The approved first live tier has a **$100 total capital cap and $20 loss limit**. This is conditional on qualifying paper evidence and a passing eligibility check. Local direct eligibility returned blocked during the build. Real-money execution was tested with simulated and SDK-backed fixtures.
+- The first options trial observed `paper-trader / opt1` from **2026-12-04 00:40:33 to 2026-12-07 00:40:33 Shanghai time**. It started at **$1,436.03** equity under commit `4a536136c5f4fafe1e9195d4fc81551801598f35`, with a 300-second maximum gap between observations.
+- On **2026-12-05 at 10:45 Shanghai time**, Railway deployed `10d3449d52743f74fc274334f783e3c0a1b2cdb8` to `paper-trader`. This preceded the portal deployment. The paper service kept producing data, and the portal flags the version change. The mixed-version window cannot qualify under the original manifest.
+- [Promotion](../pmarb/promotion.py) checks the completed window, positive incremental net equity, continuity, halt state, and the configured drawdown limit when applicable. A higher tier requires a fresh qualifying trial in the current live journal and explicit approval of the new capital and loss limits. The live runner checks eligibility before initializing its broker.
+- The older [research decision table](../research/TRIALS.md#decision-gates) records separate experimental criteria and proposed budgets. For the options workflow on `trading-pipeline`, use the version-bound activation rules and the explicit limits above.
+
+The original trial manifest and approval were stored in ignored `data/trials/` files and summarized in the portal configuration. The dates, commit, baseline, gap limit, and approved amounts are recorded here so a fresh checkout can recover the context without those local files. Equity files, raw fills, wallet state, and credentials remain outside Git.
