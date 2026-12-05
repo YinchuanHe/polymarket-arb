@@ -23,6 +23,7 @@ Scripts take a working directory or file paths as arguments and write there; not
 | Threshold ladders, deadline ladders, split + convert, niche map | `structure/ladder_scan.py`, `deadline_scan.py`, `split_convert.py`, `niche_map.py` | One real ladder violation, not worth the capital lock-up. Split + convert does not make the kept outcomes free: they cost about their own ask. |
 | Obscure event markets: open a week or more with under $500 traded | `obscure/collect.py`, `collect_trades.py`, `analyze.py` | No mispricing outside elections: every cell is within two standard errors of zero. Sorting by final volume instead shows a false +12c to +16c. Trades there are about $10 each, so even a real edge would not carry $1,000. |
 | Temperature bins one day ahead, and an account promoted for weather markets | `weather_bins/PLAN.txt`, `pull_fills.py`, `outcomes.py`, `analyze_account.py`, `collect_bins.py`, `analyze_bins.py` | The account is real: +5.1% on $1.11M, mostly by resting orders bought the day before. The bins are priced right at the midpoint, so buying NO across the board makes nothing. Its edge is its choice of bins. |
+| Bundle contracts bought below the product of their legs | `bundles/PLAN.txt`, `pull.py`, `report.py` | Bundles are sold by market makers quoting in 400 ms. Buyers pay 1.5c over the product and lost 8.4%; the few buys under the product lost too. Nothing here for a buyer, and quoting is not a $1,000 job. |
 
 ## Rules for calling something a result
 
