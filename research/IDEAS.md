@@ -70,3 +70,4 @@ Temperature bins moved back to the pool as idea 17 after the leaderboard sweep.
 | 8. Leaderboard sweep | Done as a source, not a strategy: 3,459 accounts across 11 categories. It produced idea 17 |
 | 14. Economic-print bins against nowcasts | $73k a day and a few prints a month: too few independent bets to learn from |
 | 15. "Will X be said" markets | The 50th account on the month's board made $179 |
+| 18. Bundles bought below the product of their legs (from a post, 2026-12-05) | Bundles have no book: a market maker quotes each one in 400 ms. 550 leaderboard accounts lost $1.14M on $13.6M of them. 1.3% of buys were 2c under the product, and those lost 1.2c a share (t −0.3). The quoters' side made +0.1% on $12.6M. Trial 20, `reports/2026-12-05/bundles.txt` |

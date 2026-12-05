@@ -1,0 +1,61 @@
+Bundle ("Combo") contracts and the rule "buy below the product of the legs", 2026-12-05.
+Plan: research/bundles/PLAN.txt, written before any position was read. Scripts: research/bundles/pull.py, report.py.
+
+Where the idea came from
+   A post on X (2026-12-05, 9,600 views) says a bot made $424k over 73,695 trades by multiplying the prices of
+   a bundle's legs and buying when the bundle sold 2c or more under that product. The account it links to
+   ("justdance", through a referral link) has 408,582 trades and $2.2M of profit, all of it on Bitcoin price
+   markets; its bundle profit is exactly zero. No account behind the claim was found.
+
+How bundles trade
+   A bundle pays 1 if every leg wins. It has no order book. A buyer asks for a price; market makers have 400 ms to
+   quote; the buyer gets the best quote and 5 to 10 seconds to accept; the maker may get a last look. 40,000 or
+   more markets can be legs, nearly all sports. The buyer's fee was 2.9% of cost on these positions.
+   So the seller of every bundle is a professional quoting in 400 ms, not another retail trader.
+
+1. All resolved bundle positions of the leaderboard accounts that hold any
+   positions 154991, accounts 580, quoters (20 or more NO positions) 28
+   buyers: YES, account does not quote            52051 positions   550 accounts (158 ahead)  cost $  13,566,210  net $ -1,138,410 (-8.4%, t -1.8 over 178 days)  fees $396,819
+   quoters: NO (the other side of a buy)          90741 positions    28 accounts (10 ahead)  cost $  12,596,665  net $    +10,095 (+0.1%, t 0.1 over 177 days)  fees $0
+   quoters: YES (bought back from a seller)       12175 positions    24 accounts (11 ahead)  cost $     457,271  net $   +102,742 (+22.5%, t 1.6 over 174 days)  fees $3,812
+
+2. Price paid against the product of the leg prices: a random sample of the buyers' positions
+   usable 11814 of 12000; left out: {'no entry price': 175, 'a leg with no price in the 30 minutes before': 11}
+   price with fees minus product: median +0.0147, 10th percentile +0.0034, 90th +0.0538; before fees the median is +0.0070
+   every buy                                n 11814  accounts 350  price 0.228  product 0.203  won 0.190  a share -0.0380 (t -5.86, 178 days)  halves -0.028 / -0.048  dollars -338,704 on 3,376,194
+   THE RULE: price <= product - 0.02        n   158  accounts  29  price 0.322  product 0.390  won 0.310  a share -0.0117 (t -0.29, 76 days)  halves +0.111 / -0.134  dollars +4,406 on 28,122
+     the rule, without its biggest account  n    90  accounts  28  price 0.333  product 0.407  won 0.411  a share +0.0783 (t 1.47, 56 days)  halves +0.207 / -0.050  dollars +7,587 on 24,240
+     the rule, price 0.10 to 0.90           n   137  accounts  24  price 0.361  product 0.429  won 0.343  a share -0.0184 (t -0.41, 69 days)  halves +0.144 / -0.178  dollars +3,421 on 27,183
+   price within 2c of the product           n  7264  accounts 248  price 0.136  product 0.127  won 0.108  a share -0.0287 (t -5.12, 175 days)  halves -0.018 / -0.040  dollars -32,663 on 771,347
+   price >= product + 0.02                  n  4392  accounts 260  price 0.377  product 0.321  won 0.322  a share -0.0543 (t -5.43, 178 days)  halves -0.042 / -0.066  dollars -310,447 on 2,576,725
+   two legs from the same event             n   496  accounts  92  price 0.307  product 0.232  won 0.242  a share -0.0654 (t -3.16, 123 days)  halves -0.055 / -0.076  dollars -24,802 on 75,822
+   buys that meet the rule: 1.3%, from 29 of 350 accounts
+   how often bundles win, by product:
+      product 0.00-0.05: n  3218  product 0.017  price 0.027  won 0.020
+      product 0.05-0.15: n  2770  product 0.096  price 0.120  won 0.086
+      product 0.15-0.30: n  2629  product 0.219  price 0.253  won 0.186
+      product 0.30-0.50: n  2090  product 0.392  price 0.428  won 0.371
+      product 0.50-0.70: n   892  product 0.574  price 0.610  won 0.580
+      product 0.70-1.00: n   215  product 0.783  price 0.810  won 0.767
+
+Reading
+   - Buyers pay a median 1.5c over the product, fee included (0.7c before the fee). 550 accounts taken from the
+     profit leaderboards lost $1.14M on $13.6M of bundles; 158 of them are ahead. Buyers in general did worse
+     than these, since these were picked for being profitable overall.
+   - The rule fails. Only 1.3% of buys were 2c or more under the product, and those 158 lost 1.2c a share
+     (t -0.3), with opposite signs in the two halves. The plan asked for 300 positions, t 3 and one sign.
+   - A price under the product is not a discount: across those 158 the bundle won 31% of the time against a
+     product of 39%. When a quoter sells under the product, the leg prices on the book are the stale side.
+   - The product is slightly too high everywhere (20.3% against 19.0% won), so legs that buyers pick are a
+     little overpriced on the book to begin with.
+   - The money is on the quoters' side, and it is thin: selling bundles made +0.1% on $12.6M; buying them back
+     from holders who sell early made +22.5% on $0.46M (t 1.6). Quoting means pricing 40,000 sports legs in
+     400 ms and posting 1 minus the price for every share. That is not a $1,000 job.
+
+What was looked at, in order (so the count of tries is honest)
+   1. A first sample of 3,000 YES positions, buyers and quoters mixed. The rule showed +6.6c a share (t 2.3,
+      252 positions), nearly half of them one quoter's buy-backs.
+   2. Quoters were then separated (20 or more NO positions) and 12,000 buyers' positions sampled. That is the
+      table above. The plan said every position; the sample was taken to keep the leg-price pull under an hour.
+
+Verdict: dropped. Idea 18 in research/IDEAS.md, trial 20 in research/TRIALS.md.

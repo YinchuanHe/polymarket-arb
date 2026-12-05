@@ -1,0 +1,23 @@
+Screen: bundle ("Combo") contracts bought below the product of their legs. Written 2026-12-05 before any position data was read.
+
+Source: a post on X (2026-12-05) claiming a bot earned $424k over 73,695 trades by buying bundles priced at
+least 2c below the product of the leg prices and holding to settlement. The account the post links to trades
+Bitcoin price markets and has no bundle profit, so the claim has no account behind it.
+
+Data: every resolved bundle position of the leaderboard accounts that have any bundle profit or loss (588 of
+3,470), from the public /v2/positions/combos feed. For each position: price paid with fees, the legs, the result.
+Leg price = last CLOB price-history point (1-minute) at or before the entry time, for the leg's outcome token.
+Product = the leg prices multiplied. Positions with a leg that has no price within 30 minutes before entry are left out
+and counted.
+
+Questions, in order:
+1. What do buyers pay against the product? (median of fee-inclusive price minus product)
+2. The post's rule: buys with fee-inclusive price <= product - 0.02. Pass = profit per dollar > 0 with t >= 3
+   clustered by entry day, positive in both halves by time, at least 300 positions.
+3. Reported without a pass mark: profit per dollar of all buys; the same split by whether two legs share an event;
+   the "No" side (the quoters') taken alone.
+
+Known weakness: the accounts come from profit leaderboards, so buyers here did better than buyers in general.
+A pass on this sample would need a second test on accounts found another way. A fail needs none.
+Size check for $1,000: 15 requests a minute is the stated limit; fees are about 3% of cost on a 38c bundle.
+This is the one try.
