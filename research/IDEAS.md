@@ -30,30 +30,25 @@ Screening many ideas means some will look good by luck. Two things keep that out
 
 ## Pool
 
-Status is one of: unscreened, screening, to backtest, dropped (with the reason), waiting (with what for).
+Status is one of: unscreened, screening, to backtest, dropped (with the reason), waiting (with what for). Round 1 was screened on 2026-12-05; its numbers are in `reports/2026-12-05/screen-round-1.txt` and its scripts in `screens/`.
 
 | # | Idea | Screen | Status |
 |---|---|---|---|
-| 1 | Share-price and index "close above" markets against listed options | How many such markets, their volume, spread and fee | unscreened |
-| 2 | Rate-decision markets against rate futures | Same | unscreened |
-| 3 | Sports markets against a sharp bookmaker's line | Same, plus whether a free line history exists | unscreened |
-| 4 | Gold, oil and currency targets against options | Same | unscreened |
-| 5 | The options rule on more coins and strike families | Which coins have both target markets here and a listed option chain | unscreened |
-| 6 | Hourly and daily crypto "up or down" against short-dated option value (not the 5-minute markets of trial 18) | Volume, fee, and whether the price already tracks spot minute by minute | unscreened |
-| 7 | Consistency between families on one coin and date: "reach X by" can never be worth less than "close above X on" | Count of violations beyond the spread in the paper service's own logs | unscreened |
-| 8 | Leaderboard sweep: where do accounts with real trading profit and small positions cluster | Trading profit before rewards, volume and market type for every ranked account | unscreened |
-| 9 | Scheduled data releases (inflation, jobs): does the market lag the futures in the minutes after | Price path of ten past releases | unscreened |
-| 10 | New market series in their first weeks | Calibration by week since launch for series listed in the last 60 days | unscreened |
+| 1 | Share-price and index "close above" markets against listed options | 286 markets, $128k a day, median spread 24c, fee rate 0.05, about $235 resting. Wide enough for a model to matter; needs a free option-chain source confirmed | screening |
+| 3 | Sports markets against a sharp bookmaker's line | 27,663 markets, $6.7M a day, median spread 7c, fee rate 0.05. Sixteen small steady winners on the board. No free history of a sharp line found | waiting: a line source |
+| 9 | Scheduled data releases: does the market lag the futures in the minutes after | Price path of ten past releases | unscreened |
 | 11 | Quoting only in thin hours | Maker markout by hour of day from the trial 2 data | unscreened |
 | 12 | Reward pools on their first days, before other makers arrive | Our reward share on day one against day seven, from the reward survey | unscreened |
-| 13 | Counting markets (posts in a week, and the like) against a pace model | Day-ahead calibration of the bins, as trial 19 did for temperature | unscreened |
-| 14 | Economic-print bins against published nowcasts | Number of markets, volume, and whether a nowcast history is public | unscreened |
-| 15 | "Will X be said" markets against base rates from past transcripts | Calibration by price | unscreened |
+| 13 | Counting markets (posts in a week, and the like) against a pace model | 210 markets, $874k a day, spread 3c, fee rate 0.01. Next: day-ahead calibration of the bins, as trial 19 did for temperature | screening |
 | 16 | Maker markout after the 2026-12-14 engine migration | The trial 2 method on two weeks of new tape | waiting: 2026-12-14 |
+| 17 | Temperature bins with a forecast of our own | The board's weather category holds the most small steady winners of any: 74 of 399, median fill $10. Trial 19 says their edge is the choice of bins. Next: which public forecast, at which hour, do those choices follow | screening |
 
 ## In backtest
 
-None.
+| # | Idea | What the screen found | Plan |
+|---|---|---|---|
+| 5 | The options rule on more coins | 729 target markets on coins other than Bitcoin and Ether, $527k a day, median spread 17c, fee rate mostly 0.01. Deribit lists option chains for SOL, XRP, HYPE, TRX and AVAX | The trial 13 method on executed prices, with the coins and cells fixed first |
+| 10 | New series: monthly average GPU rental price | Four series listed since 2026-11-22, $300k to $460k a day each, 1c spreads, no fee. They settle on the monthly mean of a daily index whose history is public, so the part of the month already printed is known | Value each strike from the days printed so far and the index's own daily moves; compare with executed prices. The series are two weeks old, so the sample will be thin |
 
 ## In paper
 
@@ -63,7 +58,15 @@ None.
 
 ## Dropped at the screen or parked
 
+Temperature bins moved back to the pool as idea 17 after the leaderboard sweep.
+
 | Idea | Why |
 |---|---|
-| Temperature bins with our own forecast | Trial 19: the bins are priced right; the edge is the choice of bins. Trial 7: a public forecast is far worse than the market. Needs a better temperature model first |
 | Copying a profitable maker | Its fills come from resting first in the queue; a copy rests behind it |
+| 2. Rate decisions against futures | $11.8M a day, but it is the most watched market on the site and the futures are public. Nobody obvious to lose to us |
+| 4. Gold, oil and currency targets | A handful of real markets, under $300k a day together |
+| 6. Hourly and daily crypto "up or down" | 11 markets, $113k a day, 3c spread: too little to trade around |
+| 7. Consistency between "reach X by" and "close above X on" | 87 pairs on live books, none costs less than 1 after fees; the cheapest is 1.003 |
+| 8. Leaderboard sweep | Done as a source, not a strategy: 3,459 accounts across 11 categories. It produced idea 17 |
+| 14. Economic-print bins against nowcasts | $73k a day and a few prints a month: too few independent bets to learn from |
+| 15. "Will X be said" markets | The 50th account on the month's board made $179 |

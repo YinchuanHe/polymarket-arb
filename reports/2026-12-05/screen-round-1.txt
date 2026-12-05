@@ -1,0 +1,97 @@
+Discovery funnel, screening round 1, 2026-12-05. Screens are not results: they decide what earns a backtest.
+Scripts in research/screens/. Twelve ideas screened at once with three collections.
+
+1. Families of open markets (census_report.py; the 2,100 events with the most 24-hour volume)
+   family                                               events markets  24h vol  share  two-sided  med spread  med depth$  fee rates            rewards/day
+   1 shares and indices vs options                          32     286     128k   0.3%       234       0.240         235  [(0.05, 274), (0.01, 12)] 387
+         e.g. ['Nvidia’s Market Cap end of 2026?', 'What will S&P 500 (SPX) hit by end of December', 'NVIDIA below pre-Jensen return closing low ($1', 'What will Meta Platforms, Inc. (META) hit Week']
+   2 rate decisions vs futures                              52     305   11775k  23.6%       127       0.035        2170  [(0.01, 305)]          2497
+         e.g. ['Fed Decision in December?', 'Fed Decision in January?', 'Another Fed rate hike in 2026?', 'How many Fed rate cuts in 2026?']
+   3 sports vs bookmaker                                   714   27663    6654k  13.3%     11769       0.070        3916  [(0.05, 27281), (0.01, 381), (0, 1)] 2341
+         e.g. ['NBA: 2027 Champion', 'UFC Fight Night: Yaroslav Amosov vs. Ian Macha', 'Chelsea FC vs. Liverpool FC - More Markets', 'UEFA Europa League: League Phase Winner']
+   3b esports                                               80     848    6275k  12.6%       379       0.070         508  [(0.05, 848)]          1013
+         e.g. ['Counter-Strike: Nemiga vs Legacy (BO3) - PGL M', 'Counter-Strike: NIP vs Vitality (BO3) - PGL Ma', 'Counter-Strike: THE ONE vs MOUZ (BO3) - PGL Ma', 'PGL Major Singapore 2026: Winner']
+   4 gold, oil, currencies vs options                       35     186     271k   0.5%       126       0.080         862  [(0.05, 93), (0.01, 62), (0, 31)] 1489
+         e.g. ['US announces end of Iranian blockade by...?', 'Crude Oil all time high by...?', 'What will Gold (GC) hit__ by end of December?', 'Strait of Hormuz traffic returns to normal by ']
+   5 crypto targets, coins other than BTC and ETH           76     729     527k   1.1%       412       0.170         356  [(0.01, 485), (0.05, 243), (0, 1)] 489
+         e.g. ['What price will Solana hit in 2026?', 'What price will XRP hit November 30-December 6', 'What price will Solana hit November 30-Decembe', 'What price will XRP hit in December?']
+   5b crypto targets, BTC and ETH (what opt1 trades)        48     487    9357k  18.7%       226       0.062       17040  [(0.01, 484), (0.05, 3)] 156
+         e.g. ['What price will Bitcoin hit in 2026?', 'What price will Bitcoin hit November 30-Decemb', 'What price will Bitcoin hit in December?', 'Bitcoin above ___ on December 5?']
+   6 crypto up or down, hourly and longer                   11      11     113k   0.2%         7       0.030        2006  [(0.01, 11)]           20
+         e.g. ['Bitcoin Up or Down on December 5?', 'Bitcoin Up or Down - December 5, 2:00AM-3:00AM', 'Ethereum Up or Down on December 5?', 'Bitcoin Up or Down - December 5, 12:00AM-4:00A']
+   6b crypto up or down, 5 and 15 minute                     1       1       1k   0.0%         1       0.010       18381  [(0.05, 1)]            0
+         e.g. ['Bitcoin Up or Down - December 5, 3:05AM-3:10AM']
+   13 counting markets (posts, and the like)                16     210     874k   1.8%        76       0.030        2314  [(0.01, 199), (0.05, 11)] 1405
+         e.g. ['Elon Musk # tweets December 3 - December 5, 20', 'Elon Musk # tweets December 1 - December 8, 20', 'Elon Musk # tweets December 4 - December 11, 2', 'Donald Trump # Truth Social posts December 1 -']
+   14 economic prints vs nowcasts                           31     238      73k   0.1%       113       0.030        1500  [(0.01, 219), (0.05, 19)] 1217
+         e.g. ['China Annual Inflation 2026', 'South Korea Annual Inflation 2026', '2026 World GDP Growth', 'Germany GDP growth in Q4 2026?']
+   15 will X be said                                         1      10       1k   0.0%        10       0.330         286  [(0.01, 10)]           76
+         e.g. ['What will Obama say during his Democracy Forum']
+   weather (trial 19)                                      173    1781    1059k   2.1%       549       0.050         485  [(0.01, 1763), (0.05, 10), (0, 8)] 8522
+         e.g. ['Highest temperature in Hong Kong on December 5', 'Measles cases in U.S. in 2026?', 'Highest temperature in Karachi on December 5?', 'Highest temperature in Seoul (Incheon) on Dece']
+   
+   series created since 2026-10-06: 50 | with 24h volume over $10k: 7
+      2026-11-22  24h $   459613  monthly  b200-average-rental-price
+      2026-11-26  24h $   436883  monthly  h200-average-rental-price
+      2026-11-22  24h $   396613  monthly  b300-average-rental-price
+      2026-12-01  24h $   319398  annual   2026-time-poty
+      2026-11-22  24h $   304378  monthly  h100-average-rental-price
+      2026-12-01  24h $    53454  annual   us-take-a-stake-in
+      2026-11-24  24h $    27251  daily    utr-games
+      2026-11-30  24h $     9512  annual   which-math-problems-will-be-solved
+      2026-11-26  24h $     7435           will-reza-pahlavi-enter-iran-by
+      2026-11-25  24h $     3938           ant-kpis
+      2026-11-27  24h $     2074  monthly  claude-opus-released-on
+      2026-11-27  24h $     1816           claude-sonnet-model-text-arena-debut
+      2026-11-27  24h $      804           claude-opus-model-text-arena-rank-debut
+      2026-12-01  24h $      649  monthly  next-grok-model-4-8-released-on
+      2026-12-01  24h $      545  monthly  zelenskyy-speak-to-putin
+      2026-12-01  24h $      521  monthly  kim-jong-un-visits-china
+      2026-11-27  24h $      454  monthly  claude-sonnet-released-on
+      2026-12-01  24h $       60  monthly  us-effective-tariff-rate
+      2026-11-27  24h $       33  monthly  jensen-huang-post-again-on-x
+      2026-12-01  24h $       20  monthly  jensen-huang-net-worth
+      2026-11-26  24h $        5  annual   human-moon-landing
+      2026-12-02  24h $        3  annual   taylor-travis-divorce
+      2026-12-01  24h $        0  monthly  farsi-hengam-hormuz-or-kharg-island
+      2026-11-28  24h $        0           claude-sonnet-output-token-price-debut
+      2026-11-27  24h $        0           claude-sonnet-model-text-arena-rank-debut
+
+2. Leaderboard sweep (leaderboard_report.py). Accounts on a monthly board are winners by construction, and the totals are
+   lifetime across all categories. This shows where small steady winners cluster, not that a category pays.
+   accounts 3470 with totals 3459
+   Lifetime totals of the accounts in each category's top 400 for the month. 'small steady' = trading profit above $2,000 before rewards,
+   at least 2,000 fills, average fill under $50, profit at least 2% of dollars traded.
+   category   ranked profit>0  steady  their profit  median % median fill  rewards share
+   overall       396      331      19       5458356      3.3%        21.4            12%
+   politics      396      329      18       1484975     13.4%        21.6             3%
+   sports        397      323      16       1952457      4.9%        25.9             9%
+   crypto        398      349      55       8165137      3.3%        13.6            14%
+   culture       397      326      45       2323940      6.8%        22.2            10%
+   weather       399      311      74       1780262      5.2%         9.9             9%
+   economics     399      316      20       1355500      6.5%        21.2             7%
+   tech          399      330      44       2570012      4.7%        25.2             8%
+   finance       398      350      24       1871311      7.4%        25.4            11%
+   mentions      398      235      37       1381740      5.7%        14.8            13%
+   esports       399      320      11        545080      4.5%        35.5            11%
+   
+   month-board profit (the board's own figure) of the ranked accounts, by rank: 
+     overall    #1    4923801  #50    375527  #200   123265  #400    58152   volume of #50-#400 median    893187
+     politics   #1    1965988  #50     53440  #200    13999  #400     6377   volume of #50-#400 median     66607
+     sports     #1    2940570  #50    216129  #200    39250  #400    17530   volume of #50-#400 median    598765
+     crypto     #1     851864  #50     91150  #200    20125  #400     8912   volume of #50-#400 median    158431
+     culture    #1     608395  #50      6904  #200     1778  #400      705   volume of #50-#400 median     24289
+     weather    #1      62903  #50      4370  #200     1149  #400      459   volume of #50-#400 median     23229
+     economics  #1     213040  #50     12840  #200     2063  #400      664   volume of #50-#400 median     14309
+     tech       #1     304150  #50      4342  #200      881  #400      331   volume of #50-#400 median      9362
+     finance    #1     313396  #50     37686  #200     9558  #400     3906   volume of #50-#400 median     41519
+     mentions   #1       3430  #50       179  #200       30  #400        9   volume of #50-#400 median       116
+     esports    #1    1687451  #50     91432  #200    22842  #400     9405   volume of #50-#400 median    297209
+
+3. Consistency between crypto families (consistency.py), one snapshot of live books
+   87 pairs of "reach X by" with "close above X on" where the close falls inside the window. Buying both sides of the bound
+   costs less than 1 after fees in 0 of them; the cheapest costs 1.003.
+
+4. Outside prices that could be reached from here
+   Deribit lists option chains for SOL, XRP, HYPE, TRX and AVAX as well as BTC and ETH.
+   The Ornn GPU rental index publishes its daily history (data.ornn.com/api/public-index/gpu/H200/index-history).
