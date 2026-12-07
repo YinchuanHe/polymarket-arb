@@ -33,7 +33,7 @@ from urllib.parse import urlencode
 from urllib.request import ProxyHandler, Request, build_opener
 
 from .promotion import SCORING, Trial, assess, next_tier
-from .registry import KINDS, Record, Registry, parse, records_from
+from .registry import Record, Registry, parse, records_from
 from .source import DEFAULT, LOG, Directory, open_source
 
 PAGE = 500  # the status API's largest page

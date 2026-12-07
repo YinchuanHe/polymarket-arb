@@ -80,7 +80,7 @@ function table(key, headers, rows, empty) {
 const chartRows = new Map();
 const svgNamespace = "http://www.w3.org/2000/svg";
 function drawChart(svg, samples) {
-  if (svg.hidden || !svg.clientWidth || !samples.length) return;
+  if (svg.hasAttribute("hidden") || !svg.clientWidth || !samples.length) return;
   const w = svg.clientWidth;
   const h = svg.clientHeight;
   const left = w < 350 ? 55 : 70;
@@ -124,7 +124,7 @@ function chart(key, rows, emptyMessage) {
   const svg = get(key + "-chart");
   const empty = get(key + "-empty");
   const valid = rows.filter((r) => Number.isFinite(r.ts) && Number.isFinite(r.equity)).sort((a, b) => a.ts - b.ts);
-  svg.hidden = !valid.length;
+  svg.toggleAttribute("hidden", !valid.length);  // SVG elements have no hidden property
   empty.hidden = Boolean(valid.length);
   if (emptyMessage) empty.firstElementChild.textContent = emptyMessage;
   chartRows.set(svg, valid);
@@ -153,23 +153,53 @@ function renderLive(data) {
       money(run.drawdown), stamp(run.last_fill)]), "No live strategy data is connected.");
 }
 
+function fill(key, items, value) {
+  const select = get(key);
+  if (select.dataset.items !== JSON.stringify(items)) {
+    select.replaceChildren(...items.map(([option, label]) => {
+      const node = element("option", label);
+      node.value = option;
+      return node;
+    }));
+    select.dataset.items = JSON.stringify(items);
+  }
+  if (value != null && items.some(([option]) => option === value)) select.value = value;
+}
+
+const changes = {
+  "registry.init": "Registry created", "record.add": "Strategy added", "record.stage": "Stage changed",
+  "trial.start": "Trial started", "trial.score": "Trial scored", "approval.add": "Tier approved",
+};
+
+function change(entry) {
+  if (entry.action === "record.stage") return entry.from + " → " + entry.to;
+  if (entry.action === "trial.score") return (statusLabels[entry.status] ?? entry.status) + " · " + signed(entry.pnl);
+  if (entry.action === "approval.add") return money(entry.capital_limit) + " cap · " + money(entry.loss_limit) + " loss limit";
+  if (entry.action === "trial.start") return entry.run + " on " + entry.service;
+  if (entry.action === "record.add") return entry.kind + " · " + entry.stage;
+  return "";
+}
+
 function renderTrials(data) {
   const selected = data.runs.find((run) => run.key === get("source").value);
-  const original = data.original ?? data.runs.find((run) => run.key === "original");
+  const observedRun = data.trial_run;
   const trial = data.trial;
   const view = get("trial-view").value;
+  fill("run", data.records.map((r) => [r.id, r.stage === "paper" ? r.id + " · " + r.kind : r.id + " · " + r.stage]), data.run);
+  fill("trial", data.trials.map((id) => [id, id]), trial?.id);
   const validBaseline = trial && Number.isFinite(trial.start_ts) && Number.isFinite(trial.baseline_equity);
   const elapsed = validBaseline ? Math.max(0, Math.min(data.now - trial.start_ts, trial.duration_s)) : null;
   const deadline = validBaseline ? trial.start_ts + trial.duration_s : null;
   const finished = deadline != null && data.now >= deadline;
   const eligible = data.evidence?.status;
-  const observedVersion = original?.version;
-  const comparableVersion = Boolean(trial?.version && observedVersion && observedVersion !== "unknown");
-  const matchesVersion = comparableVersion && trial.version.startsWith(observedVersion);
+  const strategyVersion = observedRun?.strategy?.version;
+  const build = observedRun?.version && observedRun.version !== "unknown" ? observedRun.version : null;
+  const comparableVersion = Boolean(trial?.version && (strategyVersion || build));
+  const matchesVersion = comparableVersion && (trial.version === strategyVersion || Boolean(build && trial.version.startsWith(build)));
   const versionChanged = comparableVersion && !matchesVersion;
-  const observed = original?.latest?.equity;
-  const inWindow = Number.isFinite(original?.latest?.ts) && original.latest.ts >= trial?.start_ts && original.latest.ts <= deadline;
-  const delta = Number.isFinite(data.evidence?.net_pnl) ? data.evidence.net_pnl
+  const observed = observedRun?.latest?.equity;
+  const inWindow = Number.isFinite(observedRun?.latest?.ts) && observedRun.latest.ts >= trial?.start_ts && observedRun.latest.ts <= deadline;
+  const delta = Number.isFinite(data.evidence?.pnl) ? data.evidence.pnl
     : validBaseline && matchesVersion && inWindow && Number.isFinite(observed) ? observed - trial.baseline_equity : null;
   text("trial-elapsed", elapsed == null ? "—" : Math.floor(elapsed / 3600) + " h " + Math.floor(elapsed % 3600 / 60) + " m");
   text("trial-deadline", deadline == null ? "" : "Ends " + stamp(deadline));
@@ -178,17 +208,18 @@ function renderTrials(data) {
   get("trial-pnl").classList.toggle("negative", delta < 0);
   text("trial-baseline", validBaseline ? "From " + money(trial.baseline_equity) + " baseline" : "");
   text("trial-count", data.runs.filter((run) => ["running", "halted"].includes(run.status)).length);
-  setStatus("trial-window", finished ? "eligible" : "pending", finished ? "Ended" : "In progress");
-  setStatus("trial-version", versionChanged ? "blocked" : matchesVersion ? "eligible" : "pending",
-    versionChanged ? "Changed" : matchesVersion ? "Matches baseline" : "Unverified");
+  setStatus("trial-window", trial ? (finished ? "eligible" : "pending") : "unconfigured", trial ? (finished ? "Ended" : "In progress") : "No trial");
+  setStatus("trial-version", versionChanged && !eligible ? "blocked" : matchesVersion ? "eligible" : "pending",
+    versionChanged && !eligible ? "Changed" : matchesVersion ? "Matches trial" : eligible ? "Recorded" : "Unverified");
   setStatus("trial-evidence", eligible || "pending", eligible ? undefined : "Awaiting full review");
-  const venue = trial?.venue_check;
-  setStatus("venue", venue || "unconfigured", venue === "blocked" ? "Last check blocked" : "Unverified");
-  const blocked = versionChanged || venue === "blocked";
+  const venue = data.venue?.status;
+  setStatus("venue", venue === "mismatch" ? "blocked" : venue || "unconfigured",
+    venue ? {eligible: "Eligible", blocked: "Blocked", mismatch: "Location mismatch", unavailable: "Unavailable"}[venue] : "Unverified");
+  const blocked = (versionChanged && !eligible) || venue === "blocked";
   setStatus("evidence-status", blocked ? "blocked" : eligible || "pending",
-    versionChanged ? "Version changed" : blocked ? "Blocked" : undefined);
-  text("trial-cap", trial ? money(trial.capital_limit) + " capital cap" : "");
-  text("trial-loss", trial ? money(trial.loss_limit) + " loss limit" : "");
+    versionChanged && !eligible ? "Version changed" : blocked ? "Blocked" : undefined);
+  text("trial-cap", data.approval ? money(data.approval.capital_limit) + " capital cap" : "");
+  text("trial-loss", data.approval ? money(data.approval.loss_limit) + " loss limit" : "");
 
   text("trial-chart-title", view === "equity" ? "Paper equity" : "Paper activity");
   get("trial-activity").hidden = view !== "activity";
@@ -196,16 +227,24 @@ function renderTrials(data) {
     const empty = selected.feed_warning || statusLabels[selected.status] || "Awaiting paper equity data";
     chart("trial", selected.equity, empty);
   } else {
-    get("trial-chart").hidden = true;
+    get("trial-chart").toggleAttribute("hidden", true);
     get("trial-empty").hidden = true;
     table("paper-fills", ["Time", "Market", "Side", "Shares", "Price", "Fee"], selected.fills.slice().reverse().map(
       (r) => [stamp(r.ts), r.slug, r.side, r.shares, money(r.price), money(r.fee)]), "No recent simulated fills.");
     table("paper-positions", ["Market", "Shares (YES terms)", "Midpoint"], selected.positions.map(
       (r) => [r.question || r.slug, Number(r.pos).toFixed(2), money(r.last_mid)]), "No open paper positions.");
   }
-  table("paper-services", ["Service", "Strategy", "Status", "Equity", "Last poll", "Build"],
-    data.runs.map((run) => [run.service, run.run, status(run.status), money(run.latest?.equity),
-      stamp(run.latest?.ts), run.version || "—"]), "No paper runs found.");
+  const services = Object.values(data.services);
+  table("strategies", ["Strategy", "Kind", "Stage", "Version", ...services.map((s) => s.service)], data.records.map((r) => [
+    r.id, r.kind, r.stage, r.version || "—", ...services.map((s) => s.running.includes(r.id) ? status("running")
+      : s.refused[r.id] ? status("blocked", "Refused") : r.stage === "paper" ? status("pending", "Not running") : "—"),
+  ]), "Strategy registry is not connected.");
+  table("paper-services", ["Service", "Strategy", "Status", "Equity", "Last poll", "Version", "Build", "Registry"],
+    data.runs.map((run) => [run.service, run.strategy?.id ?? run.run, status(run.status), money(run.latest?.equity),
+      stamp(run.latest?.ts), run.strategy?.version || "—", run.version || "—", run.registry?.slice(0, 7) || "—"]),
+    "No paper runs found.");
+  table("registry-log", ["Time", "Change", "Subject", "Detail"], data.log.map((entry) => [
+    stamp(entry.ts), changes[entry.action] ?? entry.action, entry.subject, change(entry)]), "No registry changes recorded.");
 }
 
 function renderOrders(data) {
@@ -238,9 +277,9 @@ async function refresh(page) {
   if (request) request.abort();
   const active = new AbortController();
   request = active;
-  const query = page === "trials" ? "?" + new URLSearchParams({
-    source: get("source").value, run: get("run").value, view: get("trial-view").value,
-  }) : "";
+  const query = page === "trials" ? "?" + new URLSearchParams(Object.entries({
+    source: get("source").value, run: get("run").value, trial: get("trial").value, view: get("trial-view").value,
+  }).filter(([, value]) => value)) : "";
   try {
     const response = await fetch("/api/" + page + query, {signal: active.signal});
     if (!response.ok) throw new Error("Portal API unavailable");
@@ -269,7 +308,7 @@ function navigate(page) {
 for (const tab of tabs) {
   tab.addEventListener("click", () => { location.hash = tab.dataset.screen; });
 }
-for (const key of ["source", "run", "trial-view"]) {
+for (const key of ["source", "run", "trial", "trial-view"]) {
   get(key).addEventListener("change", () => refresh("trials"));
 }
 const observer = new ResizeObserver((entries) => {

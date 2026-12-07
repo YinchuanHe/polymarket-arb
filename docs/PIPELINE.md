@@ -8,20 +8,25 @@ Last verified operational snapshot on 2026-12-05, Shanghai time. Inspect Railway
 | --- | --- | --- |
 | Discovery | [Scanner](../pmarb/discovery.py), [maker markout](../pmarb/markout.py) | Public market, book, and trade data become structural arbitrage candidates, unsafe flags, and maker watchlists. Scan output is `data/scans-YYYYMMDD.jsonl`. |
 | Historical backtesting | [Backtest CLI](../pmarb/backtest.py), [replay code](../research/replay/) | Prepared historical order-book blocks produce maker and complete-set replay JSONL. The replays reuse maker quoting and simulated fill primitives. The CLI can also read forward paper data for review. |
-| Strategy | [Strategy registry](../pmarb/registry.py) and [records](../strategies/), [maker rules](../pmarb/strategy.py), [paper runner](../pmarb/paper.py), [options rules and market data](../pmarb/taker.py) | Records choose which strategies run with which parameters. Market data and inventory become desired maker quotes or entry and exit decisions. The options paper and live runners share market selection and signal rules. |
+| Strategy | [Strategy registry](../pmarb/registry.py), [registry source](../pmarb/source.py), [pipeline commands](../pmarb/pipeline.py), [maker rules](../pmarb/strategy.py), [paper runner](../pmarb/paper.py), [options rules and market data](../pmarb/taker.py) | Records in the `registry` branch choose which strategies run with which parameters; trials, reports and approvals sit beside them. Market data and inventory become desired maker quotes or entry and exit decisions. The options paper and live runners share market selection and signal rules. |
 | Orders | [Paper fills](../pmarb/fills.py), [order handlers](../pmarb/orders.py), [live options runner](../pmarb/live_options.py) | Paper orders update simulated positions. Live options orders use price-protected fill-and-kill orders, a durable SQLite journal, confirmed trade sizes, and wallet balance reconciliation. The separate [reward-farm calibration runner](../pmarb/live.py) uses post-only orders. |
 
 A discovery candidate enters research review, then historical replay when suitable data exists. Forward paper trials run against current market data. An operator reviews the evidence before activation. For live options, each intent is journaled before submission. An unresolved submission blocks later orders while the operator reconciles it. Paper and live positions use separate stores.
 
 ## Strategies as entities
 
-A strategy is a kind (code, registered in `pmarb/registry.py`) plus a record (data, one JSON file in `strategies/`). Only a new or changed kind needs a code change. The [README](../README.md#strategy-records) has the record format. The work is in three phases:
+A strategy is a kind (code, registered in `pmarb/registry.py`) plus a record (data, one JSON file in the `registry` branch). Only a new or changed kind needs a code change. The [README](../README.md#strategy-records) has the record format and the commands. The work is in three phases:
 
-1. **Done on the `strategy-registry` branch, not deployed.** Records, versions computed per strategy from its kind's modules and params, a paper runner that trades every paper-stage record, and `/status` and equity snapshots that carry the version. Options and maker code no longer share modules, so a change to one leaves the other's version alone. A replay of recorded venue inputs checks that `opt1` decides exactly as before.
-2. **Next.** Records move to a `registry` branch that the paper service and the Hong Kong worker pull, so a record change needs no deploy. Add commands to start a trial, score it and record an approval, with an audit log. Trial manifests and the portal use the strategy version instead of the git commit, and the portal lists records instead of fixed run names.
-3. **Then.** A generic live runner that takes a record and an approval, sizes from the approved capital and refuses a record whose version differs from the evidence. Each live strategy gets its own wallet and systemd service.
+1. **Done in PR #27 (`strategy-registry`), not deployed.** Records, versions computed per strategy from its kind's modules and params, a paper runner that trades every paper-stage record, and `/status` and equity snapshots that carry the version. Options and maker code no longer share modules, so a change to one leaves the other's version alone. A replay of recorded venue inputs checks that `opt1` decides exactly as before.
+2. **Done on `strategy-pipeline`, stacked on phase 1, not deployed.** Records, trial manifests, trial reports, approvals and an audit log live in the `registry` branch, which the paper services re-read every five minutes, so a registry change needs no deploy. `pmarb.pipeline` adds, retunes and retires records, starts and scores trials and records approvals, one checked and logged commit each. Trials are pinned to the strategy version, and an equity row from another version fails a trial. The portal lists records, trials and registry changes from the paper services' `/registry`.
+3. **Then.** A generic live runner that takes a record and an approval from the registry, sizes from the approved capital and refuses a record whose version differs from the evidence. Each live strategy gets its own wallet and systemd service, and the Hong Kong worker reads the registry. Approvals on a public branch need a second factor before they can release real money, for example confirmation on the worker.
 
-Deploying phase 1 to `paper-trials` changes its deployment, so it must wait until the w2 window ends on 2026-12-08 18:20:21 Shanghai time. Trial manifests still name the git commit until phase 2.
+Rollout, after the w2 window ends on 2026-12-08 18:20:21 Shanghai time:
+
+1. Create the `registry` branch from `tests/data/registry` with a fresh `registry.init` timestamp, before any service runs the new code. A service that starts without a reachable registry or a cached snapshot trades nothing until it can read one.
+2. Deploy to `paper-trials`, `paper-validation` and the portal, then remove the portal's unused `PORTAL_TRIAL` variable. Existing state directories continue, and each record's params are pinned on its first run.
+3. Score w2 with `pmarb.pipeline trial-score opt1-w2`. The old status API returns only the newest 500 rows, so its complete evidence can be paged only after this deploy. w2 is pinned to a git commit; rows logged before the deploy carry no version, so the version check does not apply to it.
+4. Start the next window with `pmarb.pipeline trial-start`, which pins it to the strategy version.
 
 ## Portal design and data sources
 
@@ -33,7 +38,7 @@ Deploying phase 1 to `paper-trials` changes its deployment, so it must wait unti
 | Orders & Fills | Live order intents, reconciliation, and confirmed fills | Same live journal |
 | Discovery | Latest structural candidates and maker watchlist | `scans-*.jsonl` |
 | Backtests | Historical replay outputs | `replay/*.jsonl` |
-| Trials | Paper equity, simulated fills, positions, service comparison, and promotion status | Private paper status APIs, `PORTAL_TRIAL`, and optional `trials/options-report.json` |
+| Trials | Paper equity, simulated fills, positions, strategies, trials and their recorded reports, approvals, registry changes, and service comparison | Private paper status APIs, including each service's `/registry`; venue eligibility from the worker heartbeat |
 
 The Dashboard is the default view. All paper activity belongs in Trials. The browser calls the portal's authenticated API, and the server calls the paper services over Railway private networking. Paper status tokens stay server-side. Portal login uses the `operator` account and the Railway service's `PORTAL_PASSWORD`. Each paper chart shows a recent window from the status API. Full-window promotion assessment uses the complete equity log. Transferred SQLite artifacts need transaction-consistent snapshots.
 

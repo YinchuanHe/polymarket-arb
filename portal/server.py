@@ -7,6 +7,7 @@ import binascii
 import hmac
 import json
 import os
+import re
 import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -16,6 +17,7 @@ from . import telemetry
 from .sources import Sources
 
 ROOT = Path(__file__).parent
+NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")  # a strategy or trial id, as pmarb/registry.py allows
 ASSETS = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"),
           "/style.css": ("style.css", "text/css; charset=utf-8")}
 
@@ -65,11 +67,13 @@ def make_handler(sources: Sources, password: str):
                 if url.path == "/api/trials":
                     params = parse_qs(url.query)
                     selected = params.get("source", ["original"])[0]
-                    run = params.get("run", ["options"])[0]
+                    run = params.get("run", [None])[0]
+                    trial = params.get("trial", [None])[0]
                     view = params.get("view", ["equity"])[0]
-                    if selected not in sources.paper or run not in {"farm", "options"} or view not in {"equity", "activity"}:
+                    if (selected not in sources.paper or view not in {"equity", "activity"}
+                            or not all(name is None or NAME.fullmatch(name) for name in (run, trial))):
                         return self.api(400, {"error": "Invalid trial view."})
-                    return self.api(200, sources.trials(selected, run, view))
+                    return self.api(200, sources.trials(selected, run, view, trial))
                 readers = {"/api/live": sources.live, "/api/orders": lambda: sources.live(orders=True),
                            "/api/discovery": sources.discovery, "/api/backtests": sources.backtests}
                 if url.path in readers:

@@ -11,13 +11,41 @@ from portal.server import make_handler
 from portal.sources import Sources
 
 
-def test_selected_farm_does_not_replace_original_options_trial(tmp_path):
+REGISTRY = {
+    "commit": "c" * 40, "error": "", "running": ["farm2", "opt1"], "refused": {},
+    "records": [{"id": "farm2", "kind": "farm", "stage": "paper", "version": "f" * 16, "aliases": ["farm"]},
+                {"id": "opt1", "kind": "options", "stage": "paper", "version": "a" * 16, "aliases": ["options"]}],
+    "trials": [{"id": "opt1-w2", "run": "opt1", "service": "paper-trials", "version": "a" * 16, "start_ts": 100},
+               {"id": "opt1-w3", "run": "opt1", "service": "paper-trials", "version": "a" * 16, "start_ts": 200}],
+    "reports": {"opt1-w2": {"status": "eligible", "net_pnl": 5.0, "max_drawdown": 1.0, "reasons": [],
+                            "opened_in_window": {"pnl": 3.5}}},
+    "approvals": {"opt1-w2": {"tier": 1, "capital_limit": 100, "loss_limit": 20}},
+    "log": [{"ts": n, "action": "record.add", "subject": f"s{n}"} for n in range(12)],
+}
+
+
+def registry_sources(tmp_path):
     sources = Sources(tmp_path, {}, clock=lambda: 150)
-    source = Mock(side_effect=lambda key, run, view: {"key": key, "run": run, "view": view})
-    sources.paper_run = source
-    result = sources.trials("isolated", "farm", "activity")
-    assert result["original"]["run"] == "options"
-    assert result["runs"][1] == {"key": "isolated", "run": "farm", "view": "activity"}
+    sources.paper_run = Mock(side_effect=lambda key, run, view: {"key": key, "run": run, "view": view})
+    sources.registry = Mock(side_effect=lambda key: REGISTRY if key == "original" else None)
+    return sources
+
+
+def test_trials_come_from_the_registry_and_follow_the_trials_own_run(tmp_path):
+    sources = registry_sources(tmp_path)
+    result = sources.trials("isolated", "farm", "activity", "opt1-w2")
+    assert result["run"] == "farm2" and result["runs"][1] == {"key": "isolated", "run": "farm2", "view": "activity"}
+    assert result["trial_run"] == {"key": "original", "run": "opt1", "view": "summary"}
+    assert result["trials"] == ["opt1-w2", "opt1-w3"] and result["trial"]["id"] == "opt1-w2"
+    assert result["evidence"] == {"status": "eligible", "net_pnl": 5.0, "max_drawdown": 1.0, "reasons": [], "pnl": 3.5}
+    assert result["approval"]["capital_limit"] == 100 and result["services"]["original"]["running"] == ["farm2", "opt1"]
+    assert [e["subject"] for e in result["log"]][:2] == ["s11", "s10"] and len(result["log"]) == 10
+
+
+def test_without_a_choice_the_latest_trial_and_its_run_are_shown(tmp_path):
+    result = registry_sources(tmp_path).trials("original", None, "equity")
+    assert result["trial"]["id"] == "opt1-w3" and result["run"] == "opt1" and result["evidence"] is None
+    assert result["trial_run"] == result["runs"][0] and result["approval"] is None
 
 
 def test_live_dashboard_uses_its_own_journal_and_reports_stale_data(tmp_path):
@@ -63,7 +91,9 @@ def test_portal_requires_auth_for_html_and_data(tmp_path):
         page = requests.get(url, auth=credentials, timeout=2)
         assert page.status_code == 200 and "Live strategy performance" in page.text
         assert requests.get(url + "/api/live", auth=credentials, timeout=2).json()["status"] == "unconfigured"
-        assert requests.get(url + "/api/trials?run=not-a-strategy", auth=credentials, timeout=2).status_code == 400
+        assert requests.get(url + "/api/trials?run=Not%20a%20strategy", auth=credentials, timeout=2).status_code == 400
+        assert requests.get(url + "/api/trials?trial=../x", auth=credentials, timeout=2).status_code == 400
+        assert requests.get(url + "/api/trials?run=opt1", auth=credentials, timeout=2).json()["records"] == []
     finally:
         server.shutdown()
         server.server_close()
