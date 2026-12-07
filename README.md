@@ -175,15 +175,15 @@ Add `--dry-run` to see the change without pushing it. `python -m pmarb.registry 
 
 `tests/test_options_replay.py` replays recorded venue inputs through `opt1` and checks the fills and equity against those produced by the commit named in the fixture. A deliberate change to the options decisions needs a regenerated fixture (`tests/options_replay.py`).
 
-### Isolated Railway deployment
+### Railway deployment
 
-The Docker image runs `pmarb.registry run`, which paper-trades every paper- and live-stage record in the registry (`$REGISTRY`, default `github:YinchuanHe/polymarket-arb#registry`) and stores results under `/data/paper/<id>`, with the last good registry snapshot in `/data/paper/registry.json`. Deploy the `trading-pipeline` branch to its own Railway service with a dedicated volume mounted at `/data`. Use a separate service and volume when evaluating changes alongside an active trial.
+The Docker image runs `pmarb.registry run`, which paper-trades every paper- and live-stage record in the registry (`$REGISTRY`, default `github:YinchuanHe/polymarket-arb#registry`) and stores results under `/data/paper/<id>`, with the last good registry snapshot in `/data/paper/registry.json`. The `paper-trials` service builds it from the GitHub `paper-trader` branch; fast-forward that branch to `trading-pipeline` to deploy. A deploy that changes a kind's modules gives its records new versions and fails their open trials, so check `python -m pmarb.pipeline show` first.
 
 ### Pipeline monitor
 
 The portal is a separate read-only service. Its dashboard and order journal show live execution. Trials contains both Railway paper runs and the original trial's promotion status. Missing feeds appear as unavailable or unconnected.
 
-Build with `portal/` as the Docker context. Set `PORTAL_PASSWORD` to a strong secret of at least 24 characters and sign in as `operator`. Set `PORTAL_ORIGINAL_URL` and `PORTAL_ISOLATED_URL` to the paper workers' private status origins, with their matching `PORTAL_ORIGINAL_TOKEN` and `PORTAL_ISOLATED_TOKEN` stored server-side. Strategies, trials, trial reports, approvals and registry changes come from the paper services' `/registry`. Venue eligibility comes from the Hong Kong worker's latest heartbeat.
+Build with `portal/` as the Docker context. Set `PORTAL_PASSWORD` to a strong secret of at least 24 characters and sign in as `operator`. Set `PORTAL_ORIGINAL_URL` to the paper service's private status origin, with its `PORTAL_ORIGINAL_TOKEN` stored server-side. Strategies, trials, trial reports, approvals and registry changes come from the paper service's `/registry`. Venue eligibility comes from the Hong Kong worker's latest heartbeat.
 
 The portal reads sources under `PORTAL_DATA_DIR` (default `/data`). Provide each live strategy's SQLite journal at `live/<id>/options.sqlite` (or the first layout's single journal at `options-live/options.sqlite`), discovery scan exports as `scans-*.jsonl`, and history replay exports under `replay/`. SQLite snapshots transferred between hosts must be consistent database backups. Paper equity charts show the latest snapshots from the status API. Final trial results use the report recorded in the registry.
 

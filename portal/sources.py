@@ -8,7 +8,7 @@ import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from urllib.error import HTTPError, URLError
+from urllib.error import URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
@@ -53,7 +53,6 @@ class Sources:
         self.clock = clock
         self.paper = {
             "original": ("paper-trials", self.env.get("PORTAL_ORIGINAL_URL"), self.env.get("PORTAL_ORIGINAL_TOKEN")),
-            "isolated": ("paper-validation", self.env.get("PORTAL_ISOLATED_URL"), self.env.get("PORTAL_ISOLATED_TOKEN")),
         }
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
 
@@ -73,8 +72,7 @@ class Sources:
             raise ValueError("status response too large")
         return json.loads(payload)
 
-    def paper_run(self, key: str, run: str, view: str, aliases=()) -> dict:
-        """One paper run. A service on code older than the registry knows a record only by its aliases."""
+    def paper_run(self, key: str, run: str, view: str) -> dict:
         service, url, token = self.paper[key]
         result = {"key": key, "service": service, "run": run, "status": "unconfigured",
                   "latest": None, "equity": [], "fills": [], "positions": []}
@@ -82,22 +80,15 @@ class Sources:
             return result
         result["status"] = "unavailable"
         try:
-            names = [run, *aliases]
-            for n, name in enumerate(names):
-                try:
-                    snapshot = self.paper_request(url, token, "status", name)
-                    break
-                except HTTPError as error:
-                    if error.code != 404 or n == len(names) - 1:
-                        raise
+            snapshot = self.paper_request(url, token, "status", run)
             latest = snapshot["latest"]
             result.update(version=snapshot.get("version"), strategy=snapshot.get("strategy"),
                           registry=snapshot.get("registry"), latest=latest, started=snapshot.get("started"),
                           status=status_for(latest["ts"], int(self.clock()), snapshot["halted"]) if latest else "waiting")
             if view == "equity":
-                result["equity"] = self.paper_request(url, token, "equity", name, limit=300)
+                result["equity"] = self.paper_request(url, token, "equity", run, limit=300)
             if view == "activity":
-                result["fills"] = self.paper_request(url, token, "fills", name, limit=30)
+                result["fills"] = self.paper_request(url, token, "fills", run, limit=30)
                 result["positions"] = [b for b in snapshot.get("books", []) if abs(b.get("pos") or 0) > 1e-9][:40]
         except (URLError, OSError, ValueError, KeyError, TypeError):
             result["feed_warning"] = "Paper data could not be refreshed."
@@ -117,22 +108,15 @@ class Sources:
     def trials(self, selected: str, run: str | None, view: str, trial_id: str | None = None) -> dict:
         with ThreadPoolExecutor(max_workers=4) as pool:
             views = dict(zip(self.paper, pool.map(self.registry, self.paper)))
-            primary = views.get("original") or views.get("isolated") or {}
+            primary = views.get("original") or {}
             records = primary.get("records") or []
             trials = primary.get("trials") or []
             trial = next((t for t in trials if t.get("id") == trial_id), trials[-1] if trials else None)
             names = {name: r["id"] for r in records for name in (r["id"], *(r.get("aliases") or []))}
             run = names.get(run, run) if run is not None else trial["run"] if trial else "options"
-            known = {r["id"]: [a for a in r.get("aliases") or [] if a] for r in records}
-
-            def aliases(key: str, name: str) -> list[str]:  # only for a service that serves no registry yet
-                return [] if views.get(key) else known.get(name, [])
-
-            pending = [pool.submit(self.paper_run, key, run, view if selected == key else "summary", aliases(key, run))
-                       for key in self.paper]
+            pending = [pool.submit(self.paper_run, key, run, view if selected == key else "summary") for key in self.paper]
             trial_key = next((k for k, (service, *_) in self.paper.items() if trial and service == trial.get("service")), None)
-            observed = (pool.submit(self.paper_run, trial_key, trial["run"], "summary", aliases(trial_key, trial["run"]))
-                        if trial_key and trial["run"] != run else None)
+            observed = pool.submit(self.paper_run, trial_key, trial["run"], "summary") if trial_key and trial["run"] != run else None
             results = [job.result() for job in pending]
             trial_run = observed.result() if observed else next((r for r in results if r["key"] == trial_key), None)
         report = (primary.get("reports") or {}).get(trial["id"]) if trial else None

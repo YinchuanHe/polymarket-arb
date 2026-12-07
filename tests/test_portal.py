@@ -26,39 +26,20 @@ REGISTRY = {
 
 def registry_sources(tmp_path):
     sources = Sources(tmp_path, {}, clock=lambda: 150)
-    sources.paper_run = Mock(side_effect=lambda key, run, view, aliases=(): {"key": key, "run": run, "view": view})
+    sources.paper_run = Mock(side_effect=lambda key, run, view: {"key": key, "run": run, "view": view})
     sources.registry = Mock(side_effect=lambda key: REGISTRY if key == "original" else None)
     return sources
 
 
 def test_trials_come_from_the_registry_and_follow_the_trials_own_run(tmp_path):
     sources = registry_sources(tmp_path)
-    result = sources.trials("isolated", "farm", "activity", "opt1-w2")
-    assert result["run"] == "farm2" and result["runs"][1] == {"key": "isolated", "run": "farm2", "view": "activity"}
+    result = sources.trials("original", "farm", "activity", "opt1-w2")
+    assert result["run"] == "farm2" and result["runs"] == [{"key": "original", "run": "farm2", "view": "activity"}]
     assert result["trial_run"] == {"key": "original", "run": "opt1", "view": "summary"}
     assert result["trials"] == ["opt1-w2", "opt1-w3"] and result["trial"]["id"] == "opt1-w2"
     assert result["evidence"] == {"status": "eligible", "net_pnl": 5.0, "max_drawdown": 1.0, "reasons": [], "pnl": 3.5}
     assert result["approval"]["capital_limit"] == 100 and result["services"]["original"]["running"] == ["farm2", "opt1"]
     assert [e["subject"] for e in result["log"]][:2] == ["s11", "s10"] and len(result["log"]) == 10
-
-
-def test_a_service_on_older_code_is_asked_for_a_record_by_its_aliases(tmp_path):
-    sources = registry_sources(tmp_path)
-    sources.trials("original", "opt1", "equity")
-    calls = {call.args[0]: call.args[3] for call in sources.paper_run.call_args_list}
-    assert calls == {"original": [], "isolated": ["options"]}  # only "original" serves a registry
-
-    class Old(Sources):  # serves "options" and answers 404 for "opt1", like the status API before the registry
-        def paper_request(self, origin, token, route, run, **query):
-            from urllib.error import HTTPError
-            if run != "options":
-                raise HTTPError(origin, 404, "unknown run", {}, None)
-            return {"latest": {"ts": 140, "equity": 1.0}, "halted": False} if route == "status" else [{"ts": 140}]
-
-    old = Old(tmp_path, {"PORTAL_ORIGINAL_URL": "http://127.0.0.1:1", "PORTAL_ORIGINAL_TOKEN": "t"}, clock=lambda: 150)
-    run = old.paper_run("original", "opt1", "equity", ["options"])
-    assert (run["run"], run["status"], run["equity"]) == ("opt1", "running", [{"ts": 140}])
-    assert old.paper_run("original", "opt1", "equity")["status"] == "unavailable"
 
 
 def test_without_a_choice_the_latest_trial_and_its_run_are_shown(tmp_path):
