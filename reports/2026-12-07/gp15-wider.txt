@@ -1,0 +1,84 @@
+Trial 25. The same bets on more markets: 5-minute Bitcoin and 15-minute Ether "Up or Down"
+2026-12-07. Plan: research/gp15/PLAN_WIDER.txt, committed before the trades were pulled. Verdict: FAIL, both.
+
+Why it was run
+  Trials 23 and 24 covered 15-minute Bitcoin markets only, about 5 bets a day. The owner pointed out that the
+  markets also run every 5 minutes and on other coins, which is more bets a day and more data.
+
+What was found (the primary rule of trial 23 on each series, 120 days)
+                          markets   bets   won, Binance bar   won, Polymarket   cost   profit a share      at fee 0.05
+  Bitcoin 15 min (23)      11,511    646        57.6%              53.9%        0.524   +1.5c (t +0.7)       +0.6c
+  Ether 15 min             11,511    771        57.5%              54.4%        0.527   +1.6c (t +0.8)       +0.6c
+  Bitcoin 5 min            34,534  1,909        55.6%              47.6%        0.477   -0.05c (t -0.1)      -0.9c
+  1. 5-minute Bitcoin, the busiest of the three (takers trade a median $1,721 in seconds 2 to 30), is priced
+     exactly: the model's side is the cheap one at 0.473 and wins 47.6%. The 60-second average the market
+     settles on is a fifth of a 5-minute window, so the Binance bar and Polymarket agree in only 87.6% of markets,
+     and the reversal the model bets on is mostly not in the outcome.
+  2. 15-minute Ether repeats 15-minute Bitcoin: about +1.5c a share, not told from zero, halves -0.6c and +4.6c.
+     With 10% tails +1.4c on 2,378 bets (t 1.4). It is thin: takers trade a median $67 in seconds 2 to 30,
+     so a bet of some $10 is what fits. Its fee rate is still 0.01; at Bitcoin's 0.05 it is +0.6c.
+  3. So the count of markets was not what held the idea back. Where there is size (Bitcoin, 5 and 15 minutes) the
+     edge is nil to a cent before today's fee; where a cent and a half shows (Ether) there is no size.
+     At +1.5c on 6 bets a day of 20 shares, Ether would be about $50 a month if the estimate were exactly right.
+
+Not covered: Solana and XRP 15-minute markets ($1.5k and $2.1k a market), 5-minute Ether ($2k).
+
+======================================================================
+5-minute Bitcoin: research/gp15/backtest.py WORKDIR bars_BTCUSDT_5m.npy opens_btc5.json 300
+======================================================================
+34534 markets over 120 days from 2026-08-09T21:25:00; fee rates ['[0.01, 1]', '[0.05, 1]']
+Up won 49.54% on Polymarket, the Binance bar closed up 49.62%, the two agree in 87.59%
+Takers trade a median $1,721 in seconds 2 to 30 (10th percentile $869)
+
+Primary: model, 3% tails: 1923 signals, 14 with no buy of that side in seconds 2 to 30
+  1909 bets: won 47.62% on Polymarket's outcome, 55.58% on the Binance bar
+  price paid 0.473 (the other side cost 0.538 at the same time); with the fee charged then 47.67% of bets must win, with the fee since 2026-11-20 (rate 0.05) 48.52%
+  the same bets at the 0.05 rate: -0.0091 a share; the 207 bets since the rate changed: -0.0332
+  profit a share -0.0005 (t -0.1 by day); first half +0.0316, second half -0.0363
+  at the last price before the start (not tradable): -0.0052 a share on 1909 bets
+
+Secondary A: model, 10% tails: 6734 signals, 60 with no buy of that side in seconds 2 to 30
+  6674 bets: won 51.12% on Polymarket's outcome, 54.47% on the Binance bar
+  price paid 0.499 (the other side cost 0.512 at the same time); with the fee charged then 50.22% of bets must win, with the fee since 2026-11-20 (rate 0.05) 51.06%
+  the same bets at the 0.05 rate: +0.0007 a share; the 790 bets since the rate changed: -0.0095
+  profit a share +0.0091 (t +1.4 by day); first half +0.0187, second half -0.0011
+  at the last price before the start (not tradable): +0.0081 a share on 6673 bets
+
+Secondary B: against pos16, 3% tails: 2128 signals, 13 with no buy of that side in seconds 2 to 30
+  2115 bets: won 43.74% on Polymarket's outcome, 54.00% on the Binance bar
+  price paid 0.436 (the other side cost 0.574 at the same time); with the fee charged then 43.91% of bets must win, with the fee since 2026-11-20 (rate 0.05) 44.81%
+  the same bets at the 0.05 rate: -0.0107 a share; the 116 bets since the rate changed: +0.0375
+  profit a share -0.0017 (t -0.2 by day); first half +0.0085, second half -0.0151
+  at the last price before the start (not tradable): -0.0114 a share on 2115 bets
+
+Verdict: FAIL (primary needs profit above zero, t of 3 or more, both halves above zero)
+
+======================================================================
+15-minute Ether: research/gp15/backtest.py WORKDIR bars_ETHUSDT.npy opens_eth15.json 900
+======================================================================
+11511 markets over 120 days from 2026-08-09T20:45:00; fee rates ['[0.01, 1]']
+Up won 49.53% on Polymarket, the Binance bar closed up 49.54%, the two agree in 93.36%
+Takers trade a median $67 in seconds 2 to 30 (10th percentile $10)
+
+Primary: model, 3% tails: 773 signals, 2 with no buy of that side in seconds 2 to 30
+  771 bets: won 54.35% on Polymarket's outcome, 57.46% on the Binance bar
+  price paid 0.525 (the other side cost 0.474 at the same time); with the fee charged then 52.73% of bets must win, with the fee since 2026-11-20 (rate 0.05) 53.71%
+  the same bets at the 0.05 rate: +0.0063 a share; the 56 bets since the rate changed: +0.0929
+  profit a share +0.0161 (t +0.8 by day); first half -0.0059, second half +0.0463
+  at the last price before the start (not tradable): +0.0041 a share on 761 bets
+
+Secondary A: model, 10% tails: 2400 signals, 22 with no buy of that side in seconds 2 to 30
+  2378 bets: won 54.21% on Polymarket's outcome, 56.77% on the Binance bar
+  price paid 0.525 (the other side cost 0.472 at the same time); with the fee charged then 52.79% of bets must win, with the fee since 2026-11-20 (rate 0.05) 53.77%
+  the same bets at the 0.05 rate: +0.0044 a share; the 252 bets since the rate changed: +0.0330
+  profit a share +0.0142 (t +1.4 by day); first half +0.0019, second half +0.0277
+  at the last price before the start (not tradable): +0.0080 a share on 2325 bets
+
+Secondary B: against pos16, 3% tails: 634 signals, 2 with no buy of that side in seconds 2 to 30
+  632 bets: won 51.11% on Polymarket's outcome, 56.80% on the Binance bar
+  price paid 0.519 (the other side cost 0.478 at the same time); with the fee charged then 52.18% of bets must win, with the fee since 2026-11-20 (rate 0.05) 53.16%
+  the same bets at the 0.05 rate: -0.0205 a share; the 57 bets since the rate changed: +0.0920
+  profit a share -0.0107 (t -0.5 by day); first half -0.0478, second half +0.0296
+  at the last price before the start (not tradable): -0.0252 a share on 624 bets
+
+Verdict: FAIL (primary needs profit above zero, t of 3 or more, both halves above zero)
