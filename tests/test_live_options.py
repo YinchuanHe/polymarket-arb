@@ -1,15 +1,18 @@
 import os
+from pathlib import Path
 from dataclasses import replace
 from unittest.mock import Mock, patch
 
 import pytest
 
 from pmarb.api import Api
-from pmarb.live_options import (
-    MIN_FIRST_TRIAL, Journal, LiveOptions, OrderRequest, activate, qualify, units, version,
-)
+from pmarb.live_options import MIN_FIRST_TRIAL, Journal, LiveOptions, OrderRequest, activate, qualify, units
 from pmarb.promotion import Trial
+from pmarb.registry import load
 from pmarb.taker import TakeOrder, Target
+
+FIXTURE = Path(__file__).parent / "data" / "registry" / "strategies"
+RECORD = replace({r.id: r for r in load(FIXTURE)}["opt1"], stage="live")
 
 
 class Broker:
@@ -58,7 +61,7 @@ def report(tier=1, capital=100, loss=20):
 def account(tmp_path):
     journal = Journal(tmp_path / "orders.db")
     broker = Broker()
-    activate(journal, broker, report(), NOW)
+    activate(journal, broker, report(), NOW, RECORD)
     yield journal, broker
     journal.close()
 
@@ -128,7 +131,7 @@ def test_clean_rejection_and_stale_quotes(account):
 def test_higher_tier_requires_matching_live_evidence_and_funding(account):
     journal, broker = account
     state = journal.load()
-    trial = Trial("options", state["run"], version(), 1, NOW, 60, 100.0, 30, 100, 20)
+    trial = Trial("options", state["run"], state["code"], 1, NOW, 60, 100.0, 30, 100, 20)
     approval = {
         "strategy": "options", "tier": 2, "qualified_run": trial.run, "qualified_version": trial.version,
         "trial_start_ts": NOW, "capital_limit": 200, "loss_limit": 30,
@@ -145,15 +148,16 @@ def test_higher_tier_requires_matching_live_evidence_and_funding(account):
     authorized = qualify(trial, observations, approval, state, NOW + 60)
     broker.balance = units(201)
     with pytest.raises(ValueError, match="funding"):
-        activate(journal, broker, authorized, NOW + 60)
+        activate(journal, broker, authorized, NOW + 60, RECORD)
     broker.balance = units(200)
-    assert activate(journal, broker, authorized, NOW + 60)["plan"]["tier"] == 2
+    assert activate(journal, broker, authorized, NOW + 60, RECORD)["plan"]["tier"] == 2
 
 
-def test_first_activation_requires_complete_72_hour_paper_trial():
-    trial = Trial("options", "opt1", "deployed", 0, NOW, MIN_FIRST_TRIAL, 1436.03, 300)
+@pytest.mark.parametrize("run", ["opt1", "opt2"])  # any options record, not only the first
+def test_first_activation_requires_complete_72_hour_paper_trial(run):
+    trial = Trial("options", run, "deployed", 0, NOW, MIN_FIRST_TRIAL, 1436.03, 300)
     approval = {
-        "strategy": "options", "tier": 1, "qualified_run": "opt1", "qualified_version": "deployed",
+        "strategy": "options", "tier": 1, "qualified_run": run, "qualified_version": "deployed",
         "trial_start_ts": NOW, "capital_limit": 100, "loss_limit": 20,
     }
     observations = [{"ts": NOW + elapsed, "equity": 1436.03 + elapsed / MIN_FIRST_TRIAL, "halted": False}

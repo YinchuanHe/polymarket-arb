@@ -1,22 +1,45 @@
-"""Run the options strategy with an approved tier, a dedicated wallet and a durable order journal."""
+"""Run an options strategy record with real money: an activated tier, its own wallet and a durable order journal.
+
+Each live strategy is a registry record (pmarb/registry.py) at stage "live", with its own wallet, its own
+journal directory <root>/<id>/ and its own systemd unit on the execution host. It trades the record's
+params, with the money scaled from the paper capital the record was tried with to the approved capital.
+
+An approval in the registry releases nothing by itself, because anyone who can push to the registry
+branch could write one. A tier starts only when the operator runs `activate` on the execution host and
+restates the approved capital and loss limit there. A first tier also needs the paper trial's evidence,
+whose digests must match the recorded report, and the record must have the version on this host that
+the trial observed. The tier's limits and the record's params are pinned in the journal at activation.
+
+While running, the runner reads the registry every five minutes and trades only while the newest valid
+snapshot has the record at stage "live" with the params it was activated with. Otherwise it pauses: it
+settles an order already sent, sends nothing new and holds its positions. A registry change can pause
+or resume a tier, never enlarge it. A STOP file in the strategy's directory halts it for good.
+
+    python -m pmarb.live_options activate opt1 opt1-w3 --capital 100 --loss-limit 20 --evidence data/trials/opt1-w3
+    python -m pmarb.live_options run opt1
+    python -m pmarb.live_options status opt1
+    python -m pmarb.live_options equity opt1 > live-equity.jsonl
+"""
 
 from __future__ import annotations
 
 import argparse
 import fcntl
-import hashlib
 import json
 import math
+import os
 import sqlite3
 import time
 from contextlib import closing, contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
 from pathlib import Path
 
 from .api import Api
 from .orders import make_options_broker
-from .promotion import Trial, assess, next_tier
+from .promotion import Trial, assess, digest, next_tier
+from .registry import NAME, Record, Registry, parse
+from .source import DEFAULT, Snapshot, open_source
 from .taker import OptionMarkets, TakeOrder, TakerConfig, Target, bearish, fair_value, take_order
 
 UNIT = 1_000_000  # collateral and shares both use six base-unit decimals
@@ -32,13 +55,12 @@ def units(value: float | str) -> int:
     return int(scaled)
 
 
-def version() -> str:
-    """Fingerprint the files that determine the live signals and execution."""
-    directory = Path(__file__).parent
-    digest = hashlib.sha256()
-    for name in ("api.py", "fair.py", "fills.py", "live_options.py", "orders.py", "promotion.py", "taker.py"):
-        digest.update((directory / name).read_bytes())
-    return digest.hexdigest()
+def sized(record: Record, capital: float, loss_limit: float) -> TakerConfig:
+    """The record's params, with its money scaled from the paper capital it was tried with to the approved capital."""
+    cfg = record.config
+    scale = float(capital) / cfg.start_cash
+    return replace(cfg, start_cash=float(capital), stake_usd=cfg.stake_usd * scale, max_pos_usd=cfg.max_pos_usd * scale,
+                   max_deployed_usd=cfg.max_deployed_usd * scale, stop_loss=float(loss_limit))
 
 
 @dataclass(frozen=True)
@@ -102,7 +124,7 @@ def qualify(trial: Trial, rows, approval: dict, current: dict | None, now: int,
     if trial.tier and trial.scoring != "equity":
         raise ValueError("live tiers are scored on equity until the journal supports per-position scoring")
     if trial.tier == 0:
-        if current is not None or trial.run != "opt1" or trial.duration_s < MIN_FIRST_TRIAL or trial.max_gap_s > 300:
+        if current is not None or trial.duration_s < MIN_FIRST_TRIAL or trial.max_gap_s > 300:
             raise ValueError("the first live tier requires a complete 72-hour options paper trial")
     else:
         if (current is None or current["halt"] or current["pending"]
@@ -134,22 +156,72 @@ def qualify(trial: Trial, rows, approval: dict, current: dict | None, now: int,
     return {"plan": plan, "report": report}
 
 
-def activate(journal: Journal, broker, authorized: dict, now: int) -> dict:
-    """Fund a first tier or carry the existing wallet and positions into the next."""
+def evidence(folder: Path, report: dict) -> tuple[list[dict], dict, list[dict] | None]:
+    """A paper trial's evidence as `pipeline trial-score` saved it, checked against the digests its report recorded."""
+    proof = report.get("evidence") or {}
+
+    def lines(name: str) -> list[dict]:
+        return [json.loads(line) for line in (folder / name).read_text().splitlines() if line.strip()]
+
+    equity, status = lines("equity.jsonl"), json.loads((folder / "status.json").read_text())
+    fills = lines("fills.jsonl") if "fills_sha256" in proof else None
+    if (digest(equity), digest([status])) != (proof.get("equity_sha256"), proof.get("status_sha256")) or (
+            fills is not None and digest(fills) != proof["fills_sha256"]):
+        raise ValueError(f"the evidence in {folder} is not the evidence the registry's report recorded")
+    return equity, status, fills
+
+
+def authorize(registry: Registry, strategy: str, trial_id: str, capital: float, loss_limit: float,
+              current: dict | None, now: int, folder: Path | None = None, journal_rows=()) -> tuple[dict, Record]:
+    """Check a registry approval against the limits the operator restated on this host, and the trial's evidence."""
+    trial, report = registry.trials.get(trial_id), registry.reports.get(trial_id)
+    approval = registry.approvals.get(trial_id)
+    if trial is None or report is None or approval is None:
+        raise ValueError(f"the registry at {registry.commit[:12]} has no approved trial {trial_id}")
+    record = registry.record(strategy)
+    if record is None or record.id != strategy or trial.run != strategy:
+        raise ValueError(f"trial {trial_id} does not observe the record {strategy}")
+    if record.stage != "live" or record.kind != "options":
+        raise ValueError(f"{strategy} is a {record.stage} {record.kind} record; this runner trades live options records")
+    if (units(approval["capital_limit"]), units(approval["loss_limit"])) != (units(capital), units(loss_limit)):
+        raise ValueError(f"the registry approves ${approval['capital_limit']:g} capital and a "
+                         f"${approval['loss_limit']:g} loss limit; restate exactly those to confirm them")
+    if trial.tier == 0:
+        if trial.version != record.version:
+            raise ValueError(f"{strategy} has version {record.version} with this code, "
+                             f"but trial {trial_id} observed version {trial.version}")
+        if folder is None:
+            raise ValueError("a first tier needs the trial's evidence (--evidence)")
+        equity, status, fills = evidence(folder, report)
+        decision = qualify(trial, equity, approval, current, now, fills, status if fills is not None else None)
+    else:
+        if folder is not None:
+            raise ValueError("live promotions use evidence from their own journal")
+        decision = qualify(trial, journal_rows, approval, current, now)
+    return decision, record
+
+
+def activate(journal: Journal, broker, authorized: dict, now: int, record: Record) -> dict:
+    """Fund a first tier or carry the existing wallet and positions into the next, pinning the record's params."""
     current = journal.load()
     plan = authorized["plan"]
     cap = units(plan["capital_limit"])
     broker.validate_account()
     cash = broker.cash()
-    code = version()
+    code = record.live_version
+    if code is None or record.stage != "live":
+        raise ValueError(f"{record.id} is not a live record of a kind that can trade live")
     if current is None:
         if not 0 < cash <= cap or broker.has_positions() or plan["tier"] != 1:
             raise ValueError("start with a dedicated wallet holding only approved collateral")
-        current = {"wallet": broker.wallet, "run": f"options-live-{now}", "code": code,
+        current = {"wallet": broker.wallet, "run": f"{record.id}-live-{now}", "code": code,
+                   "strategy": {"id": record.id, "kind": record.kind, "version": record.version,
+                                "params": record.params},
                    "funding": cash, "cash": cash, "positions": {}, "pending": None,
                    "halt": "", "peak": cash, "last_snapshot": 0, "last_entries": {}}
     else:
-        if current["wallet"] != broker.wallet or current["code"] != code or current["pending"] or current["halt"]:
+        if (current["wallet"] != broker.wallet or current["code"] != code or current["strategy"]["id"] != record.id
+                or current["pending"] or current["halt"]):
             raise ValueError("the journal must match the wallet and running strategy with no unresolved orders")
         extra = cash - current["cash"]
         if extra < 0 or current["funding"] + extra > cap:
@@ -168,15 +240,17 @@ def activate(journal: Journal, broker, authorized: dict, now: int) -> dict:
 class LiveOptions:
     def __init__(self, journal: Journal, broker, api: Api, feeds=None, clock=time.time):
         state = journal.load()
-        if not state or state["wallet"] != broker.wallet or state["code"] != version():
-            raise ValueError("activate a tier for this wallet and strategy version first")
-        self.journal, self.broker, self.state = journal, broker, state
+        if not state or state["wallet"] != broker.wallet:
+            raise ValueError("activate a tier for this wallet first")
+        pin = state["strategy"]
+        record = Record(pin["id"], pin["kind"], "live", pin["params"])
+        if record.version != pin["version"] or record.live_version != state["code"]:
+            raise ValueError(f"this code runs {pin['id']} as another version; it needs fresh evidence and a new activation")
+        self.journal, self.broker, self.state, self.record = journal, broker, state, record
         self.clock = clock
-        capital = state["plan"]["capital_limit"]
-        self.cap = units(capital)
+        self.cap = units(state["plan"]["capital_limit"])
         self.loss = units(state["plan"]["loss_limit"])
-        self.cfg = TakerConfig(start_cash=capital, stake_usd=capital * 0.02, max_pos_usd=capital * 0.04,
-                               max_deployed_usd=capital * 0.30, stop_loss=state["plan"]["loss_limit"])
+        self.cfg = sized(record, state["plan"]["capital_limit"], state["plan"]["loss_limit"])
         self.market = OptionMarkets(api, self.cfg, feeds)
         for condition, position in state["positions"].items():
             self.market.books[condition] = Target(**position["target"])
@@ -396,70 +470,131 @@ class LiveOptions:
         return True
 
 
+class Gate:
+    """Whether the registry lets a live strategy trade: its newest valid snapshot must stage the record live, unchanged.
+
+    The registry is read every every_s seconds. A snapshot that fails its checks, or a source that cannot be
+    reached, leaves the last good snapshot in force; it is cached in `cache` for restarts.
+    """
+
+    def __init__(self, source, cache: Path, record: Record, every_s: float = 300.0, clock=time.time):
+        self.source, self.cache, self.record, self.every_s, self.clock = source, cache, record, every_s, clock
+        self.registry: Registry | None = None
+        self.error, self.checked_at = "", None
+
+    def sync(self) -> None:
+        self.checked_at = self.clock()
+        try:
+            commit = self.source.head()
+            if self.registry is None or commit != self.registry.commit:
+                snapshot = self.source.fetch(commit)
+                self.registry = parse(snapshot)
+                tmp = self.cache.with_suffix(".tmp")
+                tmp.write_text(snapshot.to_json())
+                tmp.replace(self.cache)
+            self.error = ""
+        except Exception as error:  # an unreachable or broken registry keeps the last good snapshot in force
+            self.error = f"{type(error).__name__}: {error}"
+            if self.registry is None and self.cache.exists():
+                try:
+                    self.registry = parse(Snapshot.from_json(self.cache.read_text()))
+                except Exception:
+                    pass
+
+    def check(self) -> str:
+        """Why the strategy may not trade now, or "" if it may."""
+        if self.checked_at is None or self.clock() - self.checked_at >= self.every_s:
+            self.sync()
+        if self.registry is None:
+            return f"no registry snapshot ({self.error or 'not read yet'})"
+        found, mine = self.registry.record(self.record.id), self.record
+        if found is None or found.id != mine.id:
+            return f"{mine.id} is not in the registry at {self.registry.commit[:12]}"
+        if found.stage != "live":
+            return f"{mine.id} is {found.stage} in the registry at {self.registry.commit[:12]}"
+        if found.kind != mine.kind or found.version != mine.version:
+            return f"the registry's {mine.id} is version {found.version}, not the activated {mine.version}"
+        return ""
+
+
+def cycle(strategy: LiveOptions, gate: Gate, stop: Path, now: int) -> tuple[dict | None, str]:
+    """One poll of a running tier: halt on a STOP file, pause while the registry says so, otherwise trade.
+
+    Returns the equity row, if one was taken, and why the strategy is paused ("" if it is not).
+    """
+    if stop.exists() and not strategy.state["halt"]:
+        strategy.halt("STOP file")
+    if strategy.state["halt"]:
+        return None, ""
+    reason = gate.check()
+    if reason:
+        strategy.reconcile()  # settle an order already sent; send nothing new
+        return None, reason
+    return strategy.poll(now), ""
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=Path("data/options-live"))
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--root", type=Path, default=Path("data/live"), help="journal root; each strategy uses <root>/<id>")
+    parser.add_argument("--registry", default=os.environ.get("REGISTRY", DEFAULT),
+                        help=f"registry directory or github:OWNER/REPO#BRANCH (default $REGISTRY or {DEFAULT})")
     commands = parser.add_subparsers(dest="command", required=True)
-    promote = commands.add_parser("activate", help="verify a completed trial and activate the approved tier")
-    promote.add_argument("trial", type=Path)
-    promote.add_argument("approval", type=Path)
-    promote.add_argument("--paper-equity", type=Path, help="version-verified paper equity JSONL for first activation")
-    promote.add_argument("--paper-fills", type=Path, help="complete paper fill log JSONL, for opened_in_window scoring")
-    promote.add_argument("--paper-positions", type=Path, help="paper positions snapshot JSON taken after the window")
-    runner = commands.add_parser("run", help="execute the active tier")
+    promote = commands.add_parser("activate", help="check an approved trial and activate its tier for the strategy")
+    promote.add_argument("id", help="the live record")
+    promote.add_argument("trial", help="the approved trial in the registry")
+    promote.add_argument("--capital", type=float, required=True, help="the approved capital limit in USD, restated")
+    promote.add_argument("--loss-limit", type=float, required=True, help="the approved loss limit in USD, restated")
+    promote.add_argument("--evidence", type=Path, help="the trial's evidence folder from pipeline trial-score (first tier)")
+    runner = commands.add_parser("run", help="trade the active tier while the registry stages the record live")
+    runner.add_argument("id")
     runner.add_argument("--cycles", type=int)
-    commands.add_parser("status", help="read the active tier and runtime state")
-    commands.add_parser("equity", help="export live trial evidence as JSONL")
+    for name, text in (("status", "read the active tier and runtime state"), ("equity", "export live equity as JSONL")):
+        commands.add_parser(name, help=text).add_argument("id")
     args = parser.parse_args()
     broker = None
     try:
+        if not NAME.fullmatch(args.id):
+            raise ValueError("the strategy id must be a registry record id")
+        directory = args.root / args.id
         read_only = args.command in {"status", "equity"}
-        journal_path = args.out / "options.sqlite"
+        journal_path = directory / "options.sqlite"
         if read_only and not journal_path.is_file():
-            raise ValueError("no live options journal exists")
-        context = closing(Journal(journal_path, read_only=True)) if read_only else locked_journal(args.out)
+            raise ValueError(f"no live journal exists for {args.id}")
+        context = closing(Journal(journal_path, read_only=True)) if read_only else locked_journal(directory)
         with context as journal:
             if args.command == "status":
-                state = journal.load()
-                print(json.dumps(state, indent=2))
+                print(json.dumps(journal.load(), indent=2))
             elif args.command == "equity":
                 for row in journal.equity():
                     print(json.dumps(row))
             elif args.command == "activate":
-                trial = Trial(**json.loads(args.trial.read_text()))
-                approval = json.loads(args.approval.read_text())
-                if trial.tier == 0 and not args.paper_equity:
-                    raise ValueError("first activation requires --paper-equity")
-                if trial.tier and args.paper_equity:
-                    raise ValueError("live promotions use evidence from their own journal")
-                if trial.tier and (args.paper_fills or args.paper_positions):
-                    raise ValueError("live promotions use evidence from their own journal")
+                source = open_source(args.registry)
+                registry = parse(source.fetch(source.head()))
                 now = int(time.time())
-                if args.paper_equity:
-                    fills = ([json.loads(line) for line in args.paper_fills.read_text().splitlines() if line.strip()]
-                             if args.paper_fills else None)
-                    snapshot = json.loads(args.paper_positions.read_text()) if args.paper_positions else None
-                    with args.paper_equity.open() as stream:
-                        decision = qualify(trial, (json.loads(line) for line in stream if line.strip()),
-                                           approval, journal.load(), now, fills, snapshot)
-                else:
-                    decision = qualify(trial, journal.equity(), approval, journal.load(), now)
+                decision, record = authorize(registry, args.id, args.trial, args.capital, args.loss_limit,
+                                             journal.load(), now, args.evidence, journal.equity())
                 broker = make_options_broker()
-                state = activate(journal, broker, decision, now)
-                print(json.dumps({"run": state["run"], "version": state["code"], **state["plan"]}, indent=2))
+                state = activate(journal, broker, decision, now, record)
+                print(json.dumps({"run": state["run"], "version": state["code"], "registry": registry.commit,
+                                  **state["plan"]}, indent=2))
             else:
                 if args.cycles is not None and args.cycles < 1:
                     raise ValueError("--cycles must be positive")
                 if not journal.load():
-                    raise ValueError("activate an approved tier before running")
+                    raise ValueError(f"activate an approved tier for {args.id} before running")
                 broker = make_options_broker()
                 strategy = LiveOptions(journal, broker, Api())
-                cycles = 0
+                if strategy.record.id != args.id:
+                    raise ValueError(f"the journal in {directory} belongs to {strategy.record.id}")
+                gate = Gate(open_source(args.registry), directory / "registry.json", strategy.record)
+                paused, cycles = None, 0
                 while args.cycles is None or cycles < args.cycles:
                     started = time.time()
-                    if (args.out / "STOP").exists() and not strategy.state["halt"]:
-                        strategy.halt("STOP file")
-                    row = strategy.poll(int(started))
+                    row, reason = cycle(strategy, gate, directory / "STOP", int(started))
+                    if reason != paused:
+                        commit = gate.registry.commit if gate.registry else None
+                        print(json.dumps({"ts": int(started), "paused": reason or None, "registry": commit}), flush=True)
+                        paused = reason
                     if row:
                         print(json.dumps(row), flush=True)
                     if strategy.state["halt"]:

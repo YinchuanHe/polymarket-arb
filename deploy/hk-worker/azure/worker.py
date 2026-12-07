@@ -3,10 +3,21 @@
     python deploy/hk-worker/azure/worker.py allow-my-ip     # point the SSH rule at this machine's current IP
     python deploy/hk-worker/azure/worker.py pin             # pin the VM's host keys, read through Azure's control plane
     python deploy/hk-worker/azure/worker.py deploy          # ship committed HEAD, install, (re)start the monitor
-    python deploy/hk-worker/azure/worker.py status          # service states and eligibility
+    python deploy/hk-worker/azure/worker.py status          # services, eligibility and the registry as the VM reads it
+
+Live strategies, each with its own wallet (/etc/polytrading/live-ID.env) and unit (polytrading-live@ID):
+
+    python deploy/hk-worker/azure/worker.py assign-wallet ID             # give the unassigned live.env key to ID
+    python deploy/hk-worker/azure/worker.py activate ID TRIAL --capital USD --loss-limit USD
+    python deploy/hk-worker/azure/worker.py start ID                     # start real-money trading (asks first)
+    python deploy/hk-worker/azure/worker.py stop ID
+
+`activate` uploads the trial's evidence from data/trials/TRIAL/ (written by `pipeline trial-score`) and runs
+`pmarb.live_options activate` on the VM with the strategy's wallet. Restating the capital and loss limit there is
+the confirmation an approval in the public registry needs before it can fund a tier. It does not start trading.
 
 `deploy` writes /etc/polytrading/monitor.env only when it is missing. Set RAILWAY_LINKED_DIR to a directory linked
-to the polytrading Railway project so the portal worker token can be read. It never enables or starts the live service.
+to the polytrading Railway project so the portal worker token can be read. It never starts a live strategy.
 """
 from __future__ import annotations
 
@@ -24,6 +35,8 @@ KNOWN_HOSTS = Path.home() / ".ssh/polytrading_hk_known_hosts"
 REPO = Path(__file__).resolve().parents[3]
 BUNDLE = ["pmarb", "portal", "deploy/hk-worker", "requirements.txt", "requirements-live.txt"]
 PORTAL = "https://pipeline-portal-production.up.railway.app"
+NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")  # registry record and trial ids
+PYTHON = "/opt/polytrading/.venv/bin/python"
 
 
 def az(*args: str) -> str:
@@ -87,22 +100,72 @@ def deploy() -> None:
             'sudo install -o root -g root -m 0600 "$f" /etc/polytrading/monitor.env', input=config, text=True)
     ssh(f"echo {head} | sudo tee /opt/polytrading/DEPLOYED_COMMIT >/dev/null; "
         "sudo systemctl enable --now polytrading-monitor.service; sudo systemctl restart polytrading-monitor.service")
-    print(f"Deployed {head[:12]}. Monitor restarted; the live service was not touched.")
+    print(f"Deployed {head[:12]}. Monitor restarted; no live strategy was started.")
     status()
 
 
 def status() -> None:
     ssh('echo "commit: $(cat /opt/polytrading/DEPLOYED_COMMIT 2>/dev/null || echo unknown)"; '
         'echo "monitor: $(systemctl is-active polytrading-monitor.service)"; '
-        'echo "live: $(systemctl is-active polytrading-live.service)"; '
-        'cd /opt/polytrading && sudo -u polytrading env PMARB_EXECUTION_COUNTRY=HK .venv/bin/python -m pmarb.worker_monitor preflight')
+        'echo "live strategies:"; systemctl list-units "polytrading-live@*" --all --no-legend --plain | sed "s/^/  /"; '
+        'echo "wallets: $(sudo find /etc/polytrading -maxdepth 1 -name "live*.env" -printf "%f ")"; '
+        f'cd /opt/polytrading && sudo -u polytrading env PMARB_EXECUTION_COUNTRY=HK {PYTHON} -m pmarb.worker_monitor preflight; '
+        f'sudo -u polytrading {PYTHON} -m pmarb.registry list')
+
+
+def strategy_id(value: str) -> str:
+    if not NAME.fullmatch(value):
+        raise SystemExit(f"{value!r} is not a registry id")
+    return value
+
+
+def assign_wallet(strategy: str) -> None:
+    d = "/etc/polytrading"  # root-only: every path goes through sudo
+    ssh(f"set -e; sudo test -f {d}/live.env || {{ echo 'no unassigned live.env'; exit 1; }}; "
+        f"if sudo test -e {d}/live-{strategy}.env; then echo 'live-{strategy}.env already exists'; exit 1; fi; "
+        f"sudo mv {d}/live.env {d}/live-{strategy}.env; echo 'live.env is now live-{strategy}.env'")
+
+
+def activate(strategy: str, trial: str, capital: float, loss_limit: float) -> None:
+    folder = REPO / "data" / "trials" / trial
+    if not (folder / "equity.jsonl").is_file() or not (folder / "status.json").is_file():
+        raise SystemExit(f"{folder} has no evidence; run `python -m pmarb.pipeline trial-score {trial}` first")
+    names = [n for n in ("equity.jsonl", "status.json", "fills.jsonl") if (folder / n).is_file()]
+    bundle = subprocess.check_output(["tar", "-czf", "-", "-C", str(folder), *names])
+    evidence = f"/var/lib/polytrading/evidence/{trial}"
+    ssh(f"set -e; sudo test -f /etc/polytrading/live-{strategy}.env || "
+        f"{{ echo 'no wallet for {strategy}: /etc/polytrading/live-{strategy}.env is missing'; exit 1; }}; "
+        f"sudo rm -rf {evidence}; sudo install -d -o polytrading -g polytrading -m 0750 {evidence}; "
+        f"sudo -u polytrading tar -xzf - -C {evidence}", input=bundle)
+    ssh(f"sudo systemd-run --quiet --pipe --wait --collect --unit=polytrading-activate-{strategy} "
+        f"-p User=polytrading -p WorkingDirectory=/opt/polytrading -p EnvironmentFile=/etc/polytrading/live-{strategy}.env "
+        f"-E PMARB_EXECUTION_COUNTRY=HK -E PMARB_LIVE=yes {PYTHON} -m pmarb.live_options --root /var/lib/polytrading/live "
+        f"activate {strategy} {trial} --capital {capital!r} --loss-limit {loss_limit!r} --evidence {evidence}")
+    print(f"Activated. Trading starts only with: python3 deploy/hk-worker/azure/worker.py start {strategy}")
+
+
+def start(strategy: str) -> None:
+    if input(f"Type {strategy} to start real-money trading of {strategy}: ").strip() != strategy:
+        raise SystemExit("Not started.")
+    ssh(f"sudo systemctl start polytrading-live@{strategy}.service; systemctl --no-pager status polytrading-live@{strategy}.service | head -5")
+
+
+def stop(strategy: str) -> None:
+    ssh(f"sudo systemctl stop polytrading-live@{strategy}.service; echo \"{strategy}: $(systemctl is-active polytrading-live@{strategy}.service)\"")
 
 
 if __name__ == "__main__":
     commands = {"allow-my-ip": allow_my_ip, "pin": pin, "deploy": deploy, "status": status}
-    if len(sys.argv) != 2 or sys.argv[1] not in commands:
-        raise SystemExit(__doc__)
+    per_strategy = {"assign-wallet": assign_wallet, "start": start, "stop": stop}
+    args = sys.argv[1:]
     try:
-        commands[sys.argv[1]]()
+        if len(args) == 1 and args[0] in commands:
+            commands[args[0]]()
+        elif len(args) == 2 and args[0] in per_strategy:
+            per_strategy[args[0]](strategy_id(args[1]))
+        elif len(args) == 7 and args[0] == "activate" and args[3] == "--capital" and args[5] == "--loss-limit":
+            activate(strategy_id(args[1]), strategy_id(args[2]), float(args[4]), float(args[6]))
+        else:
+            raise SystemExit(__doc__)
     except subprocess.CalledProcessError as error:
         raise SystemExit(f"{' '.join(map(str, error.cmd[:3]))}... exited {error.returncode}") from None

@@ -6,7 +6,11 @@
     python deploy/hk-worker/azure/session_key.py install            # copy relayer key and wallet address to the VM
     python deploy/hk-worker/azure/session_key.py check              # read-only check from the VM
 
-The session key's private half is created on the VM and stays in /etc/polytrading/live.env (root, 0600).
+Add --strategy ID to any command to work on that live strategy's own wallet, /etc/polytrading/live-ID.env.
+Without it the commands use /etc/polytrading/live.env, which holds a key not yet given to a strategy
+(`worker.py assign-wallet ID` gives it to one).
+
+The session key's private half is created on the VM and stays in its env file (root, 0600).
 `authorize` and `install` read ~/.config/polytrading/live.env on this machine (chmod 600):
 POLYMARKET_OWNER_PRIVATE_KEY (authorize only; delete it afterwards), POLYMARKET_RELAYER_API_KEY,
 POLYMARKET_RELAYER_API_KEY_ADDRESS and optionally POLYMARKET_WALLET_ADDRESS. Run `authorize` with the repo's .venv.
@@ -14,6 +18,7 @@ POLYMARKET_RELAYER_API_KEY_ADDRESS and optionally POLYMARKET_WALLET_ADDRESS. Run
 from __future__ import annotations
 
 import base64
+import re
 import sys
 from pathlib import Path
 
@@ -127,6 +132,15 @@ def install() -> None:
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    target = "/etc/polytrading/live.env"
+    if "--strategy" in args:
+        at = args.index("--strategy")
+        strategy = args[at + 1] if at + 1 < len(args) else ""
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", strategy):
+            raise SystemExit("--strategy needs a registry record id")
+        target = f"/etc/polytrading/live-{strategy}.env"
+        del args[at:at + 2]
+    GENERATE, INSTALL, CHECK = (s.replace("/etc/polytrading/live.env", target) for s in (GENERATE, INSTALL, CHECK))
     if args[:1] == ["generate"]:
         ssh(VENV, input=GENERATE, text=True)
     elif args[:1] == ["authorize"] and len(args) >= 2:

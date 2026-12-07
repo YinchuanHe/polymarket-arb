@@ -2,13 +2,15 @@
 
 Each command that changes something edits the registry branch (pmarb/source.py) in a temporary git
 worktree, checks the whole registry, appends a line to its log and pushes one commit. The paper
-services pick the commit up within their sync interval. Nothing here places orders or touches a wallet.
+services pick the commit up within their sync interval. Nothing here places orders or touches a wallet:
+a live tier starts only when the operator activates it on the execution host (pmarb/live_options.py).
 
     python -m pmarb.pipeline show                                # records, trials, reports, approvals, recent log
     python -m pmarb.pipeline check [--registry DIR]              # check a registry without changing it
     python -m pmarb.pipeline add RECORD.json                     # a new strategy record
     python -m pmarb.pipeline retune opt1 opt2 edge_in=0.06       # a new paper record from another's params
     python -m pmarb.pipeline stage opt2 retired                  # start or stop paper trading a record
+    python -m pmarb.pipeline stage opt1 live                     # allow live trading under an activated tier
     python -m pmarb.pipeline trial-start opt1-w3 opt1 --hours 72 --scoring opened_in_window
     python -m pmarb.pipeline trial-score opt1-w3                 # assess a finished trial and record the report
     python -m pmarb.pipeline approve opt1-w3 --capital 100 --loss-limit 20
@@ -22,7 +24,6 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
-import hashlib
 import json
 import os
 import subprocess
@@ -32,8 +33,8 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import ProxyHandler, Request, build_opener
 
-from .promotion import SCORING, Trial, assess, next_tier
-from .registry import Record, Registry, parse, records_from
+from .promotion import SCORING, Trial, assess, digest, next_tier
+from .registry import TRADED, Record, Registry, parse, records_from
 from .source import DEFAULT, LOG, Directory, open_source
 
 PAGE = 500  # the status API's largest page
@@ -130,10 +131,6 @@ def record_json(record: Record) -> dict:
     return raw
 
 
-def digest(rows) -> str:
-    return hashlib.sha256("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows).encode()).hexdigest()
-
-
 def add(checkout: Checkout, raw: dict, dry_run: bool = False) -> str:
     registry = checkout.registry()
     (record,) = records_from({str(raw.get("id")): json.dumps(raw)})
@@ -176,8 +173,8 @@ def trial_start(checkout: Checkout, status: Status, trial_id: str, run: str, ser
     """Open a paper trial at the service's latest poll, pinned to the version the service reports."""
     registry = checkout.registry()
     record = registry.record(run)
-    if record is None or record.stage != "paper":
-        raise ValueError(f"{run} is not a paper-stage record")
+    if record is None or record.stage not in TRADED:
+        raise ValueError(f"{run} is not a record the paper service trades")
     if trial_id in registry.trials:
         raise ValueError(f"trial {trial_id} already exists")
     for other in registry.trials.values():
@@ -185,7 +182,7 @@ def trial_start(checkout: Checkout, status: Status, trial_id: str, run: str, ser
             raise ValueError(f"trial {other.id} of {record.id} on {service} is still open")
     view = status.get("status", run=record.id)
     strategy, latest = view.get("strategy") or {}, view.get("latest") or {}
-    if strategy.get("id") != record.id or strategy.get("stage") != "paper" or not strategy.get("version"):
+    if strategy.get("id") != record.id or strategy.get("stage") not in TRADED or not strategy.get("version"):
         raise ValueError(f"{service} does not report {record.id} as a paper strategy with a version")
     if view.get("halted") or type(latest.get("ts")) is not int or not 0 <= now - latest["ts"] <= 120:
         raise ValueError(f"{record.id} on {service} is halted or has not polled in the last two minutes")
@@ -216,7 +213,7 @@ def trial_score(checkout: Checkout, status: Status, trial_id: str, now: int, evi
         equity.append(row)
         if row["ts"] >= trial.end_ts:  # the assessment ends at the first poll on or after the window end
             break
-    fills =status.rows("fills", trial.run, -1) if trial.scoring == "opened_in_window" else None
+    fills = status.rows("fills", trial.run, -1) if trial.scoring == "opened_in_window" else None
     report = assess(trial, equity, now, fills, view if fills is not None else None)
     if report["status"] == "pending":
         return report, ""
@@ -298,7 +295,7 @@ def main() -> None:
     c.add_argument("--note", default="")
     c = commands.add_parser("stage")
     c.add_argument("id")
-    c.add_argument("to", choices=("paper", "retired"))
+    c.add_argument("to", choices=("paper", "live", "retired"))
     for name in ("trial-start", "trial-score"):
         c = commands.add_parser(name)
         c.add_argument("trial")

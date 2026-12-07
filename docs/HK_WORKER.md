@@ -34,11 +34,11 @@ RAILWAY_LINKED_DIR=<linked dir> python3 deploy/hk-worker/azure/worker.py deploy 
 python3 deploy/hk-worker/azure/worker.py status
 ```
 
-`deploy` ships the committed `HEAD` with `git archive`, runs [bootstrap.sh](../deploy/hk-worker/bootstrap.sh), installs both requirement files, records the commit in `/opt/polytrading/DEPLOYED_COMMIT` and restarts the monitor. It writes `monitor.env` only when it is missing and never enables or starts the live service.
+`deploy` ships the committed `HEAD` with `git archive`, runs [bootstrap.sh](../deploy/hk-worker/bootstrap.sh), installs both requirement files, records the commit in `/opt/polytrading/DEPLOYED_COMMIT` and restarts the monitor. It writes `monitor.env` only when it is missing and never starts a live strategy. It installs the unit template [`polytrading-live@.service`](../deploy/hk-worker/polytrading-live@.service), one instance per live strategy, and removes the first layout's single `polytrading-live.service` if it was never enabled. `status` lists the live instances and wallet files, runs the eligibility check and reads the registry from the VM, as the live runners do.
 
 ### Session key
 
-The live service signs with a Polymarket session key rather than the wallet owner's key. The key is generated on the VM and its private half stays in `/etc/polytrading/live.env` (root, 0600). The owner key is used once on the operator machine to authorize it.
+Each live strategy signs with its own Polymarket session key for its own Deposit Wallet, rather than the wallet owner's key. The key is generated on the VM and its private half stays in that strategy's env file, `/etc/polytrading/live-<id>.env` (root, 0600). The owner key is used once on the operator machine to authorize it. Add `--strategy <id>` to the `session_key.py` commands to work on a strategy's file. Without it they use `/etc/polytrading/live.env`, which holds a key not yet given to a strategy; `worker.py assign-wallet <id>` gives it to one.
 
 ```bash
 python3 deploy/hk-worker/azure/session_key.py generate             # prints the new key's address
@@ -47,10 +47,22 @@ python3 deploy/hk-worker/azure/session_key.py install              # relayer key
 .venv/bin/python deploy/hk-worker/azure/session_key.py check       # read-only check from the VM
 ```
 
-The current key was authorized on the dedicated Deposit Wallet on 2026-12-05 with scope `CLOB`, valid until 2027-06-03. `session_key.py check` prints both addresses. Revoke the key on Polymarket's Session keys page. The on-chain authorization carries only the address and expiry; the scope is sent to Polymarket's relayer. Whether the key can make wallet transactions other than trades, including redemptions or transfers, has not been verified, so keep the wallet funded only to the approved tier.
+The current key was authorized on the dedicated Deposit Wallet on 2026-12-05 with scope `CLOB`, valid until 2027-06-03. It is still in the unassigned `live.env`; run `worker.py assign-wallet opt1` before activating `opt1`. `session_key.py check` prints both addresses. Revoke the key on Polymarket's Session keys page. The on-chain authorization carries only the address and expiry; the scope is sent to Polymarket's relayer. Whether the key can make wallet transactions other than trades, including redemptions or transfers, has not been verified, so keep the wallet funded only to the approved tier.
 
 On 2026-12-05 a manual round trip through `OptionsSdkBroker` from the VM confirmed eligibility, signing, fill-and-kill handling and settlement: 5.285715 shares bought at 0.280 and 5.28 sold at 0.279, net cost $0.03. These orders are not in the live journal.
 
 ## Activate live execution
 
-Follow the [live activation instructions](../README.md#live-options-execution) after the operator approves a qualifying trial at the intended tier. Keep `PMARB_EXECUTION_COUNTRY=HK` on the execution host. Keep wallet credentials in the execution host's protected environment, separate from `monitor.env`. The example live unit checks eligibility at startup. Start it explicitly after activation, using the same journal directory as the activation command. The monitoring service does not sign or submit orders.
+A strategy trades with real money only after four separate steps. Approval, which only the owner decides, and staging are registry changes made on the operator machine. Activation and start are commands on the worker, run over SSH from the operator machine:
+
+```bash
+python -m pmarb.pipeline approve opt1-w3 --capital 100 --loss-limit 20   # the owner's decision, recorded in the registry
+python -m pmarb.pipeline stage opt1 live
+python3 deploy/hk-worker/azure/worker.py activate opt1 opt1-w3 --capital 100 --loss-limit 20
+python3 deploy/hk-worker/azure/worker.py start opt1                       # asks you to type the id
+python3 deploy/hk-worker/azure/worker.py stop opt1
+```
+
+The registry branch is public, and anyone who can push to it could write an approval. An approval therefore releases nothing by itself. `activate` needs SSH access to the worker, which allows one key from one IP address, and the operator restates the approved capital and loss limit there. It uploads the trial's evidence from `data/trials/<trial>/`, written by `pipeline trial-score`, and the worker checks it against the digests in the recorded report and assesses it again. It also checks that, with the worker's code, the record has the version the trial observed. Activation runs `pmarb.live_options activate` with the strategy's wallet, so the wallet must hold only the approved collateral. It does not start trading.
+
+Each running strategy reads the registry every five minutes. It pauses, settling any order already sent but sending nothing new, when the record leaves stage `live` or changes. It resumes within its activated tier when the record is live again. To stop for good, run `stop`, or create a `STOP` file in `/var/lib/polytrading/live/<id>/`, which halts the journal until it is reconciled. Keep `PMARB_EXECUTION_COUNTRY=HK` on the execution host. Each unit runs the eligibility check before it starts. The monitoring service does not sign or submit orders. It reports every strategy's journal to the portal.

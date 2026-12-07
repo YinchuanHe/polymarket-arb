@@ -9,18 +9,20 @@ A record is one JSON file in the registry's strategies/ folder (pmarb/source.py)
     {"id": "opt1", "kind": "options", "stage": "paper", "aliases": ["options"], "params": {...}, "note": "..."}
 
 - id names the strategy everywhere: its state directory, the status API and trial manifests.
-- stage is "paper" (traded by the paper service) or "retired" (its history is served, nothing trades).
+- stage is "paper" (traded by the paper service), "live" (also traded with real money by the execution
+  host, within a tier activated there; see pmarb/live_options.py) or "retired" (its history is served,
+  nothing trades). A live record needs an approval in the registry, and its kind needs a live runner.
 - params lists every parameter of the kind, so a record states exactly what it runs and a changed
   default in code cannot alter it. Retired records may leave them out.
 - aliases are other status API names for the same run; "" is the API's default run.
 
 A strategy's version is a hash of its kind's modules and its params. Each equity snapshot carries the
-version that produced it. A record's params never change: retuning is a new record with a new id.
+version that produced it. Its live version adds the modules that execute it with real money. A record's params never change: retuning is a new record with a new id.
 Changing a kind's modules gives every record of that kind a new version; deploying anything else
 leaves versions unchanged. pmarb/pipeline.py has the commands that change the registry.
 
     python -m pmarb.registry list               # records, stages and versions
-    python -m pmarb.registry run [--cycles N]   # trade every paper-stage record, following registry changes
+    python -m pmarb.registry run [--cycles N]   # paper-trade paper- and live-stage records, following changes
     python -m pmarb.registry report             # summarise each record's paper log
 """
 
@@ -47,7 +49,8 @@ from .strategy import Config
 from .taker import Taker, TakerConfig
 
 PACKAGE = Path(__file__).resolve().parent
-STAGES = ("paper", "retired")
+STAGES = ("paper", "live", "retired")
+TRADED = ("paper", "live")  # stages the paper service trades
 FIXED = ("run", "strategy")  # config fields set from the record's id and kind, never from params
 FIELDS = {"id", "kind", "stage", "params", "aliases", "note"}
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
@@ -58,6 +61,7 @@ class Kind:
     params: type  # the parameter dataclass
     modules: tuple[str, ...]  # pmarb modules whose source decides behaviour; orchestration and views are excluded
     paper: Callable[..., object]  # (api, config, out, version, **deps) -> runner with cycle() and step()
+    live: tuple[str, ...] = ()  # further modules that execute it with real money; empty if it cannot trade live
 
 
 def _maker(api: Api, cfg: Config, out: Path, version: str, **deps) -> Paper:
@@ -70,7 +74,8 @@ def _options(api: Api, cfg: TakerConfig, out: Path, version: str, **deps) -> Tak
 
 MAKER = ("api.py", "fills.py", "markout.py", "paper.py", "strategy.py")
 KINDS = {
-    "options": Kind(TakerConfig, ("api.py", "fair.py", "fills.py", "taker.py"), _options),
+    "options": Kind(TakerConfig, ("api.py", "fair.py", "fills.py", "taker.py"), _options,
+                    ("live_options.py", "orders.py", "promotion.py")),
     "farm": Kind(Config, MAKER, _maker),
     "spread": Kind(Config, MAKER, _maker),
 }
@@ -123,6 +128,8 @@ class Record:
             raise ValueError(f"{self.id}: kind must be one of {', '.join(KINDS)}")
         if self.stage not in STAGES:
             raise ValueError(f"{self.id}: stage must be one of {', '.join(STAGES)}")
+        if self.stage == "live" and not KINDS[self.kind].live:
+            raise ValueError(f"{self.id}: kind {self.kind} has no live runner")
         if not isinstance(self.note, str) or any(not isinstance(a, str) or (a and not NAME.fullmatch(a)) for a in self.aliases):
             raise ValueError(f"{self.id}: aliases must be ids or \"\", and note must be text")
         if self.params is None:
@@ -160,13 +167,21 @@ class Record:
         code = fingerprint(KINDS[self.kind].modules)
         return hashlib.sha256(f"{code}\n{canonical}".encode()).hexdigest()[:16]
 
+    @property
+    def live_version(self) -> str | None:
+        """The version of the strategy as the execution host runs it: its version plus the live modules."""
+        live = KINDS[self.kind].live
+        if self.params is None or not live:
+            return None
+        return hashlib.sha256(f"{self.version}\n{fingerprint(live)}".encode()).hexdigest()[:16]
+
     def describe(self) -> dict:
         return {"id": self.id, "kind": self.kind, "stage": self.stage, "version": self.version}
 
     def paper(self, api: Api, root: Path, **deps):
         """The paper runner for this record, keeping its state in root/<id>."""
-        if self.stage != "paper":
-            raise ValueError(f"{self.id} is {self.stage}, not paper")
+        if self.stage not in TRADED:
+            raise ValueError(f"{self.id} is {self.stage}, so nothing trades it")
         return KINDS[self.kind].paper(api, self.config, root / self.id, self.version, **deps)
 
 
@@ -280,6 +295,10 @@ def parse(snapshot: Snapshot) -> Registry:
         expected.update(trial=stem, trial_start_ts=trial.start_ts)
         if {k: approval.get(k) for k in expected} != expected:
             raise ValueError(f"approvals/{stem}.json must name trial {stem}, its run, version, start and next tier")
+    approved = {a["qualified_run"] for a in approvals.values()}
+    for record in records:
+        if record.stage == "live" and record.id not in approved:
+            raise ValueError(f"strategies/{record.id}.json is live without an approval of a trial of {record.id}")
     log, last = [], 0
     for n, line in enumerate(snapshot.files.get(LOG, "").splitlines(), 1):
         if not line.strip():
@@ -297,7 +316,7 @@ def parse(snapshot: Snapshot) -> Registry:
 
 
 class Service:
-    """The paper service: trades every paper-stage record of the newest valid registry snapshot.
+    """The paper service: paper-trades every paper- and live-stage record of the newest valid registry snapshot.
 
     It checks the source for a new commit every sync_every_s seconds. A snapshot that fails its checks is
     ignored and the last good one keeps running; the last good snapshot is cached in <out>/registry.json
@@ -356,7 +375,7 @@ class Service:
     def apply(self, registry: Registry) -> None:
         runners, refused = {}, {}
         for record in registry.records:
-            if record.stage != "paper":
+            if record.stage not in TRADED:
                 continue
             current = self.runners.get(record.id)
             if current is not None and current.version == record.version:
@@ -438,7 +457,7 @@ def status_runs(records: list[Record], root: Path) -> dict:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Strategy records: list them, or run the paper-stage ones (no real orders)")
+    p = argparse.ArgumentParser(description="Strategy records: list them, or paper-trade the paper- and live-stage ones (no real orders)")
     p.add_argument("command", nargs="?", choices=("run", "list", "report"), default="run")
     p.add_argument("--registry", default=os.environ.get("REGISTRY", DEFAULT),
                    help=f"registry directory or github:OWNER/REPO#BRANCH (default $REGISTRY or {DEFAULT})")
