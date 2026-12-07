@@ -131,16 +131,19 @@ def test_clean_rejection_and_stale_quotes(account):
 def test_higher_tier_requires_matching_live_evidence_and_funding(account):
     journal, broker = account
     state = journal.load()
-    trial = Trial("options", state["run"], state["code"], 1, NOW, 60, 100.0, 30, 100, 20)
+    # the trial observes the record; its rows are the journal's run at the tier and code it activated
+    trial = Trial("options", state["strategy"]["id"], state["code"], 1, NOW, 60, 100.0, 30, 100, 20)
     approval = {
         "strategy": "options", "tier": 2, "qualified_run": trial.run, "qualified_version": trial.version,
         "trial_start_ts": NOW, "capital_limit": 200, "loss_limit": 30,
     }
     observations = [
         {"ts": NOW + elapsed, "equity": 100 + elapsed / 60, "halted": False, "tier": 1,
-         "run": trial.run, "version": trial.version}
+         "run": state["run"], "version": trial.version}
         for elapsed in (0, 20, 40, 60)
     ]
+    with pytest.raises(ValueError, match="does not match the active live tier"):
+        qualify(replace(trial, run=state["run"]), observations, approval, state, NOW + 60)
     with pytest.raises(ValueError, match="has not qualified"):
         qualify(trial, observations[:-1], approval, state, NOW + 40)
     with pytest.raises(ValueError, match="approval"):

@@ -188,7 +188,7 @@ def test_each_live_strategy_has_its_own_journal_and_the_dashboard_totals_them(tm
         for ts, equity in points:
             journal.save({"run": f"{name}-live-1", "positions": {}, "pending": None, "halt": "",
                           "funding": funding * 1_000_000, "peak": funding * 1_000_000, "plan": {"tier": 1}},
-                         "equity", {"equity": equity, "ts": ts})
+                         "equity", {"equity": equity, "ts": ts, "version": "c" * 16})
         journal.close()
     (tmp_path / "live" / "opt3").mkdir()  # a strategy directory before activation has no journal
     data = Sources(tmp_path, {}, clock=lambda: 1150).live()
@@ -198,6 +198,7 @@ def test_each_live_strategy_has_its_own_journal_and_the_dashboard_totals_them(tm
     monkeypatch.setattr(worker_monitor, "preflight", lambda country: {"status": "eligible", "country": "HK"})
     sent = worker_monitor.snapshot(tmp_path, "hk-options", "HK", 1150)  # what the worker sends the portal
     assert validate(sent, "hk-options", 1150)["live"]["strategies"][1]["name"] == "opt2"
+    assert sent["live"]["strategies"][0]["latest"] == {"ts": 1100, "equity": 102.0, "version": "c" * 16}
     sent["live"]["strategies"][0]["name"] = "../opt1"
     with pytest.raises(ValueError, match="invalid strategy summary"):
         validate(sent, "hk-options", 1150)
@@ -212,3 +213,35 @@ def test_the_image_gets_every_portal_file():
     assert rules[0] == "*" and all(rule.startswith("!") for rule in rules[1:])
     assert copied == {rule[1:] for rule in rules[1:]}
     assert copied == {path.name for path in folder.iterdir() if path.is_file() and not path.name.startswith(".")} - {"Dockerfile"}
+
+
+def test_a_live_tiers_trial_is_followed_through_the_worker_heartbeat(tmp_path):
+    sources = registry_sources(tmp_path)
+    live_trial = {"id": "opt1-t1", "run": "opt1", "service": "hk-worker", "version": "b" * 16, "start_ts": 300,
+                  "tier": 1, "current_capital": 100, "max_drawdown": 10}
+    sources.registry = Mock(side_effect=lambda key: {**REGISTRY, "trials": [*REGISTRY["trials"], live_trial]})
+    summary = {"name": "opt1", "run": "opt1-live-1", "status": "running", "pnl": 1.0, "exposure": 0, "drawdown": 0,
+               "last_fill": None, "tier": 1, "latest": {"ts": 340, "equity": 101.0, "version": "b" * 16}}
+    sources.live = Mock(return_value={"strategies": [summary], "worker": {"fresh": True, "preflight": {"status": "eligible"}}})
+    result = sources.trials("original", None, "equity")
+    assert result["trial"]["id"] == "opt1-t1" and result["run"] == "opt1" and result["venue"] == {"status": "eligible"}
+    assert result["trial_run"] == {"key": "live", "service": "hk-worker", "run": "opt1", "status": "running",
+                                   "latest": summary["latest"], "strategy": {"version": "b" * 16}}
+    sources.live = Mock(return_value={"strategies": []})
+    assert sources.trials("original", None, "equity")["trial_run"] is None
+
+
+def test_the_heartbeat_may_carry_each_strategys_code_version():
+    from portal.telemetry import validate
+
+    row = {"name": "opt1", "run": "opt1-live-1", "status": "running", "pnl": 1.0, "exposure": 0, "drawdown": 0,
+           "last_fill": None, "tier": 1, "latest": {"ts": 1000, "equity": 101.0}}
+    payload = {"worker": "hk-options", "sent_at": 1000, "preflight": {"status": "eligible", "country": "HK"},
+               "live": {"status": "running", "strategies": [row], "orders": [], "equity": []}}
+    assert validate(payload, "hk-options", 1000)  # a worker on the previous code
+    row["latest"]["version"] = "a05294e23488eb42"
+    assert validate(payload, "hk-options", 1000)
+    for bad in ("<script>", "", 7):
+        row["latest"]["version"] = bad
+        with pytest.raises(ValueError, match="invalid strategy version"):
+            validate(payload, "hk-options", 1000)

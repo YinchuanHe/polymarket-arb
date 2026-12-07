@@ -66,3 +66,21 @@ python3 deploy/hk-worker/azure/worker.py stop opt1
 The registry branch is public, and anyone who can push to it could write an approval. An approval therefore releases nothing by itself. `activate` needs SSH access to the worker, which allows one key from one IP address, and the operator restates the approved capital and loss limit there. It uploads the trial's evidence from `data/trials/<trial>/`, written by `pipeline trial-score`, and the worker checks it against the digests in the recorded report and assesses it again. It also checks that, with the worker's code, the record has the version the trial observed. Activation runs `pmarb.live_options activate` with the strategy's wallet, so the wallet must hold only the approved collateral. It does not start trading.
 
 Each running strategy reads the registry every five minutes. It pauses, settling any order already sent but sending nothing new, when the record leaves stage `live` or changes. It resumes within its activated tier when the record is live again. To stop for good, run `stop`, or create a `STOP` file in `/var/lib/polytrading/live/<id>/`, which halts the journal until it is reconciled. Keep `PMARB_EXECUTION_COUNTRY=HK` on the execution host. Each unit runs the eligibility check before it starts. The monitoring service does not sign or submit orders. It reports every strategy's journal to the portal.
+
+### Next tier
+
+A higher tier rests on a trial of the running tier in the strategy's own journal. Export the journal just before opening the trial and again after it ends; the export holds the tier and equity rows, not the wallet or positions:
+
+```bash
+python3 deploy/hk-worker/azure/worker.py export opt1 && \
+  python -m pmarb.pipeline trial-start opt1-t1 opt1 --journal data/live-exports/opt1.json --hours 72 --max-drawdown 15
+python3 deploy/hk-worker/azure/worker.py export opt1 && \
+  python -m pmarb.pipeline trial-score opt1-t1 --journal data/live-exports/opt1.json
+python -m pmarb.pipeline approve opt1-t1 --capital 250 --loss-limit 40       # the owner's decision
+python3 deploy/hk-worker/azure/worker.py stop opt1
+# fund the strategy's wallet up to the approved capital
+python3 deploy/hk-worker/azure/worker.py activate opt1 opt1-t1 --capital 250 --loss-limit 40
+python3 deploy/hk-worker/azure/worker.py start opt1
+```
+
+`activate` refuses while the strategy runs. For a higher tier it uploads nothing: the worker reads its own journal, checks that those rows are the ones whose digest the registry's report recorded, assesses them again, and carries the cash and positions into the new tier. Any added funding must keep the total within the approved capital.

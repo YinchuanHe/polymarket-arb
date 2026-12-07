@@ -191,6 +191,20 @@ def assess(trial: Trial, rows: Iterable[dict], through_ts: int,
     return report
 
 
+def journal_window(rows: Iterable[dict], trial: Trial, run: str) -> list[dict]:
+    """The live journal's equity rows that a live tier's trial assesses: those of the journal's run at the trial's
+    tier and code, from the trial's start through the first row at or after its end. The pipeline scores these rows
+    from an export and the execution host checks the same rows in its own journal before it activates the next tier."""
+    window = []
+    for row in rows:
+        if row["ts"] < trial.start_ts or (row.get("run"), row.get("tier"), row.get("version")) != (run, trial.tier, trial.version):
+            continue
+        window.append(row)
+        if row["ts"] >= trial.end_ts:
+            break
+    return window
+
+
 def digest(rows) -> str:
     """SHA-256 of rows as sorted-key JSON lines: how recorded reports identify the evidence they assessed."""
     return hashlib.sha256("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows).encode()).hexdigest()
