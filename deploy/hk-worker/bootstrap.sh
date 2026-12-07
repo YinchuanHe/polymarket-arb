@@ -19,7 +19,9 @@ sudo /opt/polytrading/.venv/bin/python -m pip install --quiet -r /opt/polytradin
 sudo install -m 0644 /opt/polytrading/deploy/hk-worker/polytrading-monitor.service /etc/systemd/system/polytrading-monitor.service
 sudo install -m 0644 /opt/polytrading/deploy/hk-worker/polytrading-live@.service /etc/systemd/system/polytrading-live@.service
 # The single live unit of the first layout was never enabled; one wallet per strategy replaces it.
-if ! systemctl is-enabled --quiet polytrading-live.service 2>/dev/null && ! systemctl is-active --quiet polytrading-live.service; then
+# is-enabled succeeds for a "static" unit, so compare its answer rather than its exit status.
+if [ "$(systemctl is-enabled polytrading-live.service 2>/dev/null || true)" != "enabled" ] \
+        && ! systemctl is-active --quiet polytrading-live.service; then
     sudo rm -f /etc/systemd/system/polytrading-live.service
 fi
 sudo systemctl daemon-reload
