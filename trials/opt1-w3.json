@@ -1,0 +1,15 @@
+{
+  "strategy": "options",
+  "run": "opt1",
+  "version": "a05294e23488eb42",
+  "tier": 0,
+  "start_ts": 1796619832,
+  "duration_s": 259200,
+  "baseline_equity": 1887.33,
+  "max_gap_s": 300,
+  "current_capital": 0.0,
+  "max_drawdown": null,
+  "scoring": "opened_in_window",
+  "id": "opt1-w3",
+  "service": "paper-trials"
+}
