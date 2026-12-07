@@ -298,6 +298,25 @@ def test_a_market_the_wallet_holds_outside_the_books_does_not_keep_the_poll_from
     assert not live.state["halt"]
 
 
+
+def test_a_market_data_feed_that_times_out_skips_the_poll_instead_of_stopping_the_runner(account, capsys):
+    import requests
+
+    journal, broker = account
+    live = LiveOptions(journal, broker, Api(), clock=lambda: NOW)
+    live.market.surfaces["bitcoin"] = object()
+    live.market.market_data = Mock(side_effect=requests.ReadTimeout("deribit: read timed out"))
+    assert live.poll(NOW) is None and not broker.requests and not live.state["halt"]
+    assert '"skipped_poll": "ReadTimeout: deribit: read timed out"' in capsys.readouterr().out
+    live.market.market_data = Mock(return_value=({"bitcoin": 110}, [TARGET]))
+    live.market.api.books = Mock(side_effect=RuntimeError("giving up on https://clob.polymarket.com/books"))
+    assert live.poll(NOW + 20) is None
+    live.market.api.books = Mock(return_value={"yes": {"bids": [(0.39, 10)], "asks": [(0.4, 10)], "ts": (NOW + 40) * 1000}})
+    broker.result = "empty"
+    with patch("pmarb.live_options.fair_value", return_value=0.8):
+        assert live.poll(NOW + 40)["equity"] == 100  # the next poll trades as usual
+    assert [order.token for order in broker.requests] == ["yes"]
+
 def test_reactivation_carries_the_tier_onto_new_live_code_only(account):
     journal, broker = account
     state = journal.load()
