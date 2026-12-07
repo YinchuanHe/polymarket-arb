@@ -2,7 +2,10 @@
 
 import hashlib
 import json
+import re
 import subprocess
+from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from Crypto.Hash import SHA256
@@ -140,7 +143,8 @@ def test_a_signed_manual_promotion_is_recorded_staged_activated_and_started_once
     assert reg.approvals["opt1-manual-1"]["reason"] == "Three good days before the pipeline existed"
     assert reg.record("opt1").stage == "live" and [e["action"] for e in reg.log[-2:]] == ["approval.manual", "record.stage"]
     assert (host.etc / "live.env").is_file()  # the wallet every strategy shares stays where it is
-    assert host.calls == [("published",), ("activate", "opt1", "opt1-manual-1", 100.0, 20.0, None, True), ("start", "opt1")]
+    assert host.calls == [("published",), ("stop", "opt1"),  # a no-op, or it cancels a restart systemd scheduled
+                          ("activate", "opt1", "opt1-manual-1", 100.0, 20.0, None, True), ("start", "opt1")]
     assert send(host, text) is None  # the same signature never acts twice
     assert operator_state(host.state)["results"] == [entry] and operator_state(host.state)["passkey"] == {
         "credential_id": PASSKEY["credential_id"]}
@@ -167,6 +171,19 @@ def test_a_failed_activation_restarts_the_running_tier_and_a_retry_reuses_the_ap
     assert send(host, action(nonce="r" * 24, tier=2, capital=250, loss_limit=40))["status"] == "done"
     assert sum(1 for e in remote_registry(repo).log if e["action"] == "approval.manual") == 2
 
+
+
+def test_a_runner_that_exits_on_an_error_is_restarted_and_the_owners_start_is_never_refused(tmp_path, monkeypatch):
+    unit = (Path(__file__).parents[1] / "deploy/hk-worker/polytrading-live@.service").read_text()
+    sections = dict(re.findall(r"\[(\w+)\]\n(.*?)(?=\n\[|\Z)", unit, re.S))
+    assert "Restart=on-failure" in sections["Service"].split() and "RestartSec=60" in sections["Service"].split()
+    assert {"StartLimitIntervalSec=3600", "StartLimitBurst=10"} <= set(sections["Unit"].split())
+    commands = []
+    monkeypatch.setattr("pmarb.operate.subprocess.run", lambda args, **kw: commands.append(args) or Mock(returncode=0))
+    monkeypatch.setattr("pmarb.operate.time.sleep", lambda s: None)
+    Host(state=tmp_path, live=tmp_path, evidence=tmp_path, etc=tmp_path).start("opt1")
+    assert commands[:2] == [["systemctl", "reset-failed", "polytrading-live@opt1.service"],  # clears the start limit
+                            ["systemctl", "start", "polytrading-live@opt1.service"]]
 
 @pytest.mark.parametrize("change, message", [
     ({"assertion": "other key"}, "does not match the trusted passkey"),

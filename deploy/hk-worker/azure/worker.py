@@ -271,7 +271,8 @@ def export(strategy: str) -> None:
 def start(strategy: str) -> None:
     if input(f"Type {strategy} to start real-money trading of {strategy}: ").strip() != strategy:
         raise SystemExit("Not started.")
-    ssh(f"sudo systemctl start polytrading-live@{strategy}.service; systemctl --no-pager status polytrading-live@{strategy}.service | head -5")
+    ssh(f"sudo systemctl reset-failed polytrading-live@{strategy}.service 2>/dev/null; "
+        f"sudo systemctl start polytrading-live@{strategy}.service; systemctl --no-pager status polytrading-live@{strategy}.service | head -5")
 
 
 def stop(strategy: str) -> None:
