@@ -14,6 +14,8 @@ SSH, by deploy/hk-worker/azure/worker.py trust-passkey), be less than ten minute
   its capital from the shared wallet's unallocated cash, and start it. A running strategy is stopped for the activation and started again,
   at its old tier if the activation fails.
 - resume: remove a pause and start the strategy if it is stopped.
+- reactivate: carry the active tier onto the live code deployed here, for the live version signed, when only the
+  live modules changed (pmarb.live_options reactivate), and start it. The book, limits and tier stay as they are.
 - trial: open a trial of a paper record on paper-trials, or of a live record's running tier on its journal.
 
 Registry changes are pushed with this host's deploy key: like any registry change they are checked whole, logged
@@ -55,8 +57,9 @@ PAPER_SERVICE = "paper-trials"
 MAX_AGE = 600  # seconds a signed action stays valid
 GRACE = 120  # seconds after a window ends before it is scored, so the poll that closes it is in
 KINDS = {"promote": {"tier", "capital", "loss_limit", "basis", "reason"}, "resume": set(),
-         "trial": {"hours", "max_drawdown"}}
+         "reactivate": {"version"}, "trial": {"hours", "max_drawdown"}}
 HEX = re.compile(r"[0-9a-f]{64}")
+VERSION = re.compile(r"[0-9a-f]{16}")
 NONCE = re.compile(r"[A-Za-z0-9_-]{16,64}")
 KEPT = 30  # results kept for the portal
 
@@ -94,6 +97,9 @@ def parse_action(text: str, now: int) -> dict:
             raise ValueError("invalid reason")
         if action["basis"] == "manual" and not action["reason"].strip():
             raise ValueError("give the reason for promoting without a trial")
+    elif kind == "reactivate":
+        if not isinstance(action["version"], str) or not VERSION.fullmatch(action["version"]):
+            raise ValueError("invalid live version")
     elif kind == "trial":
         action["hours"] = amount("hours", 0.99, 720)
         if action["max_drawdown"] is not None:
@@ -245,6 +251,17 @@ class Host:
             lines = (done.stderr or done.stdout).strip().splitlines()
             raise ValueError(lines[-1] if lines else f"the activation exited {done.returncode}")
 
+    def reactivate(self, strategy: str, version: str) -> None:
+        """Run pmarb.live_options reactivate as the strategy. It changes only the journal, so it needs no wallet."""
+        done = subprocess.run(
+            ["systemd-run", "--quiet", "--pipe", "--wait", "--collect", f"--unit=polytrading-reactivate-{strategy}",
+             "-p", "User=polytrading", "-p", "WorkingDirectory=/opt/polytrading", PYTHON, "-m", "pmarb.live_options",
+             "--root", str(self.live), "reactivate", strategy, version],
+            capture_output=True, text=True, timeout=300)
+        if done.returncode:
+            lines = (done.stderr or done.stdout).strip().splitlines()
+            raise ValueError(lines[-1] if lines else f"the re-activation exited {done.returncode}")
+
 
 def approval_for(checkout: Checkout, registry: Registry, record: Record, action: dict, now: int) -> tuple[str, str]:
     """The registry approval of the promoted tier: recorded now unless an earlier try already did, with the same
@@ -331,6 +348,26 @@ def do_resume(host: Host, action: dict, now: int) -> str:
     return "Resumed." if was_paused else "It was not paused."
 
 
+def do_reactivate(host: Host, action: dict, now: int) -> str:
+    strategy, version = action["strategy"], action["version"]
+    state = host.journal_state(strategy)
+    if state is None:
+        raise ValueError(f"{strategy} has no live journal on this worker")
+    if state["halt"]:
+        raise ValueError(f"{strategy} halted ({state['halt']}); re-activating does not undo a halt")
+    was_running = host.running(strategy)
+    host.stop(strategy)  # also cancels a restart systemd has scheduled
+    try:
+        host.reactivate(strategy, version)
+    except Exception as error:
+        if was_running:
+            host.start(strategy)
+        raise ValueError(f"the re-activation failed: {error}") from None
+    host.start(strategy)
+    paused = " It is paused: resume it to trade." if host.paused(strategy) else ""
+    return f"Tier {state['plan']['tier']} runs on live version {version}.{paused}"
+
+
 def next_trial_id(registry: Registry, record: str) -> str:
     numbers = [int(m.group(1)) for t in registry.trials for m in [re.fullmatch(rf"{re.escape(record)}-w(\d+)", t)] if m]
     return f"{record}-w{max(numbers, default=0) + 1}"
@@ -355,7 +392,7 @@ def do_trial(host: Host, action: dict, now: int) -> str:
     return f"Trial {trial_id} opened for {hours:g} hours."
 
 
-HANDLERS = {"promote": do_promote, "resume": do_resume, "trial": do_trial}
+HANDLERS = {"promote": do_promote, "resume": do_resume, "reactivate": do_reactivate, "trial": do_trial}
 
 
 def result(action_id: str, kind: str, subject: str, status: str, detail: str, now: int) -> dict:

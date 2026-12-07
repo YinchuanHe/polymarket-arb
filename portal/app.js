@@ -255,12 +255,14 @@ function renderLiveBooks() {
     data.strategies.map((book) => {
       const requested = !book.paused && Object.hasOwn(asked, book.name);
       const waiting = waitingAction(book.name);
-      const resume = (label) => operatorState?.passkey
-        ? actionButton(label, () => operate({kind: "resume", strategy: book.name})) : "";
-      const control = waiting ? waiting : book.status === "halted" || requested ? ""
-        : book.status === "stopped" ? resume(book.paused ? "Resume" : "Start")
-        : book.paused ? resume("Resume")
-        : pauseButton(book.name);
+      const signed = operatorState?.passkey;
+      const resume = (label) => signed ? actionButton(label, () => operate({kind: "resume", strategy: book.name})) : "";
+      const reactivate = signed && book.reactivate && book.status !== "halted"
+        ? actionButton("Re-activate", () => operate({kind: "reactivate", strategy: book.name, version: book.reactivate}))
+        : null;
+      const control = waiting ? waiting : book.status === "halted" ? ""
+        : book.status === "stopped" ? reactivate ?? resume(book.paused ? "Resume" : "Start")
+        : controls(reactivate, requested ? null : book.paused ? resume("Resume") : pauseButton(book.name));
       let name = book.name;
       if (several) {
         name = element("button");
@@ -523,8 +525,8 @@ let operatorState = null;
 const b64url = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer)))
   .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const fromB64url = (value) => Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-const actionLabels = {promote: "Promote", resume: "Resume", trial: "Start trial", score: "Score trial"};
-const waitingLabels = {promote: "Promoting…", resume: "Resuming…", trial: "Opening trial…"};
+const actionLabels = {promote: "Promote", resume: "Resume", reactivate: "Re-activate", trial: "Start trial", score: "Score trial"};
+const waitingLabels = {promote: "Promoting…", resume: "Resuming…", reactivate: "Re-activating…", trial: "Opening trial…"};
 
 function actionButton(label, run) {
   const button = element("button", label);
@@ -705,6 +707,13 @@ function renderActions() {
     ...state.results.map((item) => [stamp(item.at), actionLabels[item.kind], item.subject,
       item.status === "done" ? status("running", "Done") : status("failed"), item.detail]),
   ], "No operator actions yet.");
+}
+
+function controls(...buttons) {
+  const box = element("span");
+  box.className = "controls";
+  box.append(...buttons.filter(Boolean));
+  return box;
 }
 
 function pauseButton(name) {

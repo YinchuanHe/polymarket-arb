@@ -114,6 +114,7 @@ body { margin:0; }
 #poly-monitor button.action { white-space:nowrap; border:1px solid var(--stroke); border-radius:6px; padding:3px 10px; color:var(--ink); background:var(--paper); cursor:pointer; }
 #poly-monitor button.action:hover { border-color:var(--warn); color:var(--warn); }
 #poly-monitor button.action:disabled { opacity:.5; cursor:default; }
+#poly-monitor .controls { display:inline-flex; gap:6px; }
 #poly-monitor .header-tools { display:flex; align-items:center; gap:8px; }
 #poly-monitor .row-actions { display:flex; flex-wrap:wrap; gap:6px; }
 #poly-monitor button.action.primary { background:var(--brand); border-color:var(--brand); color:var(--paper); }
