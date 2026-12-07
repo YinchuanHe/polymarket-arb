@@ -1,0 +1,41 @@
+Trial 26. A model aimed at Polymarket's own outcome, with prices to the second (idea 29)
+Plan written 2026-12-07, before any per-second price was set against a market.
+
+Why
+  Trials 23 to 25 predicted the Binance bar from 15-minute indicators and stalled at about 54% on Polymarket's
+  outcome, against a price of 0.52. The owner asked whether a more accurate model can be found. More accurate has to
+  mean more accurate than the opening price. Two things the earlier models did not use: the target itself (the
+  market settles on a 60-second average of a Chainlink price at each end, so where the price stands against the
+  last minute's average at the start is already part of the answer) and data finer than a bar.
+
+Data
+  Binance BTCUSDT one-second bars, 2026-08-08 to 2026-12-06 (pull_seconds.py). The Bitcoin markets pulled for
+  trials 23 and 25 with their taker trades around the start: 34,534 five-minute and 11,511 fifteen-minute markets.
+  Target: Polymarket's resolution.
+
+Inputs, all known one second after the start (build.py)
+  The price against the mean of the 60 seconds before the start, raw and in units of the move expected over the
+  window; returns over 5, 15, 60, 300 and 900 seconds; volatility over 60, 900 and 3,600 seconds; the share of
+  volume that was taker buying over 15, 60 and 300 seconds; last minute's volume against the hour's; hour of day;
+  and Polymarket's own last traded price before the start.
+
+Model and rule (fixed here)
+  Boosted trees (300 trees, learning rate 0.03, 16 leaves, at least 200 markets a leaf, 70% row and column sampling,
+  seed 1), fitted once on the markets of the first 70 days and applied to the rest (about 50 days).
+  For each side, cost = the price of the first taker buy of that side from 2 to 10 seconds after the start, plus the
+  market's fee. Bet the side whose predicted chance exceeds its cost by the most, when that margin is 3 cents or
+  more. One share a bet. Profit = 1 if Polymarket resolved to that side, less the cost.
+
+Primary: 5-minute Bitcoin. Secondary: 15-minute Bitcoin.
+Pass, each on its own: mean profit a share above zero with t of 3 or more clustered by UTC day, above zero in both
+halves of the test days.
+Also printed: margins of 0 and 5 cents; the same bets at the fee rate of 0.05; how well the price before the start
+and the model each call the outcome; dollars traded by takers in seconds 2 to 10; which reading of the settlement
+average matches the outcomes.
+
+What a pass would and would not mean
+  The model reads data to one second after the start and buys at a price somebody got between seconds 2 and 10.
+  A real order arrives later than the data and competes with faster ones. A pass sends this to a paper run that
+  buys at the live book with real delay. It is not a result about money.
+
+Tries: 2 series, one model each, three margins printed, one of them the rule.
