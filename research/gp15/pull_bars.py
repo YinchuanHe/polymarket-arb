@@ -1,6 +1,7 @@
 """15-minute spot bars for BTC, ETH, SOL and BNB against USDT from Binance's public archive.
 
     python research/gp15/pull_bars.py WORKDIR [FIRST_MONTH LAST_MONTH]     # months as 2022-01
+    python research/gp15/pull_bars.py WORKDIR FIRST_MONTH now INTERVAL SYMBOL...   # e.g. 2024-06 now 5m BTCUSDT
 
 Writes WORKDIR/bars_<SYMBOL>.npy: rows of open time (s), open, high, low, close, volume, taker buy volume.
 Months the archive does not hold yet are filled from the public market-data API, up to the last closed bar.
@@ -16,20 +17,20 @@ import numpy as np
 import requests
 
 SYMBOLS = ("BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT")
-URL = "https://data.binance.vision/data/spot/monthly/klines/{s}/15m/{s}-15m-{m}.zip"
+URL = "https://data.binance.vision/data/spot/monthly/klines/{s}/{i}/{s}-{i}-{m}.zip"
 RECENT = "https://data-api.binance.vision/api/v3/klines"
 
 
 def months(first, last):
     y, m = map(int, first.split("-"))
-    while f"{y}-{m:02d}" <= last:
+    while f"{y}-{m:02d}" <= min(last, time.strftime("%Y-%m")):
         yield f"{y}-{m:02d}"
         y, m = (y, m + 1) if m < 12 else (y + 1, 1)
 
 
-def month(symbol, m):
+def month(symbol, m, interval="15m"):
     for attempt in range(4):
-        r = requests.get(URL.format(s=symbol, m=m), timeout=60)
+        r = requests.get(URL.format(s=symbol, m=m, i=interval), timeout=60)
         if r.status_code == 200:
             break
         if r.status_code == 404:
@@ -44,31 +45,34 @@ def month(symbol, m):
     return a
 
 
-def recent(symbol, after):
+def recent(symbol, after, interval="15m"):
     """Closed bars that open after the given time, from the market-data API."""
-    rows, start = [], int(after + 900) * 1000
+    seconds = int(interval[:-1]) * 60
+    rows, start = [], int(after + seconds) * 1000
     while True:
-        page = requests.get(RECENT, params={"symbol": symbol, "interval": "15m", "startTime": start, "limit": 1000}, timeout=30).json()
+        page = requests.get(RECENT, params={"symbol": symbol, "interval": interval, "startTime": start, "limit": 1000}, timeout=30).json()
         rows += [[k[0] / 1000, k[1], k[2], k[3], k[4], k[5], k[9]] for k in page if k[6] / 1000 < time.time()]
         if len(page) < 1000:
             return np.array(rows, dtype=float).reshape(-1, 7)
-        start = page[-1][0] + 900_000
+        start = page[-1][0] + seconds * 1000
 
 
 def main():
     work = Path(sys.argv[1])
     work.mkdir(parents=True, exist_ok=True)
-    first, last = (sys.argv[2], sys.argv[3]) if len(sys.argv) > 3 else ("2022-01", "2026-11")
-    for symbol in SYMBOLS:
+    first, last = (sys.argv[2], sys.argv[3]) if len(sys.argv) > 3 else ("2022-01", "now")
+    interval, symbols = (sys.argv[4], sys.argv[5:]) if len(sys.argv) > 5 else ("15m", SYMBOLS)
+    seconds = int(interval[:-1]) * 60
+    for symbol in symbols:
         with ThreadPoolExecutor(8) as pool:
-            parts = list(pool.map(lambda m: month(symbol, m), months(first, last)))
+            parts = list(pool.map(lambda m: month(symbol, m, interval), months(first, "9999" if last == "now" else last)))
         bars = np.concatenate(parts)
         bars = bars[np.argsort(bars[:, 0])]
-        if len(sys.argv) <= 3:
-            bars = np.concatenate([bars, recent(symbol, bars[-1, 0])])
-        gaps = int((np.diff(bars[:, 0]) != 900).sum())
-        np.save(work / f"bars_{symbol}.npy", bars)
-        print(symbol, len(bars), "bars", "gaps", gaps, flush=True)
+        if last == "now":
+            bars = np.concatenate([bars, recent(symbol, bars[-1, 0], interval)])
+        gaps = int((np.diff(bars[:, 0]) != seconds).sum())
+        np.save(work / (f"bars_{symbol}.npy" if interval == "15m" else f"bars_{symbol}_{interval}.npy"), bars)
+        print(symbol, interval, len(bars), "bars", "gaps", gaps, flush=True)
 
 
 if __name__ == "__main__":

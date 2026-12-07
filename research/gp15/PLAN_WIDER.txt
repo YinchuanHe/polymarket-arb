@@ -1,0 +1,29 @@
+Trial 25. The same bets on more markets: 5-minute Bitcoin and 15-minute Ether "Up or Down"
+Plan written 2026-12-07, before any of these markets' trades were pulled.
+
+Why
+  Trials 23 and 24 covered 15-minute Bitcoin markets only and put the idea at about 5 bets a day. The owner pointed
+  out that the same markets run every 5 minutes and on other coins. A 5-minute Bitcoin market trades more than a
+  15-minute one ($51k against $24k to $39k in the ones looked up), and Ether's 15-minute markets still charge the
+  fee rate of 0.01. More markets mean more bets a day and more data to tell a small edge from none.
+  Left out: Solana and XRP 15-minute markets ($1.5k and $2.1k a market in the ones looked up) and 5-minute Ether ($2k).
+
+Data
+  Every resolved market of the 120 days to 2026-12-07 in two series, with taker trades from 60 seconds before the
+  start to 120 seconds after it and each market's own fee rate (pull_opens.py): btc-updown-5m and eth-updown-15m.
+  Binance bars of the same length for the same coin.
+
+Signal (the primary rule of trial 23, unchanged)
+  Boosted trees on the 31 features of features.py built from bars of the market's length, fitted once on the two
+  years of bars that end where the first market starts. Up above the 97th percentile of the predictions on the
+  fitting data, Down below the 3rd. Entry at the first taker buy of that side in seconds 2 to 30, plus the fee.
+
+Primary: 5-minute Bitcoin. Secondary: 15-minute Ether.
+Pass, each on its own: mean profit a share above zero with t of 3 or more clustered by UTC day, above zero in both
+halves of the days. Also printed for each, as in trial 23: 10% tails, the single feature, the same bets at the fee
+rate of 0.05, and the bets placed since Bitcoin's rate changed on 2026-11-20.
+
+If one passes
+  It goes to paper, not to money: the backtest buys at prices others paid, and a paper run buys at the book.
+
+Tries: 2 series, the same 3 rules on each.
