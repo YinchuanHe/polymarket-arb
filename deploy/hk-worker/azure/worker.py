@@ -168,7 +168,7 @@ def registry_key() -> None:
     repo = "YinchuanHe/polymarket-arb"
     listed = subprocess.run(["gh", "repo", "deploy-key", "list", "-R", repo, "--json", "key"],
                             capture_output=True, text=True, check=True).stdout
-    if not any(item["key"].split()[:2] == public[:2] for item in json.loads(listed)):
+    if not any(item["key"].split()[:2] == public[:2] for item in json.loads(listed or "[]")):  # nothing when it has none
         subprocess.run(["gh", "repo", "deploy-key", "add", "-", "-R", repo, "--allow-write",
                         "--title", "polytrading-hk-worker registry"], input=" ".join(public[:2]), text=True, check=True)
     ssh(f"sudo env GIT_SSH_COMMAND='ssh -i {key} -o IdentitiesOnly=yes -o BatchMode=yes "
