@@ -260,10 +260,7 @@ function renderLiveBooks() {
       const reactivate = signed && book.reactivate && book.status !== "halted"
         ? actionButton("Re-activate", () => operate({kind: "reactivate", strategy: book.name, version: book.reactivate}))
         : null;
-      const reconcile = signed && book.reconcile && book.status === "halted"
-        ? actionButton("Reconcile", () => operate({kind: "reconcile", strategy: book.name, version: book.reconcile}))
-        : "";
-      const control = waiting ? waiting : book.status === "halted" ? reconcile
+      const control = waiting ? waiting : book.status === "halted" ? ""
         : book.status === "stopped" ? reactivate ?? resume(book.paused ? "Resume" : "Start")
         : controls(reactivate, requested ? null : book.paused ? resume("Resume") : pauseButton(book.name));
       let name = book.name;
@@ -530,8 +527,7 @@ const b64url = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer)))
 const fromB64url = (value) => Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 const actionLabels = {promote: "Promote", resume: "Resume", reactivate: "Re-activate", reconcile: "Reconcile", trial: "Start trial",
   score: "Score trial"};
-const waitingLabels = {promote: "Promoting…", resume: "Resuming…", reactivate: "Re-activating…", reconcile: "Reconciling…",
-  trial: "Opening trial…"};
+const waitingLabels = {promote: "Promoting…", resume: "Resuming…", reactivate: "Re-activating…", trial: "Opening trial…"};
 
 function actionButton(label, run) {
   const button = element("button", label);

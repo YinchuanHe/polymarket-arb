@@ -1,4 +1,7 @@
+import json
 import os
+import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from dataclasses import replace
 from unittest.mock import Mock, patch
@@ -6,8 +9,8 @@ from unittest.mock import Mock, patch
 import pytest
 
 from pmarb.api import Api
-from pmarb.live_options import (JOURNAL, MIN_FIRST_TRIAL, UNKNOWN, Journal, LiveOptions, OrderRequest, Pool, activate,
-                                 qualify, reactivate, resolve, units)
+from pmarb.live_options import (HALTED, JOURNAL, MIN_FIRST_TRIAL, Journal, LiveOptions, OrderRequest, Pool, activate,
+                                 main, qualify, reactivate, units)
 from pmarb.promotion import Trial
 from pmarb.registry import load
 from pmarb.taker import TakeOrder, Target
@@ -25,6 +28,7 @@ class Broker:
         self.requests = []
         self.result = "settled"
         self.confirmed_shares = units(4)
+        self.recovered = {}  # the receipt the account's trades give an order that had no definitive answer
 
     def validate_account(self):
         pass
@@ -48,6 +52,12 @@ class Broker:
 
     def settled_shares(self, receipt, request):
         return self.confirmed_shares if self.result == "settled" else None
+
+    def recover(self, request):
+        return self.recovered
+
+    def close(self):
+        pass
 
 
 TARGET = Target("slug", "question", "market", "yes", "bitcoin", "above", 100, 0, 10_000, no_token="no")
@@ -178,18 +188,57 @@ def test_cash_reserve_and_drawdown_stop_block_new_orders(account):
     assert not live.send(replace(oversize, amount=units(1), reserve=units(2)), TARGET)
 
 
-def test_lost_acknowledgement_blocks_retries_even_after_restart(account):
+def test_an_order_with_no_definitive_answer_is_settled_from_the_accounts_trades_once_a_fill_would_have_settled(account):
     journal, broker = account
-    live = LiveOptions(journal, broker, Api())
+    clock = [NOW]
+    live = LiveOptions(journal, broker, Api(), clock=lambda: clock[0])
     request = OrderRequest("market", "yes", "BUY", 0.5, units(1), units(2), NOW)
     broker.result = "unknown"
     with pytest.raises(TimeoutError):
         live.send(request, TARGET)
-    restarted = LiveOptions(journal, broker, Api())
-    assert not restarted.reconcile()
-    assert "unknown" in journal.load()["halt"]
-    assert not restarted.send(request, TARGET)
-    assert broker.requests == [request]
+    restarted = LiveOptions(journal, broker, Api(), clock=lambda: clock[0])
+    clock[0] = NOW + 299
+    assert not restarted.reconcile() and not restarted.send(request, TARGET)  # never retried, and not halted
+    assert journal.load()["halt"] == "" and broker.requests == [request]
+    clock[0] = NOW + 300
+    broker.result, broker.recovered = "settled", {"order_id": "lost", "trade_ids": ["t1"]}  # it was filled after all
+    broker.balance -= units(1)
+    broker.tokens["yes"] = broker.confirmed_shares = units(2)
+    assert restarted.reconcile()
+    state = journal.load()
+    assert state["pending"] is None and state["halt"] == "" and state["positions"]["market"]["shares"] == units(2)
+    outcome = json.loads(journal.db.execute("SELECT body FROM events WHERE kind = 'order_outcome'").fetchall()[-1][0])
+    assert outcome["recovered"] and outcome["receipt"]["order_id"] == "lost" and outcome["status"] == "settled"
+
+
+def test_an_order_with_no_definitive_answer_and_no_trade_was_not_filled_unless_the_wallet_says_otherwise(account):
+    journal, broker = account
+    broker.result = "unknown"
+    live = LiveOptions(journal, broker, Api(), clock=lambda: NOW + 300)
+    request = OrderRequest("market", "yes", "BUY", 0.4, units(2), units(4), NOW)
+    with pytest.raises(TimeoutError):
+        live.send(request, TARGET)
+    restarted = LiveOptions(journal, broker, Api(), clock=lambda: NOW + 300)
+    assert restarted.reconcile()
+    assert journal.load()["pending"] is None and journal.load()["halt"] == "" and journal.load()["cash"] == units(100)
+    with pytest.raises(TimeoutError):
+        restarted.send(request, TARGET)  # it trades again
+    broker.balance -= units(2)  # the wallet changed, yet the account shows no trade
+    assert not restarted.reconcile() and journal.load()["halt"] == "wallet changed after a rejected order"
+
+
+def test_a_halted_runner_exits_with_the_status_systemd_does_not_restart(tmp_path, monkeypatch, capsys):
+    root, broker = tmp_path / "live", Broker()
+    (root / "opt1").mkdir(parents=True)
+    journal = Journal(root / "opt1" / JOURNAL)
+    activate(journal, broker, report(), NOW, RECORD)
+    journal.save({**journal.load(), "halt": "loss limit reached"}, "halt", {})
+    journal.close()
+    monkeypatch.setattr("pmarb.live_options.make_options_broker", lambda: broker)
+    monkeypatch.setattr(sys, "argv", ["live_options", "--root", str(root), "--registry", str(FIXTURE.parent), "run", "opt1"])
+    with pytest.raises(SystemExit) as exited:
+        main()
+    assert exited.value.code == HALTED and "halted: loss limit reached" in capsys.readouterr().err
 
 
 def test_clean_rejection_and_stale_quotes(account):
@@ -337,6 +386,35 @@ def test_an_exchange_400_is_a_clean_rejection_and_other_posting_errors_stay_unkn
         broker.submit(request)
 
 
+def test_a_v2_markets_shares_are_their_own_asset_type_and_a_lost_order_is_found_in_the_accounts_trades():
+    pytest.importorskip("polymarket")
+    from pmarb.orders import OptionsSdkBroker
+
+    broker = OptionsSdkBroker.__new__(OptionsSdkBroker)
+    broker.client = Mock()
+    broker.client.get_balance_allowance.return_value = Mock(balance=units(5.142858))
+    v1, v2 = str((1 << 255) | (7 << 60)), str((1 << 248) | (9 << 8) | 1)  # a hashed CTF id; a V2 module's position id
+    for token, kind in ((v1, "CONDITIONAL"), (v2, "CONDITIONAL-V2")):  # opt1 waited on a V2 buy it read as 0 shares
+        assert broker.shares(token) == units(5.142858)
+        assert broker.client.get_balance_allowance.call_args.kwargs == {"asset_type": kind, "asset_id": token}
+
+    def trade(identity, order, at, trader="TAKER"):
+        return Mock(id=identity, taker_order_id=order, side="BUY", trader_side=trader,
+                    matched_at=datetime.fromtimestamp(at, timezone.utc))
+
+    request = OrderRequest("market", v2, "BUY", 0.385, units(2), units(4), NOW)
+    trades = broker.client.list_account_trades.return_value.iter_items
+    trades.return_value = [trade("t0", "earlier", NOW - 30), trade("t1", "lost", NOW), trade("t2", "lost", NOW + 1),
+                           trade("t3", "someone's", NOW + 2, trader="MAKER")]
+    assert broker.recover(request) == {"order_id": "lost", "trade_ids": ["t1", "t2"]}
+    assert broker.client.list_account_trades.call_args.kwargs == {"asset_id": v2}
+    trades.return_value = [trade("t0", "earlier", NOW - 30)]
+    assert broker.recover(request) == {}
+    trades.return_value = [trade("t1", "lost", NOW), trade("t4", "another", NOW + 5)]
+    with pytest.raises(ValueError, match="more than one order"):
+        broker.recover(request)
+
+
 def test_a_buy_must_clear_the_exchanges_minimum_after_the_fee_estimate(account):
     journal, broker = account
     live = LiveOptions(journal, broker, Api(), clock=lambda: NOW)
@@ -346,35 +424,6 @@ def test_a_buy_must_clear_the_exchanges_minimum_after_the_fee_estimate(account):
         req = live.make_request(target, TakeOrder(shares, 0.1, "take"), books, NOW)
         assert (req.amount if req else None) == expected
 
-
-def test_reconcile_lifts_only_an_unknown_outcome_halt_and_only_when_the_wallet_shows_no_trace(account):
-    journal, broker = account
-    live = LiveOptions(journal, broker, Api(), clock=lambda: NOW)
-    with pytest.raises(ValueError, match="only a strategy halted on an order whose outcome is unknown"):
-        resolve(journal, broker, NOW)
-    broker.submit = Mock(side_effect=RuntimeError("the exchange did not give a definitive order outcome"))
-    with pytest.raises(RuntimeError):
-        live.send(OrderRequest("market", "yes", "BUY", 0.4, units(2), units(4), NOW), TARGET)
-    restarted = LiveOptions(journal, broker, Api(), clock=lambda: NOW)
-    assert restarted.poll(NOW + 20) is None and journal.load()["halt"] == UNKNOWN
-    with pytest.raises(ValueError, match="wait until 5 minutes after the order"):
-        resolve(journal, broker, NOW + 299)
-    broker.tokens["yes"] = units(5)  # it was filled after all
-    with pytest.raises(ValueError, match="the wallet changed since the order"):
-        resolve(journal, broker, NOW + 300)
-    assert journal.load()["halt"] == UNKNOWN
-    broker.tokens["yes"] = 0
-    state = resolve(journal, broker, NOW + 300)
-    assert state["halt"] == "" and state["pending"] is None and state["cash"] == units(100)
-    outcome = journal.db.execute("SELECT body FROM events WHERE kind = 'order_outcome'").fetchall()[-1][0]
-    assert '"status": "empty"' in outcome and '"reconciled_at": 2800' in outcome
-    del broker.submit
-    after = LiveOptions(journal, broker, Api(), clock=lambda: NOW)
-    assert not after.send(OrderRequest("market", "yes", "BUY", 0.4, units(2), units(4), NOW + 320), TARGET)
-    assert broker.requests and journal.load()["pending"]  # it trades again
-    journal.save({**journal.load(), "pending": None, "halt": "loss limit reached"}, "halt", {})
-    with pytest.raises(ValueError, match="only a strategy halted on an order whose outcome is unknown"):
-        resolve(journal, broker, NOW + 900)
 
 def test_reactivation_carries_the_tier_onto_new_live_code_only(account):
     journal, broker = account
@@ -419,6 +468,31 @@ def test_redeemed_position_credits_confirmed_payout(account):
     assert live.send(request, TARGET)
     assert not live.positions
     assert journal.load()["cash"] == units(103)
+
+
+def test_a_redemption_that_left_no_trace_is_tried_again(account):
+    journal, broker = account
+    clock = [NOW]
+    live = LiveOptions(journal, broker, Api(), clock=lambda: clock[0])
+    assert not live.send(OrderRequest("market", "yes", "BUY", 0.4, units(2), units(4), NOW), TARGET)
+    broker.balance -= units(2)
+    broker.tokens["yes"] = broker.confirmed_shares = units(5)
+    assert live.reconcile()
+    broker.redeem = Mock(side_effect=RuntimeError("the relayer dropped the transaction"))
+    request = OrderRequest("market", "yes", "REDEEM", 1, units(5), 0, NOW + 20)
+    with pytest.raises(RuntimeError):
+        live.send(request, TARGET)
+    clock[0] = NOW + 319
+    assert not live.reconcile()  # a redemption may still be on its way
+    clock[0] = NOW + 320
+    assert live.reconcile() and live.positions["market"]["shares"] == units(5)  # still booked, so it is redeemed again
+
+    def redeem(condition):
+        broker.tokens["yes"] = 0
+        broker.balance += units(5)
+
+    broker.redeem = redeem
+    assert live.send(request, TARGET) and not live.positions and journal.load()["cash"] == units(103)
 
 
 def test_sdk_receives_a_price_protected_market_buy():

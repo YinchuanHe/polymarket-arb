@@ -209,7 +209,24 @@ class OptionsSdkBroker(SdkBroker):
         return self.client.get_balance_allowance(asset_type="COLLATERAL").balance
 
     def shares(self, token: str) -> int:
-        return self.client.get_balance_allowance(asset_type="CONDITIONAL", asset_id=token).balance
+        """A Polymarket V2 market's shares are a separate asset type on the exchange; the order library tells them
+        apart by the token id, and so does this."""
+        from polymarket._internal.protocol import is_v2_position_id
+
+        kind = "CONDITIONAL-V2" if is_v2_position_id(token) else "CONDITIONAL"
+        return self.client.get_balance_allowance(asset_type=kind, asset_id=token).balance
+
+    def recover(self, request) -> dict:
+        """The receipt of an order whose posting gave no definitive answer, rebuilt from the account's trades in its
+        token since it was journaled; empty if it made none. One order settles on the wallet at a time and a market
+        belongs to one book, so those trades are the order's own."""
+        trades = [trade for trade in self.client.list_account_trades(asset_id=request.token).iter_items()
+                  if trade.trader_side == "TAKER" and trade.side == request.side
+                  and trade.matched_at.timestamp() >= request.ts - 1]  # a second for the exchange's clock
+        orders = {trade.taker_order_id for trade in trades}
+        if len(orders) > 1:
+            raise ValueError("trades of more than one order followed the journaled order")
+        return {"order_id": orders.pop(), "trade_ids": [trade.id for trade in trades]} if trades else {}
 
     def submit(self, order) -> dict | None:
         """A clean rejection returns None, with the reason printed. The exchange's 400 says the order itself is

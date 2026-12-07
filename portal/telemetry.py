@@ -5,7 +5,7 @@ minute, so the dashboard can chart any range.
 
 A pause asked on the portal is stored here and sent to the worker in the answer to each heartbeat until a
 heartbeat shows that strategy paused by that request. An action signed with the owner's passkey (promote, resume,
-re-activate, reconcile, open a trial) is stored and sent the same way until a heartbeat reports its result. The portal cannot check or
+re-activate, open a trial) is stored and sent the same way until a heartbeat reports its result. The portal cannot check or
 forge those signatures: the worker checks them against the passkey installed on it over SSH. A passkey registered
 here waits for that installation.
 """
@@ -28,13 +28,13 @@ LIVE_STATES = {"unconfigured", "waiting", "running", "halted", "stale", "reconci
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")  # a registry record or trial id
 B64URL = re.compile(r"[A-Za-z0-9_-]+")
 HEX = re.compile(r"[0-9a-f]{64}")
-ACTIONS = {"promote", "resume", "reactivate", "reconcile", "trial"}
-RESULTS = ACTIONS | {"score"}
+ACTIONS = {"promote", "resume", "reactivate", "trial"}
+RESULTS = ACTIONS | {"score", "reconcile"}  # reconcile was retired, but older results still name it
 P256 = bytes.fromhex("3059301306072a8648ce3d020106082a8648ce3d030107034200")  # SPKI header of a P-256 public key
 MAX_PENDING = 10
 SUMMARY = "name run status pnl exposure drawdown last_fill latest tier"
 BOOK = {"paused", "funding", "capital", "loss_limit", "cash", "unrealized", "open", "positions", "trades", "since", "recent",
-        "reactivate", "reconcile", "halt"}
+        "reactivate", "halt"}
 VERSION = re.compile(r"[0-9a-f]{16}")
 MARKET = re.compile(r"[^\x00-\x1f\x7f]{1,120}")
 
@@ -146,9 +146,9 @@ def book(row: dict, stamp, number) -> None:
         stamp(row["since"], nullable=True)
     if "open" in row and (type(row["open"]) is not int or not 0 <= row["open"] <= 10_000):
         raise ValueError("invalid strategy summary")
-    for key in ("reactivate", "reconcile"):
-        if row.get(key) is not None and not (isinstance(row[key], str) and VERSION.fullmatch(row[key])):
-            raise ValueError("invalid strategy version")
+    version = row.get("reactivate")
+    if version is not None and not (isinstance(version, str) and VERSION.fullmatch(version)):
+        raise ValueError("invalid strategy version")
     if row.get("halt") is not None and not (isinstance(row["halt"], str) and MARKET.fullmatch(row["halt"])):
         raise ValueError("invalid strategy summary")
     if "trades" in row:
