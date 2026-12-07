@@ -1,0 +1,3 @@
+# The worker monitor hands the portal's passkey-signed actions to the operator helper, which checks each signature
+# itself, and asks it to score ended trials. Installed as /etc/sudoers.d/polytrading-operate.
+polytrading ALL=(root) NOPASSWD: /usr/local/sbin/polytrading-operate run, /usr/local/sbin/polytrading-operate score

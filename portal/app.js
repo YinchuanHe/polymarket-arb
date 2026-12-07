@@ -156,18 +156,210 @@ function renderLive(data) {
   table("live-strategies", ["Strategy", "Status", "Net P&L", "Exposure", "Drawdown", "Last fill", ""],
     data.strategies.map((run) => {
       const requested = !run.paused && Object.hasOwn(asked, run.name);
+      const waiting = waitingAction(run.name);
+      const control = waiting ? waiting : run.status === "halted" || requested ? ""
+        : run.paused ? (operatorState?.passkey ? actionButton("Resume", () => operate({kind: "resume", strategy: run.name})) : "")
+        : pauseButton(run.name);
       return [run.name, requested ? status("paused", "Pause requested") : status(run.status), signed(run.pnl),
-        money(run.exposure), money(run.drawdown), stamp(run.last_fill),
-        run.paused || requested || run.status === "halted" ? "" : pauseButton(run.name)];
+        money(run.exposure), money(run.drawdown), stamp(run.last_fill), control];
     }),
     "No live strategy data is connected.");
+}
+
+// Operator actions: the owner's passkey signs each one in this page, and only the worker can check the signature.
+let operatorState = null;
+const b64url = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer)))
+  .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromB64url = (value) => Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const actionLabels = {promote: "Promote", resume: "Resume", trial: "Start trial", score: "Score trial"};
+const waitingLabels = {promote: "Promoting…", resume: "Resuming…", trial: "Opening trial…"};
+
+function actionButton(label, run) {
+  const button = element("button", label);
+  button.className = "action";
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      await run();
+    } catch (error) {
+      text("message", error.name === "NotAllowedError" ? "Cancelled." : error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+  return button;
+}
+
+function waitingAction(strategy) {
+  const waiting = (operatorState?.pending ?? []).find((item) => item.strategy === strategy);
+  return waiting ? status("pending", waitingLabels[waiting.kind]) : null;
+}
+
+async function loadOperator() {
+  try {
+    const response = await fetch("/api/operator");
+    if (response.ok) operatorState = await response.json();
+  } catch (error) {
+    // keep the last state; the page's own refresh reports a failure
+  }
+  renderOperator();
+}
+
+function renderOperator() {
+  const target = get("operator");
+  const state = operatorState;
+  if (!state) return target.replaceChildren();
+  if (state.passkey) return target.replaceChildren(status("running", "Passkey active"));
+  if (state.registered) {
+    const waiting = status("waiting", "Passkey awaiting the worker");
+    waiting.title = "Fingerprint " + state.registered.fingerprint;
+    return target.replaceChildren(waiting);
+  }
+  target.replaceChildren(window.PublicKeyCredential ? actionButton("Set up passkey", setUpPasskey)
+    : status("unconfigured", "This browser has no passkeys"));
+}
+
+async function post(path, action, body) {
+  const response = await fetch(path, {method: "POST", body: JSON.stringify(body),
+    headers: {"Content-Type": "application/json", "X-Portal-Action": action}});
+  const answer = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(answer.error || "The portal refused the request.");
+  return answer;
+}
+
+async function setUpPasskey() {
+  const credential = await navigator.credentials.create({publicKey: {
+    rp: {id: location.hostname, name: "PolyTrading"},
+    user: {id: crypto.getRandomValues(new Uint8Array(16)), name: "operator", displayName: "PolyTrading operator"},
+    challenge: crypto.getRandomValues(new Uint8Array(32)),
+    pubKeyCredParams: [{type: "public-key", alg: -7}],
+    authenticatorSelection: {residentKey: "preferred", userVerification: "required"},
+    attestation: "none", timeout: 120000,
+  }});
+  const key = credential.response.getPublicKey?.();
+  if (!key || credential.response.getPublicKeyAlgorithm?.() !== -7) {
+    throw new Error("This browser cannot give the worker a passkey it can check. Try Safari or Chrome.");
+  }
+  const answer = await post("/api/passkey", "passkey", {credential_id: b64url(credential.rawId), public_key: b64url(key)});
+  text("message", "Passkey " + answer.fingerprint + " registered. The worker trusts it once it is installed over SSH.");
+  await loadOperator();
+}
+
+async function operate(fields) {
+  const passkey = operatorState?.passkey;
+  if (!passkey) throw new Error("Set up a passkey first.");
+  const action = JSON.stringify({...fields, issued_at: Math.floor(Date.now() / 1000),
+    nonce: b64url(crypto.getRandomValues(new Uint8Array(18)))});
+  const challenge = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(action));
+  const credential = await navigator.credentials.get({publicKey: {
+    challenge, rpId: location.hostname, userVerification: "required", timeout: 120000,
+    allowCredentials: [{type: "public-key", id: fromB64url(passkey.credential_id)}],
+  }});
+  const signature = credential.response;
+  await post("/api/action", "operate", {action, assertion: {credential_id: b64url(credential.rawId),
+    authenticator_data: b64url(signature.authenticatorData), client_data: b64url(signature.clientDataJSON),
+    signature: b64url(signature.signature)}});
+  await refresh(current);
+}
+
+const dialog = get("dialog");
+const form = get("dialog-form");
+let submitDialog = null;
+function openDialog(title, fields, label, submit) {
+  text("dialog-title", title);
+  for (const field of dialog.querySelectorAll("[data-field]")) field.hidden = !fields.includes(field.dataset.field);
+  text("dialog-submit", label);
+  text("dialog-error", "");
+  submitDialog = submit;
+  dialog.showModal();
+}
+get("dialog-cancel").addEventListener("click", () => dialog.close());
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = get("dialog-submit");
+  button.disabled = true;
+  try {
+    await submitDialog();
+    dialog.close();
+  } catch (error) {
+    text("dialog-error", error.name === "NotAllowedError" ? "Cancelled." : error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+const amount = (name) => Number(form.elements[name].value);
+function openPromote(record, plan) {
+  const select = get("basis");
+  const label = (basis) => basis.capital != null ? "Approved as " + basis.name
+    : basis.basis === "manual" ? "No trial" : "Trial " + basis.name;
+  fill("basis", plan.bases.map((basis) => [basis.basis, label(basis)]), plan.bases[0].basis);
+  const chosen = () => plan.bases.find((basis) => basis.basis === select.value);
+  const sync = () => {
+    const basis = chosen();
+    const fixed = basis.capital != null;
+    for (const name of ["capital", "loss_limit"]) {
+      form.elements[name].value = fixed ? basis[name] : "";
+      form.elements[name].readOnly = fixed;
+    }
+    form.elements.reason.value = basis.reason ?? "";
+    form.elements.reason.readOnly = fixed;
+    dialog.querySelector("[data-field=reason]").hidden = basis.basis !== "manual";
+  };
+  select.onchange = sync;
+  openDialog("Promote " + record.id + " to tier " + plan.next,
+    [...(plan.bases.length > 1 ? ["basis"] : []), "capital", "loss_limit", "reason"], "Promote", async () => {
+      const capital = amount("capital");
+      const lossLimit = amount("loss_limit");
+      const reason = form.elements.reason.value.trim();
+      if (!(capital > 0)) throw new Error("Enter the capital.");
+      if (!(lossLimit > 0 && lossLimit <= capital)) throw new Error("The loss limit must be above zero and no more than the capital.");
+      if (select.value === "manual" && !reason) throw new Error("Give the reason for promoting without a trial.");
+      await operate({kind: "promote", strategy: record.id, tier: plan.next, capital, loss_limit: lossLimit,
+        basis: select.value, reason: select.value === "manual" ? reason : ""});
+    });
+  sync();
+}
+
+function openTrial(record, plan) {
+  form.elements.hours.value = 72;
+  form.elements.max_drawdown.value = "";
+  openDialog("Start a trial of " + record.id, plan.live ? ["hours", "max_drawdown"] : ["hours"], "Start trial", async () => {
+    const hours = amount("hours");
+    const drawdown = amount("max_drawdown");
+    if (!(hours >= 1 && hours <= 720)) throw new Error("A trial runs from 1 to 720 hours.");
+    if (plan.live && !(drawdown > 0)) throw new Error("Enter the drawdown that fails the trial.");
+    await operate({kind: "trial", strategy: record.id, hours, max_drawdown: plan.live ? drawdown : null});
+  });
+}
+
+function strategyActions(record, plan) {
+  const waiting = waitingAction(record.id);
+  if (waiting) return waiting;
+  if (!operatorState?.passkey || !plan) return "";
+  const cell = element("div");
+  cell.className = "row-actions";
+  if (plan.next) cell.append(actionButton("Promote", () => openPromote(record, plan)));
+  if (plan.trial) cell.append(actionButton("Start trial", () => openTrial(record, plan)));
+  return cell;
+}
+
+function renderActions() {
+  const now = Date.now() / 1000;
+  const state = operatorState ?? {pending: [], results: []};
+  table("operator-actions", ["Time", "Action", "Subject", "Result", "Detail"], [
+    ...state.pending.map((item) => [stamp(item.created_at), actionLabels[item.kind], item.strategy,
+      now - item.created_at > 900 ? status("stale", "No answer") : status("pending", "Waiting for the worker"), ""]),
+    ...state.results.map((item) => [stamp(item.at), actionLabels[item.kind], item.subject,
+      item.status === "done" ? status("running", "Done") : status("failed"), item.detail]),
+  ], "No operator actions yet.");
 }
 
 function pauseButton(name) {
   const button = element("button", "Pause");
   button.className = "action";
   button.addEventListener("click", async () => {
-    if (!confirm("Pause " + name + "? It stops sending new orders and keeps its positions. Resume it from the operator's machine.")) return;
+    if (!confirm("Pause " + name + "? It stops sending new orders and keeps its positions.")) return;
     button.disabled = true;
     try {
       const response = await fetch("/api/pause", {method: "POST", body: JSON.stringify({strategy: name}),
@@ -198,12 +390,15 @@ function fill(key, items, value) {
 const changes = {
   "registry.init": "Registry created", "record.add": "Strategy added", "record.stage": "Stage changed",
   "trial.start": "Trial started", "trial.score": "Trial scored", "approval.add": "Tier approved",
+  "approval.manual": "Promoted without a trial",
 };
 
 function change(entry) {
   if (entry.action === "record.stage") return entry.from + " → " + entry.to;
   if (entry.action === "trial.score") return (statusLabels[entry.status] ?? entry.status) + " · " + signed(entry.pnl);
-  if (entry.action === "approval.add") return money(entry.capital_limit) + " cap · " + money(entry.loss_limit) + " loss limit";
+  if (entry.action === "approval.add" || entry.action === "approval.manual") {
+    return "Tier " + entry.tier + " · " + money(entry.capital_limit) + " cap · " + money(entry.loss_limit) + " loss limit";
+  }
   if (entry.action === "trial.start") return entry.run + " on " + entry.service;
   if (entry.action === "record.add") return entry.kind + " · " + entry.stage;
   return "";
@@ -264,10 +459,14 @@ function renderTrials(data) {
       (r) => [r.question || r.slug, Number(r.pos).toFixed(2), money(r.last_mid)]), "No open paper positions.");
   }
   const services = Object.values(data.services);
-  table("strategies", ["Strategy", "Kind", "Stage", "Version", ...services.map((s) => s.service)], data.records.map((r) => [
-    r.id, r.kind, r.stage, r.version || "—", ...services.map((s) => s.running.includes(r.id) ? status("running")
+  const plans = data.plans ?? {};
+  table("strategies", ["Strategy", "Kind", "Stage", "Version", ...services.map((s) => s.service), ""], data.records.map((r) => [
+    r.id, r.kind, plans[r.id]?.tier ? r.stage + " · tier " + plans[r.id].tier : r.stage, r.version || "—",
+    ...services.map((s) => s.running.includes(r.id) ? status("running")
       : s.refused[r.id] ? status("blocked", "Refused") : r.stage === "paper" ? status("pending", "Not running") : "—"),
+    strategyActions(r, plans[r.id]),
   ]), "Strategy registry is not connected.");
+  renderActions();
   table("paper-services", ["Service", "Strategy", "Status", "Equity", "Last poll", "Version", "Build", "Registry"],
     data.runs.map((run) => [run.service, run.strategy?.id ?? run.run, status(run.status), money(run.latest?.equity),
       stamp(run.latest?.ts), run.strategy?.version || "—", run.version || "—", run.registry?.slice(0, 7) || "—"]),
@@ -332,7 +531,7 @@ async function refresh(page) {
     run: get("run").value, trial: get("trial").value, view: get("trial-view").value,
   }).filter(([, value]) => value)) : "";
   try {
-    const response = await fetch("/api/" + page + query, {signal: active.signal});
+    const [response] = await Promise.all([fetch("/api/" + page + query, {signal: active.signal}), loadOperator()]);
     if (!response.ok) throw new Error("Portal API unavailable");
     const data = await response.json();
     if (active.signal.aborted) return;
@@ -345,6 +544,7 @@ async function refresh(page) {
 }
 
 function navigate(page) {
+  if (dialog.open) dialog.close();
   current = Object.hasOwn(renderers, page) ? page : "live";
   document.querySelector("#screen-title").textContent = titles[current];
   for (const section of pages) section.hidden = section.dataset.page !== current;

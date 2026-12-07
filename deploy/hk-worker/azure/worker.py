@@ -4,6 +4,13 @@
     python deploy/hk-worker/azure/worker.py pin             # pin the VM's host keys, read through Azure's control plane
     python deploy/hk-worker/azure/worker.py deploy          # ship committed HEAD, install, (re)start the monitor
     python deploy/hk-worker/azure/worker.py status          # services, eligibility and the registry as the VM reads it
+    python deploy/hk-worker/azure/worker.py registry-key    # once: the VM's deploy key for the registry branch
+    python deploy/hk-worker/azure/worker.py trust-passkey   # install the passkey the owner registered on the portal
+
+The portal is how the owner runs the pipeline: each promote, resume or new trial is signed with the owner's passkey
+in the browser, relayed by the portal and checked and carried out on the VM by pmarb/operate.py, which also scores
+trials when they end. trust-passkey installs the passkey after showing its fingerprint, which the portal shows too.
+The commands below do the same by hand over SSH.
 
 Live strategies, each with its own wallet (/etc/polytrading/live-ID.env) and unit (polytrading-live@ID):
 
@@ -23,18 +30,24 @@ start trading. `export` writes data/live-exports/ID.json for `pipeline trial-sta
 --journal`; it carries no wallet or positions. `--manual` confirms an owner's promotion without a trial
 (`pipeline promote`), named ID-manual-TIER.
 
-`deploy` writes /etc/polytrading/monitor.env only when it is missing. Set RAILWAY_LINKED_DIR to a directory linked
-to the polytrading Railway project so the portal worker token can be read. It never starts a live strategy.
+`deploy` writes /etc/polytrading/monitor.env and operator.env (the paper service's status token, for scoring) only
+when they are missing. Set RAILWAY_LINKED_DIR to a directory linked to the polytrading Railway project so the tokens
+can be read. It never starts a live strategy.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
 import ipaddress
 import json
 import os
 import re
 import subprocess
 import sys
+import time
+import urllib.request
 from pathlib import Path
+from urllib.parse import urlsplit
 
 RG, VM, NSG, IP = "polytrading-hk", "polytrading-hk-worker", "polytrading-hk-worker-nsg", "polytrading-hk-worker-ip"
 KEY = Path.home() / ".ssh/polytrading_hk_azure"
@@ -81,16 +94,37 @@ def pin() -> None:
     print(f"Pinned {len(keys)} host keys for {ip} in {KNOWN_HOSTS}.")
 
 
-def worker_token() -> str:
+def railway(service: str) -> dict:
     linked = os.environ.get("RAILWAY_LINKED_DIR")
     if not linked:
-        raise SystemExit("monitor.env is missing on the VM; set RAILWAY_LINKED_DIR to read PORTAL_WORKER_TOKEN.")
-    out = subprocess.run(["railway", "variable", "list", "--service", "portal", "--json"],
+        raise SystemExit(f"set RAILWAY_LINKED_DIR to read the {service} service's variables from Railway.")
+    out = subprocess.run(["railway", "variable", "list", "--service", service, "--environment", "production", "--json"],
                          cwd=linked, capture_output=True, text=True, check=True).stdout
-    token = json.loads(out)["PORTAL_WORKER_TOKEN"]
+    return json.loads(out)
+
+
+def worker_token() -> str:
+    token = railway("portal")["PORTAL_WORKER_TOKEN"]
     if not re.fullmatch(r"[A-Za-z0-9_-]{24,128}", token):
         raise SystemExit("PORTAL_WORKER_TOKEN has an unexpected format.")
     return token
+
+
+def install_secret(path: str, text: str) -> None:
+    ssh('set -e; umask 077; f=$(mktemp); trap \'rm -f "$f"\' EXIT; cat > "$f"; '
+        f'sudo install -o root -g root -m 0600 "$f" {path}', input=text, text=True)
+
+
+def missing(path: str) -> bool:
+    return ssh(f"sudo test -f {path} && echo yes || echo no", capture_output=True, text=True).stdout.strip() == "no"
+
+
+def operator_env() -> str:
+    paper = railway("paper-trials")
+    domain, token = paper["RAILWAY_PUBLIC_DOMAIN"], paper["STATUS_TOKEN"]
+    if not re.fullmatch(r"[a-z0-9.-]+", domain) or not re.fullmatch(r"[A-Za-z0-9_-]{24,128}", token):
+        raise SystemExit("paper-trials has an unexpected domain or STATUS_TOKEN.")
+    return f"STATUS_URL=https://{domain}\nSTATUS_TOKEN={token}\n"
 
 
 def deploy() -> None:
@@ -98,13 +132,12 @@ def deploy() -> None:
     archive = subprocess.check_output(["git", "-C", str(REPO), "archive", "--format=tar.gz", "HEAD", *BUNDLE])
     ssh("umask 077; cat > /tmp/polytrading-worker-source.tar.gz", input=archive)
     ssh("bash -s", input=(REPO / "deploy/hk-worker/bootstrap.sh").read_bytes())
-    has_env = ssh("sudo test -f /etc/polytrading/monitor.env && echo yes || echo no",
-                  capture_output=True, text=True).stdout.strip() == "yes"
-    if not has_env:
-        config = "\n".join(("PMARB_EXECUTION_COUNTRY=HK", "PORTAL_WORKER_ID=hk-options",
-                            f"PORTAL_MONITOR_URL={PORTAL}", f"PORTAL_WORKER_TOKEN={worker_token()}", ""))
-        ssh('set -e; umask 077; f=$(mktemp); trap \'rm -f "$f"\' EXIT; cat > "$f"; '
-            'sudo install -o root -g root -m 0600 "$f" /etc/polytrading/monitor.env', input=config, text=True)
+    if missing("/etc/polytrading/monitor.env"):
+        install_secret("/etc/polytrading/monitor.env", "\n".join((
+            "PMARB_EXECUTION_COUNTRY=HK", "PORTAL_WORKER_ID=hk-options", f"PORTAL_MONITOR_URL={PORTAL}",
+            f"PORTAL_WORKER_TOKEN={worker_token()}", "")))
+    if missing("/etc/polytrading/operator.env"):
+        install_secret("/etc/polytrading/operator.env", operator_env())
     ssh(f"echo {head} | sudo tee /opt/polytrading/DEPLOYED_COMMIT >/dev/null; "
         "sudo systemctl enable --now polytrading-monitor.service; sudo systemctl restart polytrading-monitor.service")
     print(f"Deployed {head[:12]}. Monitor restarted; no live strategy was started.")
@@ -118,6 +151,58 @@ def status() -> None:
         'echo "wallets: $(sudo find /etc/polytrading -maxdepth 1 -name "live*.env" -printf "%f ")"; '
         f'cd /opt/polytrading && sudo -u polytrading env PMARB_EXECUTION_COUNTRY=HK {PYTHON} -m pmarb.worker_monitor preflight; '
         f'sudo -u polytrading {PYTHON} -m pmarb.registry list')
+
+
+def registry_key() -> None:
+    """Give the VM a deploy key that can push the registry branch, so the operator helper can record what the owner
+    signs. The private key is made on the VM and never leaves it; GitHub's host keys come from its API."""
+    known = subprocess.run(["gh", "api", "meta", "--jq", ".ssh_keys[]"], capture_output=True, text=True, check=True).stdout
+    lines = "".join(f"github.com {key}\n" for key in known.split("\n") if re.fullmatch(r"(ssh-ed25519|ecdsa-sha2-nistp256|ssh-rsa) \S+", key))
+    if not lines:
+        raise SystemExit("GitHub's API returned no SSH host keys.")
+    ssh('set -e; f=$(mktemp); trap \'rm -f "$f"\' EXIT; cat > "$f"; '
+        'sudo install -o root -g root -m 0644 "$f" /etc/polytrading/github_known_hosts', input=lines, text=True)
+    key = "/etc/polytrading/registry_deploy_key"
+    public = ssh(f"sudo test -f {key} || sudo ssh-keygen -q -t ed25519 -N '' -C polytrading-hk-registry -f {key}; "
+                 f"sudo cat {key}.pub", capture_output=True, text=True).stdout.split()
+    repo = "YinchuanHe/polymarket-arb"
+    listed = subprocess.run(["gh", "repo", "deploy-key", "list", "-R", repo, "--json", "key"],
+                            capture_output=True, text=True, check=True).stdout
+    if not any(item["key"].split()[:2] == public[:2] for item in json.loads(listed)):
+        subprocess.run(["gh", "repo", "deploy-key", "add", "-", "-R", repo, "--allow-write",
+                        "--title", "polytrading-hk-worker registry"], input=" ".join(public[:2]), text=True, check=True)
+    ssh(f"sudo env GIT_SSH_COMMAND='ssh -i {key} -o IdentitiesOnly=yes -o BatchMode=yes "
+        f"-o UserKnownHostsFile=/etc/polytrading/github_known_hosts -o StrictHostKeyChecking=yes' "
+        f"git ls-remote git@github.com:{repo}.git refs/heads/registry")
+    print("The VM's deploy key reads the registry branch.")
+
+
+def trust_passkey() -> None:
+    """Install the passkey the owner registered on the portal, so the operator helper accepts what it signs."""
+    password = railway("portal")["PORTAL_PASSWORD"]
+    request = urllib.request.Request(PORTAL + "/api/operator", headers={
+        "Authorization": "Basic " + base64.b64encode(f"operator:{password}".encode()).decode()})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        registered = json.loads(response.read()).get("registered")
+    if not registered:
+        raise SystemExit("No passkey is registered on the portal. Use Set up passkey there first.")
+    key = base64.urlsafe_b64decode(registered["public_key"] + "=" * (-len(registered["public_key"]) % 4))
+    if len(key) != 91 or not key.startswith(bytes.fromhex("3059301306072a8648ce3d020106082a8648ce3d030107034200")):
+        raise SystemExit("The registered passkey is not a P-256 key.")
+    mark = hashlib.sha256(key).hexdigest()[:16]
+    stamp = time.strftime("%Y-%m-%d %H:%M:%S %Z", time.localtime(registered["registered_at"]))
+    print(f"Passkey {mark}, registered on the portal at {stamp}.")
+    if input("Type its fingerprint to trust it: ").strip() != mark:
+        raise SystemExit("Not installed.")
+    host = urlsplit(PORTAL).hostname
+    trusted = {"credential_id": registered["credential_id"], "public_key": registered["public_key"], "rp_id": host,
+               "origin": PORTAL, "installed_at": int(time.time())}
+    ssh('set -e; f=$(mktemp); trap \'rm -f "$f"\' EXIT; cat > "$f"; '  # checked with the worker's own code first
+        f'(cd /opt/polytrading && {PYTHON} -c "import json; from pmarb.passkey import load_key; '
+        'load_key(json.load(open(\'$f\'))[\'public_key\'])"); '
+        'sudo install -o root -g root -m 0644 "$f" /var/lib/polytrading-operator/passkey.json',
+        input=json.dumps(trusted), text=True)
+    print(f"Installed. The worker accepts actions signed with passkey {mark}.")
 
 
 def strategy_id(value: str) -> str:
@@ -201,7 +286,8 @@ def stop(strategy: str) -> None:
 
 
 if __name__ == "__main__":
-    commands = {"allow-my-ip": allow_my_ip, "pin": pin, "deploy": deploy, "status": status}
+    commands = {"allow-my-ip": allow_my_ip, "pin": pin, "deploy": deploy, "status": status, "registry-key": registry_key,
+                "trust-passkey": trust_passkey}
     per_strategy = {"assign-wallet": assign_wallet, "start": start, "stop": stop, "export": export, "pause": pause,
                     "resume": resume}
     args = sys.argv[1:]

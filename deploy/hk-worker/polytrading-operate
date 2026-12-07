@@ -1,0 +1,6 @@
+#!/bin/sh
+# The operator helper (pmarb/operate.py): checks the owner's passkey-signed actions and carries them out, and scores
+# trials whose windows have ended. The worker monitor runs it as root through sudoers-polytrading-operate.
+set -eu
+cd /opt/polytrading
+exec env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LANG=C.UTF-8 /opt/polytrading/.venv/bin/python -E -s -m pmarb.operate "$@"

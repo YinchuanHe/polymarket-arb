@@ -111,6 +111,21 @@ body { margin:0; }
 @media(max-width:560px){#poly-monitor {grid-template-columns:minmax(0,1fr);}}
 #poly-monitor .wrap-text table { min-width:620px; }
 #poly-monitor .wrap-text td { max-width:60ch; overflow-wrap:break-word; }
-#poly-monitor button.action { border:1px solid var(--stroke); border-radius:6px; padding:3px 10px; color:var(--ink); background:var(--paper); cursor:pointer; }
+#poly-monitor button.action { white-space:nowrap; border:1px solid var(--stroke); border-radius:6px; padding:3px 10px; color:var(--ink); background:var(--paper); cursor:pointer; }
 #poly-monitor button.action:hover { border-color:var(--warn); color:var(--warn); }
 #poly-monitor button.action:disabled { opacity:.5; cursor:default; }
+#poly-monitor .header-tools { display:flex; align-items:center; gap:8px; }
+#poly-monitor .row-actions { display:flex; flex-wrap:wrap; gap:6px; }
+#poly-monitor button.action.primary { background:var(--brand); border-color:var(--brand); color:var(--paper); }
+#poly-monitor button.action.primary:hover { color:var(--paper); filter:brightness(1.08); }
+#poly-monitor dialog.operate { width:min(92vw,380px); padding:18px; color:var(--ink); }
+#poly-monitor dialog.operate::backdrop { background:rgb(10 20 30 / .45); }
+#poly-monitor dialog.operate h2 { margin:0 0 12px; }
+#poly-monitor dialog.operate label { display:grid; gap:4px; margin-bottom:10px; font-size:.875rem; color:var(--dim); }
+#poly-monitor dialog.operate label[hidden] { display:none; }
+#poly-monitor dialog.operate input,#poly-monitor dialog.operate textarea,#poly-monitor dialog.operate select {
+  font:inherit; font-size:.9375rem; color:var(--ink); background:var(--paper); border:1px solid var(--stroke); border-radius:6px; padding:6px 8px; }
+#poly-monitor dialog.operate input[readonly] { background:var(--neutral); }
+#poly-monitor dialog.operate [data-dialog-error] { color:var(--warn); min-height:1.4em; margin:0 0 8px; }
+#poly-monitor .dialog-actions { display:flex; justify-content:flex-end; gap:8px; }
+#poly-monitor .dialog-actions button { padding:6px 14px; }
