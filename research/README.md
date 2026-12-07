@@ -26,6 +26,7 @@ Scripts take a working directory or file paths as arguments and write there; not
 | Bundle contracts bought below the product of their legs | `bundles/PLAN.txt`, `pull.py`, `report.py` | Bundles are sold by market makers quoting in 400 ms. Buyers pay 1.5c over the product and lost 8.4%; the few buys under the product lost too. Nothing here for a buyer, and quoting is not a $1,000 job. |
 | Funding carry on share perpetuals | `perp_carry/PLAN.txt`, `pull.py`, `backtest.py` | Funding is real, +20.7% a year before costs on the markets held, but premium changes and switching leave +10.8% (t 1.4). Failed its mark. |
 | The options rule on Solana and XRP | `crypto_targets/ALTS_PLAN.txt`, `alts_collect.py`, `alts_backtest.py` | +1.8% per dollar (t 0.23) with a proxy volatility. Not shown. |
+| Technical-feature bets on 15-minute Bitcoin markets | `gp15/PLAN.txt`, `pull_bars.py`, `pull_opens.py`, `features.py`, `screen.py`, `opens_report.py`, `backtest.py` | The features predict the next Binance bar (57.6% of bets), which is what a backtest on bars shows. Polymarket settles on a 60-second Chainlink average (53.9% of the same bets) and sells the predicted side at 0.521, so +1.5c a share (t 0.7). Failed. |
 
 ## Rules for calling something a result
 
