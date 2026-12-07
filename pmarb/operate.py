@@ -10,8 +10,8 @@ An action must carry the signature of the passkey installed in /var/lib/polytrad
 SSH, by deploy/hk-worker/azure/worker.py trust-passkey), be less than ten minutes old, and runs at most once:
 
 - promote: record the approval of the strategy's next tier, on its qualifying trial or as the owner's promotion
-  without one (with the reason), stage the record live, give it the unassigned wallet if it has none, activate the
-  tier with the signed limits and start it. A running strategy is stopped for the activation and started again,
+  without one (with the reason), stage the record live, activate the tier with the signed limits, which allocates
+  its capital from the shared wallet's unallocated cash, and start it. A running strategy is stopped for the activation and started again,
   at its old tier if the activation fails.
 - resume: remove a pause and start the strategy if it is stopped.
 - trial: open a trial of a paper record on paper-trials, or of a live record's running tier on its journal.
@@ -48,6 +48,7 @@ STATE = Path("/var/lib/polytrading-operator")  # root's; passkey.json and result
 LIVE = Path("/var/lib/polytrading/live")
 EVIDENCE = Path("/var/lib/polytrading/evidence")
 ETC = Path("/etc/polytrading")
+WALLET = "live.env"  # in ETC: the session key of the wallet every live strategy shares
 PYTHON = "/opt/polytrading/.venv/bin/python"
 REMOTE = "git@github.com:YinchuanHe/polymarket-arb.git"
 PAPER_SERVICE = "paper-trials"
@@ -101,7 +102,7 @@ def parse_action(text: str, now: int) -> dict:
 
 
 class Host:
-    """This worker's registry clone, journals, wallets and units. Tests replace it with a fake."""
+    """This worker's registry clone, journals, wallet and units. Tests replace it with a fake."""
 
     def __init__(self, state: Path = STATE, live: Path = LIVE, evidence: Path = EVIDENCE, etc: Path = ETC):
         self.state, self.live, self.evidence_root, self.etc = state, live, evidence, etc
@@ -196,15 +197,9 @@ class Host:
         path.unlink(missing_ok=True)
         return existed
 
-    # wallets and units
-    def has_wallet(self, strategy: str) -> bool:
-        return (self.etc / f"live-{strategy}.env").is_file()
-
-    def assign_wallet(self, strategy: str) -> None:
-        source = self.etc / "live.env"
-        if not source.is_file():
-            raise ValueError(f"no wallet for {strategy}: put its key in /etc/polytrading/live.env on the worker")
-        os.rename(source, self.etc / f"live-{strategy}.env")
+    # the wallet and units
+    def has_wallet(self) -> bool:
+        return (self.etc / WALLET).is_file()
 
     @staticmethod
     def unit(strategy: str) -> str:
@@ -226,7 +221,7 @@ class Host:
 
     def activate(self, strategy: str, name: str, capital: float, loss_limit: float, folder: Path | None,
                  manual: bool) -> None:
-        """Run pmarb.live_options activate as the strategy, with its wallet, as worker.py activate does over SSH."""
+        """Run pmarb.live_options activate as the strategy, with the wallet, as worker.py activate does over SSH."""
         flags = ["--manual"] if manual else []
         if folder is not None:
             target = self.evidence_root / name
@@ -239,7 +234,7 @@ class Host:
         done = subprocess.run(
             ["systemd-run", "--quiet", "--pipe", "--wait", "--collect", f"--unit=polytrading-activate-{strategy}",
              "-p", "User=polytrading", "-p", "WorkingDirectory=/opt/polytrading",
-             "-p", f"EnvironmentFile={self.etc / f'live-{strategy}.env'}",
+             "-p", f"EnvironmentFile={self.etc / WALLET}",
              "-E", "PMARB_EXECUTION_COUNTRY=HK", "-E", "PMARB_LIVE=yes", PYTHON, "-m", "pmarb.live_options",
              "--root", str(self.live), "activate", strategy, name, "--capital", repr(capital),
              "--loss-limit", repr(loss_limit), *flags],
@@ -279,6 +274,8 @@ def do_promote(host: Host, action: dict, now: int) -> str:
     active = current["plan"]["tier"] if current else 0
     if tier != active + 1:
         raise ValueError(f"{strategy} runs tier {active}, so it can be promoted to tier {active + 1}, not {tier}")
+    if not host.has_wallet():
+        raise ValueError(f"this worker has no wallet: install its session key in /etc/polytrading/{WALLET}")
     pushed = ""
     with host.checkout() as checkout:
         registry = checkout.registry()
@@ -305,8 +302,6 @@ def do_promote(host: Host, action: dict, now: int) -> str:
             pushed = stage(checkout, strategy, "live")
     if pushed:
         host.published(pushed)
-    if not host.has_wallet(strategy):
-        host.assign_wallet(strategy)
     was_running = host.running(strategy)
     if was_running:
         host.stop(strategy)

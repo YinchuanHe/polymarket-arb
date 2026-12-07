@@ -34,11 +34,11 @@ RAILWAY_LINKED_DIR=<linked dir> python3 deploy/hk-worker/azure/worker.py deploy 
 python3 deploy/hk-worker/azure/worker.py status
 ```
 
-`deploy` ships the committed `HEAD` with `git archive`, runs [bootstrap.sh](../deploy/hk-worker/bootstrap.sh), installs both requirement files, records the commit in `/opt/polytrading/DEPLOYED_COMMIT` and restarts the monitor. It writes `monitor.env` only when it is missing and never starts a live strategy. It installs the unit template [`polytrading-live@.service`](../deploy/hk-worker/polytrading-live@.service), one instance per live strategy, and removes the first layout's single `polytrading-live.service` if it was never enabled. `status` lists the live instances and wallet files, runs the eligibility check and reads the registry from the VM, as the live runners do.
+`deploy` ships the committed `HEAD` with `git archive`, runs [bootstrap.sh](../deploy/hk-worker/bootstrap.sh), installs both requirement files, records the commit in `/opt/polytrading/DEPLOYED_COMMIT` and restarts the monitor. It writes `monitor.env` only when it is missing and never starts a live strategy. It installs the unit template [`polytrading-live@.service`](../deploy/hk-worker/polytrading-live@.service), one instance per live strategy, and removes the first layout's single `polytrading-live.service` if it was never enabled. `status` lists the live instances and whether the wallet is installed, runs the eligibility check and reads the registry from the VM, as the live runners do.
 
 ### Session key
 
-Each live strategy signs with its own Polymarket session key for its own Deposit Wallet, rather than the wallet owner's key. The key is generated on the VM and its private half stays in that strategy's env file, `/etc/polytrading/live-<id>.env` (root, 0600). The owner key is used once on the operator machine to authorize it. Add `--strategy <id>` to the `session_key.py` commands to work on a strategy's file. Without it they use `/etc/polytrading/live.env`, which holds a key not yet given to a strategy; `worker.py assign-wallet <id>` gives it to one.
+The live strategies sign with one Polymarket session key for one Deposit Wallet, which they share ([Shared wallet](PIPELINE.md#shared-wallet)), rather than with the wallet owner's key. The key is generated on the VM and its private half stays in `/etc/polytrading/live.env` (root, 0600). The owner key is used once on the operator machine to authorize it.
 
 ```bash
 python3 deploy/hk-worker/azure/session_key.py generate             # prints the new key's address
@@ -47,7 +47,7 @@ python3 deploy/hk-worker/azure/session_key.py install              # relayer key
 .venv/bin/python deploy/hk-worker/azure/session_key.py check       # read-only check from the VM
 ```
 
-The current key was authorized on the dedicated Deposit Wallet on 2026-12-05 with scope `CLOB`, valid until 2027-06-03. It is still in the unassigned `live.env`; run `worker.py assign-wallet opt1` before activating `opt1`. `session_key.py check` prints both addresses. Revoke the key on Polymarket's Session keys page. The on-chain authorization carries only the address and expiry; the scope is sent to Polymarket's relayer. Whether the key can make wallet transactions other than trades, including redemptions or transfers, has not been verified, so keep the wallet funded only to the approved tier.
+The current key was authorized on the dedicated Deposit Wallet on 2026-12-05 with scope `CLOB`, valid until 2027-06-03. `session_key.py check` prints both addresses. Revoke the key on Polymarket's Session keys page. The on-chain authorization carries only the address and expiry; the scope is sent to Polymarket's relayer. Whether the key can make wallet transactions other than trades, including redemptions or transfers, has not been verified. If it can, everything in the wallet is exposed to the worker, not only what is allocated to strategies, so keep in the wallet only what the strategies need plus what you are willing to expose that way.
 
 On 2026-12-05 a manual round trip through `OptionsSdkBroker` from the VM confirmed eligibility, signing, fill-and-kill handling and settlement: 5.285715 shares bought at 0.280 and 5.28 sold at 0.279, net cost $0.03. These orders are not in the live journal.
 
@@ -63,7 +63,7 @@ python3 deploy/hk-worker/azure/worker.py start opt1                       # asks
 python3 deploy/hk-worker/azure/worker.py stop opt1
 ```
 
-The registry branch is public, and anyone who can push to it could write an approval. An approval therefore releases nothing by itself. `activate` needs SSH access to the worker, which allows one key from one IP address, and the operator restates the approved capital and loss limit there. It uploads the trial's evidence from `data/trials/<trial>/`, written by `pipeline trial-score`, and the worker checks it against the digests in the recorded report and assesses it again. It also checks that, with the worker's code, the record has the version the trial observed. Activation runs `pmarb.live_options activate` with the strategy's wallet, so the wallet must hold only the approved collateral. It does not start trading.
+The registry branch is public, and anyone who can push to it could write an approval. An approval therefore releases nothing by itself. `activate` needs SSH access to the worker, which allows one key from one IP address, and the operator restates the approved capital and loss limit there. It uploads the trial's evidence from `data/trials/<trial>/`, written by `pipeline trial-score`, and the worker checks it against the digests in the recorded report and assesses it again. It also checks that, with the worker's code, the record has the version the trial observed. Activation runs `pmarb.live_options activate` with the shared wallet and allocates the approved capital to the strategy's book from the wallet's unallocated cash. It does not start trading.
 
 These steps are what the portal's Promote does in one action, once the owner's passkey is installed; see [Operating from the portal](PIPELINE.md#operating-from-the-portal). The commands remain for operating over SSH.
 
@@ -108,9 +108,8 @@ python3 deploy/hk-worker/azure/worker.py export opt1 && \
   python -m pmarb.pipeline trial-score opt1-t1 --journal data/live-exports/opt1.json
 python -m pmarb.pipeline approve opt1-t1 --capital 250 --loss-limit 40       # the owner's decision
 python3 deploy/hk-worker/azure/worker.py stop opt1
-# fund the strategy's wallet up to the approved capital
 python3 deploy/hk-worker/azure/worker.py activate opt1 opt1-t1 --capital 250 --loss-limit 40
 python3 deploy/hk-worker/azure/worker.py start opt1
 ```
 
-`activate` refuses while the strategy runs. For a higher tier it uploads nothing: the worker reads its own journal, checks that those rows are the ones whose digest the registry's report recorded, assesses them again, and carries the cash and positions into the new tier. Any added funding must keep the total within the approved capital.
+`activate` refuses while the strategy runs. For a higher tier it uploads nothing: the worker reads its own journal, checks that those rows are the ones whose digest the registry's report recorded, assesses them again, and carries the book's cash and positions into the new tier, topping its allocation up to the new capital from the wallet's unallocated cash.

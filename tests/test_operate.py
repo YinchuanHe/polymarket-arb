@@ -129,7 +129,7 @@ def send(host, text, now=NOW, assertion=None):
     return run(host, json.dumps({"action": text, "assertion": assertion or sign(text)}).encode(), now)
 
 
-def test_a_signed_manual_promotion_is_recorded_staged_funded_activated_and_started_once(tmp_path, repo):
+def test_a_signed_manual_promotion_is_recorded_staged_activated_and_started_once(tmp_path, repo):
     host = FakeHost(tmp_path, repo)
     text = action(reason="Three good days before the pipeline existed")
     entry = send(host, text)
@@ -139,7 +139,7 @@ def test_a_signed_manual_promotion_is_recorded_staged_funded_activated_and_start
     reg = remote_registry(repo)
     assert reg.approvals["opt1-manual-1"]["reason"] == "Three good days before the pipeline existed"
     assert reg.record("opt1").stage == "live" and [e["action"] for e in reg.log[-2:]] == ["approval.manual", "record.stage"]
-    assert (host.etc / "live-opt1.env").is_file() and not (host.etc / "live.env").exists()
+    assert (host.etc / "live.env").is_file()  # the wallet every strategy shares stays where it is
     assert host.calls == [("published",), ("activate", "opt1", "opt1-manual-1", 100.0, 20.0, None, True), ("start", "opt1")]
     assert send(host, text) is None  # the same signature never acts twice
     assert operator_state(host.state)["results"] == [entry] and operator_state(host.state)["passkey"] == {
@@ -184,6 +184,15 @@ def test_refused_actions_are_reported_and_change_nothing(tmp_path, repo, change,
     entry = send(host, text, assertion=assertion)
     assert entry["status"] == "failed" and message in entry["detail"]
     assert remote_registry(repo).commit == head and host.calls == [] and (host.etc / "live.env").exists()
+
+
+def test_without_a_wallet_a_promotion_changes_nothing(tmp_path, repo):
+    host = FakeHost(tmp_path, repo)
+    (host.etc / "live.env").unlink()
+    head = remote_registry(repo).commit
+    entry = send(host, action())
+    assert entry["detail"] == "this worker has no wallet: install its session key in /etc/polytrading/live.env"
+    assert remote_registry(repo).commit == head and host.calls == []
 
 
 def test_without_an_installed_passkey_nothing_is_accepted(tmp_path, repo):
