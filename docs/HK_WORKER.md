@@ -1,6 +1,6 @@
 # Direct Hong Kong order worker
 
-Railway hosts the portal and the paper runners. A separate machine in Hong Kong can run the options worker over its own direct connection once Polymarket confirms it is eligible. The portal receives health and journal summaries over HTTPS. Its browser interface is read-only except for pausing a live strategy, and the worker's wallet credentials and SQLite journal stay on the execution host.
+Railway hosts the portal and the paper runners. A separate machine in Hong Kong can run the options worker over its own direct connection once Polymarket confirms it is eligible. The portal receives health and journal summaries over HTTPS and relays the owner's passkey-signed actions back in its answers, which the worker checks itself. The worker's wallet credentials and SQLite journal stay on the execution host.
 
 ## Set up monitoring first
 
@@ -65,6 +65,19 @@ python3 deploy/hk-worker/azure/worker.py stop opt1
 
 The registry branch is public, and anyone who can push to it could write an approval. An approval therefore releases nothing by itself. `activate` needs SSH access to the worker, which allows one key from one IP address, and the operator restates the approved capital and loss limit there. It uploads the trial's evidence from `data/trials/<trial>/`, written by `pipeline trial-score`, and the worker checks it against the digests in the recorded report and assesses it again. It also checks that, with the worker's code, the record has the version the trial observed. Activation runs `pmarb.live_options activate` with the strategy's wallet, so the wallet must hold only the approved collateral. It does not start trading.
 
+These steps are what the portal's Promote does in one action, once the owner's passkey is installed; see [Operating from the portal](PIPELINE.md#operating-from-the-portal). The commands remain for operating over SSH.
+
+### The owner's passkey and the worker's registry key
+
+```bash
+python3 deploy/hk-worker/azure/worker.py registry-key    # once: a deploy key, made on the VM, that can push the registry
+python3 deploy/hk-worker/azure/worker.py trust-passkey   # after Set up passkey on the portal
+```
+
+`trust-passkey` reads the passkey registered on the portal, shows its fingerprint, which the portal shows too, and installs it as `/var/lib/polytrading-operator/passkey.json` once you type the fingerprint. To replace the passkey, register a new one on the portal and run it again. The operator helper (`/usr/local/sbin/polytrading-operate`, `pmarb/operate.py`) keeps its registry clone, the evidence of the trials it scored and the actions it has run under `/var/lib/polytrading-operator/private/`. `deploy` installs the helper, its sudo rule and `/etc/polytrading/operator.env`, which holds the paper service's status token for scoring.
+
+### Promotion without a trial
+
 The owner can promote a strategy without a qualifying trial, one tier at a time, with the reason kept in the registry. Activating it is the same, with `--manual` to confirm there is no trial evidence to check:
 
 ```bash
@@ -77,10 +90,10 @@ python3 deploy/hk-worker/azure/worker.py activate opt1 opt1-manual-1 --capital 1
 
 ```bash
 python3 deploy/hk-worker/azure/worker.py pause opt1    # or the Pause button on the portal's dashboard
-python3 deploy/hk-worker/azure/worker.py resume opt1   # the only way to undo a pause
+python3 deploy/hk-worker/azure/worker.py resume opt1   # or Resume on the portal, signed with the passkey
 ```
 
-A pause writes `/var/lib/polytrading/live/<id>/PAUSE`. The strategy settles any order it already sent, sends nothing new and keeps its positions until the file is removed. The portal's Pause button asks the monitor to write it in the answer to the next heartbeat, and the monitor never removes one. A paused strategy records no equity, so a pause inside a live-tier trial leaves a gap that fails the trial.
+A pause writes `/var/lib/polytrading/live/<id>/PAUSE`. The strategy settles any order it already sent, sends nothing new and keeps its positions until the file is removed. The portal's Pause button asks the monitor to write it in the answer to the next heartbeat, and the monitor never removes one; only a passkey-signed Resume or `worker.py resume` does. A paused strategy records no equity, so a pause inside a live-tier trial leaves a gap that fails the trial.
 
 Each running strategy reads the registry every five minutes. It pauses, settling any order already sent but sending nothing new, when the record leaves stage `live` or changes. It resumes within its activated tier when the record is live again. To stop for good, run `stop`, or create a `STOP` file in `/var/lib/polytrading/live/<id>/`, which halts the journal until it is reconciled. Keep `PMARB_EXECUTION_COUNTRY=HK` on the execution host. Each unit runs the eligibility check before it starts. The monitoring service does not sign or submit orders. It reports every strategy's journal to the portal.
 

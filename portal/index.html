@@ -23,7 +23,7 @@
   <main>
     <header class="header">
       <div><h1 id="screen-title">Live strategy performance</h1><p class="source">Shanghai time · USD</p></div>
-      <span class="status">Monitor · pause only</span>
+      <div class="header-tools" data-operator></div>
     </header>
     <p class="source view-note" data-message aria-live="polite">Loading live data…</p>
 
@@ -88,6 +88,7 @@
         </section>
       </div>
       <section class="panel section service"><h2>Strategies</h2><div class="table-wrap" data-strategies></div></section>
+      <section class="panel section service"><h2>Operator actions</h2><div class="table-wrap wrap-text" data-operator-actions></div></section>
       <section class="panel section service"><h2>Railway paper runs</h2><div class="table-wrap" data-paper-services></div></section>
       <section class="panel section service"><h2>Registry changes</h2><div class="table-wrap" data-registry-log></div></section>
     </section>
@@ -111,6 +112,22 @@
     </section>
     <section class="panel section" data-page="backtests" hidden><h2>Historical replay results</h2><div class="table-wrap" data-replay-list></div></section>
   </main>
+  <dialog class="panel operate" data-dialog aria-labelledby="dialog-title">
+    <form data-dialog-form novalidate>
+      <h2 id="dialog-title" data-dialog-title></h2>
+      <label data-field="basis">Based on <select name="basis" data-basis></select></label>
+      <label data-field="capital">Capital (USD) <input name="capital" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
+      <label data-field="loss_limit">Loss limit (USD) <input name="loss_limit" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
+      <label data-field="reason">Reason <textarea name="reason" rows="3" maxlength="1000"></textarea></label>
+      <label data-field="hours">Hours <input name="hours" type="number" min="1" max="720" step="1" inputmode="numeric"></label>
+      <label data-field="max_drawdown">Max drawdown (USD) <input name="max_drawdown" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
+      <p class="source" data-dialog-error aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button type="button" class="action" data-dialog-cancel>Cancel</button>
+        <button type="submit" class="action primary" data-dialog-submit></button>
+      </div>
+    </form>
+  </dialog>
 </div>
 </body>
 </html>

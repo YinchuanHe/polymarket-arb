@@ -32,6 +32,34 @@ def status_for(stamp: int, now: int, halted: bool = False) -> str:
     return "halted" if halted else "running" if -30 <= now - stamp <= 120 else "stale"
 
 
+def plans(view: dict, strategies: list[dict], now: int) -> dict:
+    """What the owner can do next with each paper or live record: the tier it would be promoted to and on what basis
+    (an approval already recorded, a qualifying trial, or none, which needs a reason), and whether a trial can open."""
+    trials, reports, approvals = view.get("trials") or [], view.get("reports") or {}, view.get("approvals") or {}
+    active = {s["name"]: s.get("tier") or 0 for s in strategies}
+    result = {}
+    for record in view.get("records") or []:
+        name = record.get("id")
+        if record.get("stage") not in ("paper", "live"):
+            continue
+        tier = active.get(name, 0)
+        bases = []
+        if record.get("kind") == "options":  # the only kind with a live runner
+            bases = [{"basis": "manual" if a.get("manual") else key, "name": key, "capital": a.get("capital_limit"),
+                      "loss_limit": a.get("loss_limit"), "reason": a.get("reason")}
+                     for key, a in approvals.items() if a.get("qualified_run") == name and a.get("tier") == tier + 1]
+            if not bases:
+                bases = [{"basis": t["id"], "name": t["id"]} for t in trials
+                         if t.get("run") == name and (t.get("tier") or 0) == tier and t["id"] not in approvals
+                         and (reports.get(t["id"]) or {}).get("status") == "eligible"]
+                bases.append({"basis": "manual", "name": None})
+        open_trial = any(t.get("run") == name and t["id"] not in reports
+                         and (t.get("start_ts") or 0) + (t.get("duration_s") or 0) > now for t in trials)
+        result[name] = {"tier": tier, "next": tier + 1 if bases else None, "bases": bases, "trial": not open_trial,
+                        "live": name in active}
+    return result
+
+
 def combined(series: list[list[dict]]) -> list[dict]:
     """Total live equity at each snapshot once every strategy has reported one; the newest 300 points."""
     series = [rows for rows in series if rows]
@@ -144,6 +172,7 @@ class Sources:
                                      "strategy": {"version": (latest or {}).get("version")}}
         return {"runs": results, "run": run, "trial_run": trial_run, "trial": trial,
                 "trials": [t["id"] for t in trials], "evidence": evidence,
+                "plans": plans(primary, live.get("strategies") or [], int(self.clock())),
                 "approval": (primary.get("approvals") or {}).get(trial["id"]) if trial else None,
                 "records": records, "services": services, "log": (primary.get("log") or [])[-10:][::-1],
                 "venue": worker.get("preflight") if worker.get("fresh") else None, "now": int(self.clock())}
@@ -167,6 +196,18 @@ class Sources:
         result["pause_requests"] = {r["strategy"]: r["requested_at"]
                                     for r in telemetry.pending(self.data / "worker-telemetry.sqlite", worker)}
         return result
+
+    def operator(self) -> dict:
+        """The passkey the worker trusts, one registered here awaiting installation, and the operator's actions:
+        those waiting for the worker and the worker's latest results, newest first."""
+        worker = self.env.get("PORTAL_WORKER_ID")
+        if not worker:
+            return {"connected": False, "passkey": None, "registered": None, "pending": [], "results": []}
+        path = self.data / "worker-telemetry.sqlite"
+        snapshot = telemetry.read(path, worker, int(self.clock()))
+        reported = (snapshot or {}).get("operator") or {}
+        return {"connected": bool(snapshot and snapshot["fresh"]), "passkey": reported.get("passkey"),
+                "results": (reported.get("results") or [])[::-1], **telemetry.operator_view(path, worker)}
 
     def journals(self) -> list[tuple[str, Path]]:
         """Live journals: one per strategy at live/<id>/options.sqlite, and the first layout's single journal."""

@@ -1,2 +1,4 @@
 # For live calibration and live options execution. Paper runs do not need the SDK.
 polymarket-client>=0.20,<0.21
+# Checks the owner's passkey signatures on operator actions (pmarb/passkey.py); polymarket-client also needs it.
+pycryptodome>=3.20,<4

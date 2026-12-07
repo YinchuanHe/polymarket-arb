@@ -1,9 +1,14 @@
-"""Serve the authenticated PolyTrading portal. It is read-only except for pausing a live strategy.
+"""Serve the authenticated PolyTrading portal, and relay the operator's requests to the worker.
 
-A pause is a POST to /api/pause from the portal's own page: it needs the operator login, the X-Portal-Action
-header (which a cross-site form or request cannot send without a preflight this server never grants) and a
-same-origin Sec-Fetch-Site or Origin. The worker applies it on its next heartbeat. Nothing here can resume a
-strategy, fund it or change its limits.
+Every request that changes something is a POST from the portal's own page: it needs the operator login, an
+X-Portal-Action header (which a cross-site form or request cannot send without a preflight this server never
+grants) and a same-origin Sec-Fetch-Site or Origin.
+
+- /api/pause asks the worker to pause a live strategy. The login alone allows it: a pause only stops trading.
+- /api/action relays an action signed with the owner's passkey: promote, resume or open a trial. The worker
+  checks the signature against the passkey installed on it, so this server, or anyone with its password, cannot
+  make an action the worker accepts.
+- /api/passkey keeps a passkey the owner registered in the browser until it is installed on the worker over SSH.
 """
 
 from __future__ import annotations
@@ -81,6 +86,7 @@ def make_handler(sources: Sources, password: str):
                         return self.api(400, {"error": "Invalid trial view."})
                     return self.api(200, sources.trials(selected, run, view, trial))
                 readers = {"/api/live": sources.live, "/api/orders": lambda: sources.live(orders=True),
+                           "/api/operator": sources.operator,
                            "/api/discovery": lambda: {**sources.discovery(), "funnel": sources.funnel()},
                            "/api/backtests": sources.backtests}
                 if url.path in readers:
@@ -119,9 +125,65 @@ def make_handler(sources: Sources, password: str):
             except (OSError, sqlite3.Error):
                 return self.api(503, {"error": "Pause storage is unavailable."})
 
+        def body(self, action: str, limit: int):
+            """The JSON body of a POST from the portal's own page, or None after answering with the refusal."""
+            if not self.authenticated():
+                self.respond(401, b"Authentication required", "text/plain", challenge=True)
+                return None
+            if self.headers.get("X-Portal-Action") != action or not self.same_origin():
+                self.api(403, {"error": "Make this request from the portal's own page."})
+                return None
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= limit or self.headers.get("Transfer-Encoding"):
+                    raise ValueError
+                value = json.loads(self.rfile.read(size))
+                if not isinstance(value, dict):
+                    raise ValueError
+                return value
+            except ValueError:
+                self.api(400, {"error": "Invalid request."})
+                return None
+
+        def operate(self):
+            request = self.body("operate", 12_000)
+            if request is None:
+                return
+            if not worker:
+                return self.api(503, {"error": "No worker is connected."})
+            try:
+                action_id = telemetry.store_action(sources.data / "worker-telemetry.sqlite", worker, request.get("action"),
+                                                   request.get("assertion"), int(sources.clock()))
+                return self.api(200, {"id": action_id})
+            except OverflowError as error:
+                return self.api(429, {"error": str(error).capitalize() + "."})
+            except (ValueError, TypeError):
+                return self.api(400, {"error": "Invalid action."})
+            except sqlite3.IntegrityError:
+                return self.api(409, {"error": "That action was already sent."})
+            except (OSError, sqlite3.Error):
+                return self.api(503, {"error": "Action storage is unavailable."})
+
+        def passkey(self):
+            request = self.body("passkey", 4_000)
+            if request is None:
+                return
+            try:
+                key = telemetry.register_passkey(sources.data / "worker-telemetry.sqlite", request.get("credential_id"),
+                                                 request.get("public_key"), int(sources.clock()))
+                return self.api(200, {"fingerprint": key})
+            except (ValueError, TypeError):
+                return self.api(400, {"error": "The browser sent a passkey the worker cannot use."})
+            except (OSError, sqlite3.Error):
+                return self.api(503, {"error": "Passkey storage is unavailable."})
+
         def do_POST(self):  # noqa: N802
             if self.path == "/api/pause":
                 return self.pause()
+            if self.path == "/api/action":
+                return self.operate()
+            if self.path == "/api/passkey":
+                return self.passkey()
             if self.path != telemetry.PATH or telemetry_auth is None:
                 return self.api(404, {"error": "Not found."})
             authorization = self.headers.get("Authorization", "").encode()
@@ -136,7 +198,8 @@ def make_handler(sources: Sources, password: str):
                 snapshot = telemetry.validate(payload, worker, int(sources.clock()))
                 saved = telemetry.save(sources.data / "worker-telemetry.sqlite", snapshot)
                 asked = telemetry.pending(sources.data / "worker-telemetry.sqlite", worker, snapshot)
-                return self.api(200, {"accepted": saved, "pause": asked})
+                actions = telemetry.actions_for(sources.data / "worker-telemetry.sqlite", worker, snapshot)
+                return self.api(200, {"accepted": saved, "pause": asked, "actions": actions})
             except (ValueError, TypeError, KeyError, OverflowError, RecursionError):
                 return self.api(400, {"error": "Invalid monitoring payload."})
             except (OSError, sqlite3.Error):

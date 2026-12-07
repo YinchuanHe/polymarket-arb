@@ -163,8 +163,10 @@ def test_worker_snapshot_is_write_only_and_stale_heartbeats_are_rejected(tmp_pat
     try:
         assert requests.post(route, json=payload, timeout=2).status_code == 401
         assert requests.post(route, json={**payload, "wallet": "private"}, headers=monitor, timeout=2).status_code == 400
-        assert requests.post(route, json=payload, headers=monitor, timeout=2).json() == {"accepted": True, "pause": []}
-        assert requests.post(route, json=payload, headers=monitor, timeout=2).json() == {"accepted": False, "pause": []}
+        assert requests.post(route, json=payload, headers=monitor, timeout=2).json() == {"accepted": True, "pause": [],
+                                                                                          "actions": []}
+        assert requests.post(route, json=payload, headers=monitor, timeout=2).json() == {"accepted": False, "pause": [],
+                                                                                          "actions": []}
         assert requests.get(origin + "/api/live", headers=monitor, timeout=2).status_code == 401
         live = requests.get(origin + "/api/live", auth=("operator", "portal-password"), timeout=2).json()
         assert live["worker"]["preflight"] == {"status": "eligible", "country": "HK"}
@@ -305,3 +307,101 @@ def test_a_pause_asked_on_the_portal_reaches_the_worker_and_only_ever_pauses(tmp
         server.shutdown()
         server.server_close()
         thread.join()
+
+
+def test_signed_actions_are_relayed_to_the_worker_until_it_reports_them(tmp_path):
+    import base64
+    import hashlib
+
+    from Crypto.PublicKey import ECC
+
+    from portal import telemetry
+
+    token = "a-unique-monitoring-token-longer-than-24"
+    clock = [1000]
+    sources = Sources(tmp_path, {"PORTAL_WORKER_ID": "hk-options", "PORTAL_WORKER_TOKEN": token}, clock=lambda: clock[0])
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(sources, "portal-password"))
+    thread = Thread(target=server.serve_forever)
+    thread.start()
+    origin = f"http://127.0.0.1:{server.server_port}"
+    operator = ("operator", "portal-password")
+    b64 = lambda data: base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+    key = b64(ECC.generate(curve="P-256").public_key().export_key(format="DER"))
+    text = json.dumps({"kind": "promote", "strategy": "opt1", "tier": 1, "capital": 100, "loss_limit": 20,
+                       "basis": "manual", "reason": "r", "issued_at": 1000, "nonce": "n" * 24})
+    signature = {"credential_id": b64(b"credential-0001-xyz"), "authenticator_data": "AAAA", "client_data": "AAAA",
+                 "signature": "AAAA"}
+    page = {"Sec-Fetch-Site": "same-origin"}
+
+    def post(path, body, action, **headers):
+        return requests.post(origin + path, json=body, auth=operator, timeout=2,
+                             headers={**page, "X-Portal-Action": action, **headers})
+
+    def heartbeat(results=()):
+        payload = {"worker": "hk-options", "sent_at": clock[0], "preflight": {"status": "eligible", "country": "HK"},
+                   "live": {"status": "unconfigured", "strategies": [], "orders": [], "equity": []},
+                   "operator": {"passkey": {"credential_id": signature["credential_id"]}, "results": list(results)}}
+        return requests.post(origin + "/api/worker-telemetry", json=payload, timeout=2,
+                             headers={"Authorization": "Bearer " + token}).json()
+
+    try:
+        assert requests.post(origin + "/api/passkey", json={}, headers={**page, "X-Portal-Action": "passkey"},
+                             timeout=2).status_code == 401
+        assert post("/api/passkey", {"credential_id": signature["credential_id"], "public_key": key}, "pause").status_code == 403
+        assert post("/api/passkey", {"credential_id": "c" * 22, "public_key": b64(b"rsa" * 30)}, "passkey").status_code == 400
+        registered = post("/api/passkey", {"credential_id": signature["credential_id"], "public_key": key}, "passkey").json()
+        view = requests.get(origin + "/api/operator", auth=operator, timeout=2).json()
+        assert view["registered"]["fingerprint"] == registered["fingerprint"] == telemetry.fingerprint(key)
+        assert view["passkey"] is None and view["pending"] == [] and view["connected"] is False
+
+        assert post("/api/action", {"action": text, "assertion": signature}, "operate",
+                    **{"Sec-Fetch-Site": "cross-site"}).status_code == 403
+        assert post("/api/action", {"action": text.replace("promote", "withdraw"), "assertion": signature},
+                    "operate").status_code == 400
+        assert post("/api/action", {"action": text, "assertion": {**signature, "extra": "x"}}, "operate").status_code == 400
+        sent = post("/api/action", {"action": text, "assertion": signature}, "operate").json()
+        assert sent == {"id": hashlib.sha256(text.encode()).hexdigest()}
+        assert post("/api/action", {"action": text, "assertion": signature}, "operate").status_code == 409
+
+        answer = heartbeat()  # the worker gets the signed text and signature exactly as the browser sent them
+        assert answer["actions"] == [{"id": sent["id"], "action": text, "assertion": signature}]
+        view = requests.get(origin + "/api/operator", auth=operator, timeout=2).json()
+        assert view["passkey"] == {"credential_id": signature["credential_id"]} and view["connected"] is True
+        assert view["pending"] == [{"id": sent["id"], "kind": "promote", "strategy": "opt1", "created_at": 1000}]
+
+        clock[0] = 1030
+        done = {"id": sent["id"], "kind": "promote", "subject": "opt1", "status": "done", "detail": "Tier 1 is live.", "at": 1020}
+        assert heartbeat([done])["actions"] == []
+        view = requests.get(origin + "/api/operator", auth=operator, timeout=2).json()
+        assert view["pending"] == [] and view["results"] == [done]
+        for bad in ({**done, "status": "maybe"}, {**done, "id": "x"}, {**done, "detail": "d" * 401}, {**done, "extra": 1}):
+            assert "error" in heartbeat([bad])
+
+        for n in range(10):
+            post("/api/action", {"action": text.replace("n" * 24, f"{n:0>24}"), "assertion": signature}, "operate")
+        assert post("/api/action", {"action": text.replace("n" * 24, "z" * 24), "assertion": signature},
+                    "operate").status_code == 429
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+def test_each_strategy_offers_its_next_tier_on_an_approval_a_qualifying_trial_or_a_reason():
+    from portal.sources import plans
+
+    view = {"records": [{"id": "opt1", "kind": "options", "stage": "paper"}, {"id": "farm2", "kind": "farm", "stage": "paper"},
+                        {"id": "run2", "kind": "spread", "stage": "retired"}],
+            "trials": [{"id": "opt1-w2", "run": "opt1", "tier": 0, "start_ts": 0, "duration_s": 10},
+                       {"id": "opt1-w3", "run": "opt1", "tier": 0, "start_ts": 100, "duration_s": 100},
+                       {"id": "farm2-w1", "run": "farm2", "tier": 0, "start_ts": 100, "duration_s": 1000}],
+            "reports": {"opt1-w2": {"status": "failed"}, "opt1-w3": {"status": "eligible"}}, "approvals": {}}
+    assert plans(view, [], 300) == {
+        "opt1": {"tier": 0, "next": 1, "bases": [{"basis": "opt1-w3", "name": "opt1-w3"}, {"basis": "manual", "name": None}],
+                 "trial": True, "live": False},
+        "farm2": {"tier": 0, "next": None, "bases": [], "trial": False, "live": False}}  # farm2's trial is still open
+    view["approvals"] = {"opt1-w3": {"qualified_run": "opt1", "tier": 1, "capital_limit": 100, "loss_limit": 20}}
+    assert plans(view, [], 300)["opt1"]["bases"] == [{"basis": "opt1-w3", "name": "opt1-w3", "capital": 100,
+                                                      "loss_limit": 20, "reason": None}]
+    live = plans({**view, "records": [{"id": "opt1", "kind": "options", "stage": "live"}]}, [{"name": "opt1", "tier": 1}], 300)
+    assert live["opt1"]["next"] == 2 and live["opt1"]["bases"] == [{"basis": "manual", "name": None}] and live["opt1"]["live"]
