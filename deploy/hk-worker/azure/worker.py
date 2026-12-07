@@ -1,4 +1,4 @@
-"""Manage the Hong Kong worker VM on Azure from an operator machine.
+"""Manage the worker VMs on Azure from an operator machine: the Hong Kong worker, and with --worker us the US worker.
 
     python deploy/hk-worker/azure/worker.py allow-my-ip     # point the SSH rule at this machine's current IP
     python deploy/hk-worker/azure/worker.py pin             # pin the VM's host keys, read through Azure's control plane
@@ -33,6 +33,15 @@ start trading. `export` writes data/live-exports/ID.json for `pipeline trial-sta
 `deploy` writes /etc/polytrading/monitor.env and operator.env (the paper service's status token, for scoring) only
 when they are missing. Set RAILWAY_LINKED_DIR to a directory linked to the polytrading Railway project so the tokens
 can be read. It never starts a live strategy.
+
+The US worker (Azure East US) holds a Polymarket US API key and has no live runner yet:
+
+    python deploy/hk-worker/azure/worker.py --worker us pin|allow-my-ip|deploy|status
+    python deploy/hk-worker/azure/worker.py --worker us install-key   # from .env, or the file POLYMARKET_US_ENV names
+
+`install-key` reads POLYMARKET_US_KEY_ID and POLYMARKET_US_SECRET_KEY, installs them as
+/etc/polytrading/polymarket-us.env (root, 0600) without printing them, and reads the account's balances from the VM.
+Its `deploy` starts no monitor: the portal takes one worker's heartbeat, the Hong Kong worker's.
 """
 from __future__ import annotations
 
@@ -49,14 +58,27 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit
 
+WORKERS = {"hk": ("polytrading-hk", "polytrading-hk-worker"), "us": ("polytrading-us", "polytrading-us-worker")}
+WORKER = "hk"
 RG, VM, NSG, IP = "polytrading-hk", "polytrading-hk-worker", "polytrading-hk-worker-nsg", "polytrading-hk-worker-ip"
 KEY = Path.home() / ".ssh/polytrading_hk_azure"
 KNOWN_HOSTS = Path.home() / ".ssh/polytrading_hk_known_hosts"
+US_KEY = "/etc/polytrading/polymarket-us.env"
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
 REPO = Path(__file__).resolve().parents[3]
 BUNDLE = ["pmarb", "portal", "deploy/hk-worker", "requirements.txt", "requirements-live.txt"]
 PORTAL = "https://pipeline-portal-production.up.railway.app"
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")  # registry record and trial ids
 PYTHON = "/opt/polytrading/.venv/bin/python"
+
+
+def use(worker: str) -> None:
+    global WORKER, RG, VM, NSG, IP, KEY, KNOWN_HOSTS
+    if worker not in WORKERS:
+        raise SystemExit(f"--worker must be one of {', '.join(WORKERS)}")
+    WORKER, (RG, VM) = worker, WORKERS[worker]
+    NSG, IP = f"{VM}-nsg", f"{VM}-ip"
+    KEY, KNOWN_HOSTS = Path.home() / f".ssh/polytrading_{worker}_azure", Path.home() / f".ssh/polytrading_{worker}_known_hosts"
 
 
 def az(*args: str) -> str:
@@ -131,7 +153,11 @@ def deploy() -> None:
     head = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip()
     archive = subprocess.check_output(["git", "-C", str(REPO), "archive", "--format=tar.gz", "HEAD", *BUNDLE])
     ssh("umask 077; cat > /tmp/polytrading-worker-source.tar.gz", input=archive)
-    ssh("bash -s", input=(REPO / "deploy/hk-worker/bootstrap.sh").read_bytes())
+    ssh(f"WORKER={WORKER} bash -s", input=(REPO / "deploy/hk-worker/bootstrap.sh").read_bytes())
+    if WORKER == "us":
+        ssh(f"echo {head} | sudo tee /opt/polytrading/DEPLOYED_COMMIT >/dev/null")
+        print(f"Deployed {head[:12]}. No monitor runs on the US worker; no live strategy was started.")
+        return status()
     if missing("/etc/polytrading/monitor.env"):
         install_secret("/etc/polytrading/monitor.env", "\n".join((
             "PMARB_EXECUTION_COUNTRY=HK", "PORTAL_WORKER_ID=hk-options", f"PORTAL_MONITOR_URL={PORTAL}",
@@ -145,12 +171,48 @@ def deploy() -> None:
 
 
 def status() -> None:
+    if WORKER == "us":
+        ssh('echo "commit: $(cat /opt/polytrading/DEPLOYED_COMMIT 2>/dev/null || echo unknown)"; '
+            f'echo "Polymarket US key: $(sudo test -f {US_KEY} && echo installed || echo missing)"')
+        return us_check()
     ssh('echo "commit: $(cat /opt/polytrading/DEPLOYED_COMMIT 2>/dev/null || echo unknown)"; '
         'echo "monitor: $(systemctl is-active polytrading-monitor.service)"; '
         'echo "live strategies:"; systemctl list-units "polytrading-live@*" --all --no-legend --plain | sed "s/^/  /"; '
         'echo "wallet: $(sudo test -f /etc/polytrading/live.env && echo live.env || echo missing)"; '
         f'cd /opt/polytrading && sudo -u polytrading env PMARB_EXECUTION_COUNTRY=HK {PYTHON} -m pmarb.worker_monitor preflight; '
         f'sudo -u polytrading {PYTHON} -m pmarb.registry list')
+
+
+def us_check() -> None:
+    """Read the account's balances from the VM with the installed key, as the polytrading user."""
+    try:
+        ssh(f"sudo test -f {US_KEY} || {{ echo 'no key: run install-key'; exit 1; }}; "
+            f"sudo systemd-run --quiet --pipe --wait --collect --unit=polytrading-us-check -p User=polytrading "
+            f"-p WorkingDirectory=/opt/polytrading -p EnvironmentFile={US_KEY} {PYTHON} -m pmarb.polymarket_us check")
+    except subprocess.CalledProcessError:
+        raise SystemExit("The Polymarket US check did not pass.") from None
+
+
+def install_key() -> None:
+    """Install the Polymarket US API key from a local env file on the VM, root-only, without printing it."""
+    path = Path(os.environ.get("POLYMARKET_US_ENV") or REPO / ".env")
+    values = {}
+    for line in path.read_text().splitlines():
+        name, sep, value = line.strip().partition("=")
+        if sep and not name.startswith("#"):
+            values[name.strip()] = value.strip().strip("\"'")
+    key_id, secret = values.get("POLYMARKET_US_KEY_ID", ""), values.get("POLYMARKET_US_SECRET_KEY", "")
+    if not UUID.fullmatch(key_id):
+        raise SystemExit(f"POLYMARKET_US_KEY_ID in {path} is not a UUID.")
+    try:
+        size = len(base64.b64decode(secret, validate=True))
+    except ValueError:
+        size = 0
+    if size not in (32, 64):
+        raise SystemExit(f"POLYMARKET_US_SECRET_KEY in {path} is not a base64 Ed25519 key.")
+    install_secret(US_KEY, f"POLYMARKET_US_KEY_ID={key_id}\nPOLYMARKET_US_SECRET_KEY={secret}\n")
+    print(f"Installed key {key_id[:8]}… as {US_KEY}. Reading the account from the VM:")
+    us_check()
 
 
 def registry_key() -> None:
@@ -284,6 +346,13 @@ if __name__ == "__main__":
     per_strategy = {"start": start, "stop": stop, "export": export, "pause": pause,
                     "resume": resume}
     args = sys.argv[1:]
+    if args[:1] == ["--worker"] and len(args) >= 2:
+        use(args[1])
+        args = args[2:]
+    if WORKER == "us":  # no live runner trades Polymarket US yet
+        commands = {name: commands[name] for name in ("allow-my-ip", "pin", "deploy", "status")} | {"install-key": install_key}
+        per_strategy = {}
+        args = [] if args[:1] == ["activate"] else args
     try:
         if len(args) == 1 and args[0] in commands:
             commands[args[0]]()
