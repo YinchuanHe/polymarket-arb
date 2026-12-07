@@ -12,18 +12,20 @@ What was found
      on all 31 features win 60.8% of 6,298 out-of-sample bets in 2023-2024. The mean return does not reverse (the
      wrong calls are the large moves), so this pays nothing on spot or futures. The video's backtest is therefore
      real as far as it goes, and nearly any reversal formula passes it. Genetic programming is not what makes it look good.
-  2. The fee in the video is right: 0.05 * p * (1 - p) a share, $4.76 won on $5 at a price of 0.50.
+  2. The fee in the video is today's: 0.05 * p * (1 - p) a share, $4.76 won on $5 at a price of 0.50. It was 0.01 until 2026-11-20.
   3. Polymarket does not settle on the Binance bar. It settles on a 60-second average of a Chainlink price at each
      end of the window. The two agree in 93.9% of 11,511 markets, and they disagree where the model bets: the same
      646 bets win 57.6% on the Binance bar and 53.9% on Polymarket's outcome.
   4. The price is not 0.50. In seconds 2 to 30 the model's side costs 0.521 and the other side 0.482: the opening
-     price already leans toward the reversal. With the fee 53.3% of the bets must win.
-  5. So +6.3 points of edge in the video's backtest (57.6% against 51.3%) become +0.6 (53.9% against 53.3%):
+     price already leans toward the reversal. With the fee charged at the time 52.4% of the bets must win.
+     Correction, 2026-12-07: this line first said 53.3%. That is the figure at the fee rate of 0.05, which has
+     applied only since 2026-11-20; until then the rate was 0.01. The profit figures always used each market's own fee.
+  5. So +6.3 points of edge in the video's backtest (57.6% against 51.3%) become +1.5 (53.9% against 52.4%):
      +1.5c a share, t 0.7 by day, on 646 bets in 120 days. With 10% tails: -0.2c on 2,130 bets. One feature alone: +0.6c.
+     At the rate of 0.05 the same bets make +0.6c a share. The 62 bets placed since the rate changed lost 4.1c a share.
   6. The formulas' "short life" in the video is what a backtest on the wrong outcome and the wrong price looks like
      once it meets the real ones.
-  Not run: the genetic search itself. The boosted trees use the same 31 inputs and are a stronger predictor of the
-  bar; a mined formula would face the same outcome rule and the same opening prices.
+  Not run here: the genetic search itself. It was run afterwards as trial 24 (reports/2026-12-07/gp15-search.txt).
   Size, had it passed: takers trade a median $319 in seconds 2 to 30 of a market.
 
 Left open (idea 29 in the pool)
@@ -122,19 +124,22 @@ Takers trade a median $319 in seconds 2 to 30 (10th percentile $94)
 
 Primary: model, 3% tails: 650 signals, 4 with no buy of that side in seconds 2 to 30
   646 bets: won 53.87% on Polymarket's outcome, 57.59% on the Binance bar
-  price paid 0.521 (the other side cost 0.482 at the same time), so with the fee 53.30% of bets must win
+  price paid 0.521 (the other side cost 0.482 at the same time); with the fee charged then 52.41% of bets must win, with the fee since 2026-11-20 (rate 0.05) 53.30%
+  the same bets at the 0.05 rate: +0.0057 a share; the 62 bets since the rate changed: -0.0407
   profit a share +0.0146 (t +0.7 by day); first half +0.0044, second half +0.0266
   at the last price before the start (not tradable): +0.0075 a share on 646 bets
 
 Secondary A: model, 10% tails: 2146 signals, 16 with no buy of that side in seconds 2 to 30
   2130 bets: won 52.21% on Polymarket's outcome, 54.08% on the Binance bar
-  price paid 0.520 (the other side cost 0.482 at the same time), so with the fee 53.28% of bets must win
+  price paid 0.520 (the other side cost 0.482 at the same time); with the fee charged then 52.42% of bets must win, with the fee since 2026-11-20 (rate 0.05) 53.28%
+  the same bets at the 0.05 rate: -0.0107 a share; the 267 bets since the rate changed: -0.0350
   profit a share -0.0021 (t -0.2 by day); first half +0.0060, second half -0.0104
   at the last price before the start (not tradable): -0.0079 a share on 2130 bets
 
 Secondary B: against pos16, 3% tails: 578 signals, 1 with no buy of that side in seconds 2 to 30
   577 bets: won 51.82% on Polymarket's outcome, 57.37% on the Binance bar
-  price paid 0.508 (the other side cost 0.493 at the same time), so with the fee 52.07% of bets must win
+  price paid 0.508 (the other side cost 0.493 at the same time); with the fee charged then 51.18% of bets must win, with the fee since 2026-11-20 (rate 0.05) 52.07%
+  the same bets at the 0.05 rate: -0.0025 a share; the 55 bets since the rate changed: +0.1536
   profit a share +0.0064 (t +0.3 by day); first half -0.0097, second half +0.0251
   at the last price before the start (not tradable): -0.0064 a share on 577 bets
 
