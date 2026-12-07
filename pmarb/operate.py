@@ -209,6 +209,8 @@ class Host:
         return subprocess.run(["systemctl", "is-active", "--quiet", self.unit(strategy)]).returncode == 0
 
     def start(self, strategy: str) -> None:
+        # a unit that stopped restarting has reached its start limit, which would refuse this start too
+        subprocess.run(["systemctl", "reset-failed", self.unit(strategy)], capture_output=True, timeout=60)
         subprocess.run(["systemctl", "start", self.unit(strategy)], check=True, capture_output=True, timeout=120)
         time.sleep(8)
         if not self.running(strategy):
@@ -303,8 +305,7 @@ def do_promote(host: Host, action: dict, now: int) -> str:
     if pushed:
         host.published(pushed)
     was_running = host.running(strategy)
-    if was_running:
-        host.stop(strategy)
+    host.stop(strategy)  # also cancels a restart systemd has scheduled after a runner exited
     try:
         host.activate(strategy, name, action["capital"], action["loss_limit"], folder, action["basis"] == "manual")
     except Exception as error:
