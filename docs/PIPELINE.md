@@ -29,6 +29,8 @@ Rollout of phases 1 to 3:
 4. Done: w2 was scored as failed, with the reason "the strategy version changed", because the deploy fell inside its window. It could not have funded a live tier anyway: its version is a git commit, and activation requires the record's version on the worker to equal the trial's.
 5. Done: w3 (`opt1-w3`) observes `paper-trials / opt1` from **2026-12-07 13:03:52 to 2026-12-10 13:03:52 Shanghai time**, pinned to `a05294e23488eb42`, baseline **$1,887.33**, scored on positions opened in the window, 300-second maximum gap. Do not deploy a change to the options kind's modules or `opt1`'s params before it ends. Other deploys leave its version alone. After it ends, score it with `pmarb.pipeline trial-score opt1-w3`. If it qualifies, the owner may approve it, stage `opt1` live and activate it on the worker ([runbook](HK_WORKER.md#activate-live-execution)).
 
+Running on 2026-12-08: `paper-trials` at `0946201`, the portal at `0626d0c` (the idea funnel on Discovery, PRs #36 and #37) and the Hong Kong worker at `e94df88`. The worker's monitor imports `portal.sources`, but nothing it uses has changed since `e94df88`.
+
 ## Portal design and data sources
 
 [PolyTrading portal](https://pipeline-portal-production.up.railway.app) serves an authenticated, read-only view. The [portal source](../portal/) contains the page, client logic, server, and data adapters. Each surface distinguishes unavailable data from a real zero or empty result.
@@ -43,7 +45,7 @@ Rollout of phases 1 to 3:
 
 The Dashboard is the default view. All paper activity belongs in Trials. The browser calls the portal's authenticated API, and the server calls the paper services over Railway private networking. Paper status tokens stay server-side. Portal login uses the `operator` account and the Railway service's `PORTAL_PASSWORD`. Each paper chart shows a recent window from the status API. Full-window promotion assessment uses the complete equity log. Transferred SQLite artifacts need transaction-consistent snapshots.
 
-At the last verification, the paper feed supplied real snapshots. Live journal, discovery, and replay feeds had no connected artifacts in the deployed portal. The portal reads those artifacts when present and leaves their production feeds unconnected until a source is configured.
+At the last verification, on 2026-12-08, the paper feed supplied real snapshots and the Discovery funnel read `research/IDEAS.md`. The live journal, scanner and replay feeds had no connected artifacts in the deployed portal. The portal reads those artifacts when present and leaves their production feeds unconnected until a source is configured.
 
 ## Direct execution host
 
