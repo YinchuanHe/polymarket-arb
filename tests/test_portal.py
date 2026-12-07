@@ -9,6 +9,7 @@ import pytest
 import requests
 
 from pmarb.live_options import Journal
+import portal
 from portal import funnel
 from portal.server import make_handler
 from portal.sources import Sources
@@ -200,3 +201,14 @@ def test_each_live_strategy_has_its_own_journal_and_the_dashboard_totals_them(tm
     sent["live"]["strategies"][0]["name"] = "../opt1"
     with pytest.raises(ValueError, match="invalid strategy summary"):
         validate(sent, "hk-options", 1150)
+
+
+def test_the_image_gets_every_portal_file():
+    """The Dockerfile copies each portal file, and .dockerignore, which ignores everything it does not name, names each one."""
+    folder = Path(portal.__file__).parent
+    copy = next(line for line in (folder / "Dockerfile").read_text().splitlines() if line.startswith("COPY "))
+    copied = set(copy.split()[1:-1])
+    rules = (folder / ".dockerignore").read_text().split()
+    assert rules[0] == "*" and all(rule.startswith("!") for rule in rules[1:])
+    assert copied == {rule[1:] for rule in rules[1:]}
+    assert copied == {path.name for path in folder.iterdir() if path.is_file() and not path.name.startswith(".")} - {"Dockerfile"}
