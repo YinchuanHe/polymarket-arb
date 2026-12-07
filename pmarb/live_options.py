@@ -30,6 +30,9 @@ The owner can also promote a strategy without a trial (`pipeline promote`), one 
 reason recorded in the registry. Activating such a tier needs --manual as well as the restated limits, and
 the record must have the version on this host that the owner promoted.
 
+A market-data request that fails or times out (Deribit, Coinbase or Polymarket's book and market lists) skips
+that poll; the runner tries again at the next one. Order, wallet and journal errors still stop it.
+
 The journal also pins the live version, which covers this module and the order and promotion code, so a change
 to any of them stops the runner. `reactivate`, the owner's passkey-signed Re-activate (pmarb/operate.py), carries
 the active tier onto the code on this host when only those modules changed: the record's own version must still
@@ -57,6 +60,8 @@ from contextlib import closing, contextmanager
 from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
 from pathlib import Path
+
+import requests
 
 from .api import Api
 from .orders import make_options_broker
@@ -610,9 +615,13 @@ class LiveOptions:
         for condition, target in self.market.books.items():
             position = self.positions.get(condition)
             target.pos = position["shares"] / UNIT * (1 if position["yes"] else -1) if position else 0.0
-        spots, targets = self.market.market_data(now)
-        tokens = list(dict.fromkeys(token for target in targets for token in (target.yes_token, target.no_token) if token))
-        quoted = self.market.api.books(tokens)
+        try:
+            spots, targets = self.market.market_data(now)
+            tokens = list(dict.fromkeys(token for target in targets for token in (target.yes_token, target.no_token) if token))
+            quoted = self.market.api.books(tokens)
+        except (requests.RequestException, RuntimeError) as error:  # a feed failed or timed out: try again next poll
+            print(json.dumps({"ts": now, "skipped_poll": f"{type(error).__name__}: {error}"[:300]}), flush=True)
+            return None  # no equity row, so a feed that keeps failing shows the strategy as stale
         now = max(now, int(self.clock()))
         # A book's timestamp is when it last changed. A quiet book is old without being wrong:
         # orders need a fresh one, valuation uses the book as it stands.
