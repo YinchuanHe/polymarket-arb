@@ -1,0 +1,35 @@
+{
+  "status": "failed",
+  "trial": {
+    "strategy": "options",
+    "run": "opt1",
+    "version": "10d3449d52743f74fc274334f783e3c0a1b2cdb8",
+    "tier": 0,
+    "start_ts": 1796466021,
+    "duration_s": 259200,
+    "baseline_equity": 1922.76,
+    "max_gap_s": 300,
+    "current_capital": 0.0,
+    "max_drawdown": null,
+    "scoring": "opened_in_window",
+    "id": "opt1-w2",
+    "service": "paper-trials"
+  },
+  "end_ts": 1796725221,
+  "last_snapshot_ts": 1796619812,
+  "snapshots": 7690,
+  "last_equity": 1887.52,
+  "net_pnl": -35.24,
+  "max_drawdown": 213.13,
+  "reasons": [
+    "the strategy version changed"
+  ],
+  "scored_at": 1796619829,
+  "evidence": {
+    "equity_rows": 7690,
+    "equity_sha256": "96f4c5677fb84bf5891ccc9027796d892a68cfd922572857360d6e0f8b37bc1a",
+    "status_sha256": "e0911f018609464d01777bb221e84d37a229becfc872c2749046316bad891c30",
+    "fills_rows": 196,
+    "fills_sha256": "7ce873fcd57c55456070a2e5853dd978cd5094b64745b345481ddb923271715a"
+  }
+}
