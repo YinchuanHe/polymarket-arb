@@ -1,0 +1,358 @@
+"""Move strategies through the pipeline by changing the registry, never the code.
+
+Each command that changes something edits the registry branch (pmarb/source.py) in a temporary git
+worktree, checks the whole registry, appends a line to its log and pushes one commit. The paper
+services pick the commit up within their sync interval. Nothing here places orders or touches a wallet.
+
+    python -m pmarb.pipeline show                                # records, trials, reports, approvals, recent log
+    python -m pmarb.pipeline check [--registry DIR]              # check a registry without changing it
+    python -m pmarb.pipeline add RECORD.json                     # a new strategy record
+    python -m pmarb.pipeline retune opt1 opt2 edge_in=0.06       # a new paper record from another's params
+    python -m pmarb.pipeline stage opt2 retired                  # start or stop paper trading a record
+    python -m pmarb.pipeline trial-start opt1-w3 opt1 --hours 72 --scoring opened_in_window
+    python -m pmarb.pipeline trial-score opt1-w3                 # assess a finished trial and record the report
+    python -m pmarb.pipeline approve opt1-w3 --capital 100 --loss-limit 20
+
+trial-start and trial-score read the paper service named by --service through its status API at
+--status-url (default $STATUS_URL), with $STATUS_TOKEN. trial-score keeps the evidence it assessed under
+data/trials/<trial>/. --dry-run prints the change instead of pushing it.
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import hashlib
+import json
+import os
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import ProxyHandler, Request, build_opener
+
+from .promotion import SCORING, Trial, assess, next_tier
+from .registry import KINDS, Record, Registry, parse, records_from
+from .source import DEFAULT, LOG, Directory, open_source
+
+PAGE = 500  # the status API's largest page
+
+
+def git(cwd: Path, *args: str) -> str:
+    done = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if done.returncode:
+        raise ValueError(f"git {' '.join(args)} failed: {(done.stderr or done.stdout).strip()}")
+    return done.stdout
+
+
+class Checkout:
+    """A temporary worktree of the registry branch at the remote's head. commit() pushes a fast-forward."""
+
+    def __init__(self, repo: Path, remote: str = "origin", branch: str = "registry", clock=time.time):
+        self.repo, self.remote, self.branch, self.clock = Path(repo), remote, branch, clock
+
+    def __enter__(self) -> Checkout:
+        tracking = f"refs/remotes/{self.remote}/{self.branch}"
+        git(self.repo, "fetch", "--quiet", self.remote, f"+refs/heads/{self.branch}:{tracking}")
+        self.base = git(self.repo, "rev-parse", tracking).strip()
+        self.dir = Path(tempfile.mkdtemp(prefix="registry-"))
+        git(self.repo, "worktree", "add", "--quiet", "--detach", str(self.dir), self.base)
+        return self
+
+    def __exit__(self, *exc) -> None:
+        git(self.repo, "worktree", "remove", "--force", str(self.dir))
+
+    def registry(self) -> Registry:
+        return parse(dataclasses.replace(Directory(self.dir).read(), commit=self.base))
+
+    def write(self, path: str, value: dict) -> None:
+        target = self.dir / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(value, indent=2) + "\n")
+
+    def commit(self, message: str, action: str, subject: str, dry_run: bool = False, **detail) -> str:
+        """Log the change, check the whole registry and push it. Returns the new commit, or "" for a dry run."""
+        log = self.dir / LOG
+        before = log.read_text() if log.exists() else ""
+        last = max((json.loads(line)["ts"] for line in before.splitlines() if line.strip()), default=0)
+        entry = {"ts": max(int(self.clock()), last), "action": action, "subject": subject, **detail}
+        log.write_text(before + json.dumps(entry, sort_keys=True) + "\n")
+        parse(Directory(self.dir).read())  # the change must leave a registry the services accept
+        git(self.dir, "add", "-A")
+        if dry_run:
+            print(git(self.dir, "diff", "--cached"))
+            return ""
+        git(self.dir, "commit", "--quiet", "-m", message)
+        git(self.dir, "push", "--quiet", self.remote, f"HEAD:refs/heads/{self.branch}")
+        return git(self.dir, "rev-parse", "HEAD").strip()
+
+
+class Status:
+    """A paper service's read-only status API."""
+
+    def __init__(self, url: str, token: str, opener=None):
+        if not url or not token:
+            raise ValueError("set --status-url (or $STATUS_URL) and $STATUS_TOKEN for the paper service")
+        self.url, self.token = url.rstrip("/"), token
+        self.opener = opener or build_opener(ProxyHandler())
+
+    def get(self, route: str, **query):
+        request = Request(f"{self.url}/{route}?{urlencode(query)}", headers={"Authorization": f"Bearer {self.token}"})
+        with self.opener.open(request, timeout=30) as response:
+            return json.loads(response.read())
+
+    def rows(self, route: str, run: str, since: int, until: int | None = None) -> list[dict]:
+        """Every row after since, oldest first, stopping once a row at or beyond until is in hand."""
+        rows = []
+        while True:
+            page = self.get(route, run=run, since=since, order="asc", limit=PAGE)
+            full = len(page) == PAGE
+            if full:  # the page may have cut a timestamp in two: drop it and fetch it whole next time
+                cut = page[-1]["ts"]
+                page = [row for row in page if row["ts"] != cut]
+                if not page:
+                    raise ValueError(f"more than {PAGE} {route} rows share timestamp {cut}")
+            rows.extend(page)
+            if not full or (until is not None and rows[-1]["ts"] >= until):
+                return rows
+            since = page[-1]["ts"]
+
+
+def record_json(record: Record) -> dict:
+    raw = {"id": record.id, "kind": record.kind, "stage": record.stage}
+    if record.aliases:
+        raw["aliases"] = list(record.aliases)
+    if record.params is not None:
+        raw["params"] = {k: list(v) if isinstance(v, tuple) else v for k, v in record.params.items()}
+    if record.note:
+        raw["note"] = record.note
+    return raw
+
+
+def digest(rows) -> str:
+    return hashlib.sha256("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows).encode()).hexdigest()
+
+
+def add(checkout: Checkout, raw: dict, dry_run: bool = False) -> str:
+    registry = checkout.registry()
+    (record,) = records_from({str(raw.get("id")): json.dumps(raw)})
+    if registry.record(record.id):
+        raise ValueError(f"{record.id} already exists; a changed strategy needs a new id")
+    checkout.write(f"strategies/{record.id}.json", record_json(record))
+    return checkout.commit(f"Add strategy {record.id} ({record.kind}, {record.stage})", "record.add", record.id,
+                           dry_run, kind=record.kind, stage=record.stage, version=record.version)
+
+
+def retune(checkout: Checkout, source: str, new_id: str, changes: dict, note: str = "", dry_run: bool = False) -> str:
+    base = checkout.registry().record(source)
+    if base is None or base.params is None:
+        raise ValueError(f"{source} is not a record with params")
+    unknown = sorted(set(changes) - set(base.params))
+    if unknown:
+        raise ValueError(f"{base.kind} has no parameters {unknown}")
+    params = {**base.params, **changes}
+    if Record(new_id, base.kind, "paper", params).params == base.params:
+        raise ValueError("the changes leave the params as they are")
+    described = ", ".join(f"{k}={json.dumps(v)}" for k, v in sorted(changes.items()))
+    raw = record_json(Record(new_id, base.kind, "paper", params, (), note or f"Retuned from {base.id}: {described}."))
+    return add(checkout, raw, dry_run)
+
+
+def stage(checkout: Checkout, name: str, to: str, dry_run: bool = False) -> str:
+    record = checkout.registry().record(name)
+    if record is None:
+        raise ValueError(f"no record {name}")
+    if record.stage == to:
+        raise ValueError(f"{record.id} is already {to}")
+    moved = Record(record.id, record.kind, to, record.params, record.aliases, record.note)
+    checkout.write(f"strategies/{record.id}.json", record_json(moved))
+    return checkout.commit(f"Move strategy {record.id} from {record.stage} to {to}", "record.stage", record.id,
+                           dry_run, **{"from": record.stage, "to": to})
+
+
+def trial_start(checkout: Checkout, status: Status, trial_id: str, run: str, service: str, hours: float,
+                scoring: str, max_gap_s: int, now: int, dry_run: bool = False) -> str:
+    """Open a paper trial at the service's latest poll, pinned to the version the service reports."""
+    registry = checkout.registry()
+    record = registry.record(run)
+    if record is None or record.stage != "paper":
+        raise ValueError(f"{run} is not a paper-stage record")
+    if trial_id in registry.trials:
+        raise ValueError(f"trial {trial_id} already exists")
+    for other in registry.trials.values():
+        if other.run == record.id and other.service == service and other.id not in registry.reports and other.end_ts > now:
+            raise ValueError(f"trial {other.id} of {record.id} on {service} is still open")
+    view = status.get("status", run=record.id)
+    strategy, latest = view.get("strategy") or {}, view.get("latest") or {}
+    if strategy.get("id") != record.id or strategy.get("stage") != "paper" or not strategy.get("version"):
+        raise ValueError(f"{service} does not report {record.id} as a paper strategy with a version")
+    if view.get("halted") or type(latest.get("ts")) is not int or not 0 <= now - latest["ts"] <= 120:
+        raise ValueError(f"{record.id} on {service} is halted or has not polled in the last two minutes")
+    trial = Trial(strategy=record.kind, run=record.id, version=strategy["version"], tier=0, start_ts=latest["ts"],
+                  duration_s=round(hours * 3600), baseline_equity=latest["equity"], max_gap_s=max_gap_s,
+                  scoring=scoring, id=trial_id, service=service)
+    checkout.write(f"trials/{trial_id}.json", dataclasses.asdict(trial))
+    return checkout.commit(f"Start trial {trial_id} of {record.id} on {service}", "trial.start", trial_id, dry_run,
+                           run=record.id, service=service, version=trial.version, start_ts=trial.start_ts,
+                           end_ts=trial.end_ts, baseline_equity=trial.baseline_equity, scoring=scoring,
+                           registry=view.get("registry"))
+
+
+def trial_score(checkout: Checkout, status: Status, trial_id: str, now: int, evidence: Path,
+                dry_run: bool = False) -> tuple[dict, str]:
+    """Assess a trial on the service's complete evidence. A finished assessment is recorded with the evidence digests."""
+    registry = checkout.registry()
+    trial = registry.trials.get(trial_id)
+    if trial is None:
+        raise ValueError(f"no trial {trial_id}")
+    if trial_id in registry.reports:
+        raise ValueError(f"trial {trial_id} already has a recorded report")
+    view = status.get("status", run=trial.run)
+    if (view.get("strategy") or {}).get("id") != trial.run:
+        raise ValueError(f"the status API does not serve {trial.run}")
+    equity = []
+    for row in status.rows("equity", trial.run, trial.start_ts - 1, trial.end_ts):
+        equity.append(row)
+        if row["ts"] >= trial.end_ts:  # the assessment ends at the first poll on or after the window end
+            break
+    fills =status.rows("fills", trial.run, -1) if trial.scoring == "opened_in_window" else None
+    report = assess(trial, equity, now, fills, view if fills is not None else None)
+    if report["status"] == "pending":
+        return report, ""
+    folder = evidence / trial_id
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "equity.jsonl").write_text("".join(json.dumps(r) + "\n" for r in equity))
+    (folder / "status.json").write_text(json.dumps(view, indent=2))
+    proof = {"equity_rows": len(equity), "equity_sha256": digest(equity), "status_sha256": digest([view])}
+    if fills is not None:
+        (folder / "fills.jsonl").write_text("".join(json.dumps(r) + "\n" for r in fills))
+        proof.update(fills_rows=len(fills), fills_sha256=digest(fills))
+    recorded = {**report, "scored_at": now, "evidence": proof}
+    checkout.write(f"reports/{trial_id}.json", recorded)
+    pnl = report["opened_in_window"]["pnl"] if "opened_in_window" in report else report["net_pnl"]
+    commit = checkout.commit(f"Score trial {trial_id}: {report['status']}", "trial.score", trial_id, dry_run,
+                             status=report["status"], pnl=pnl, reasons=report["reasons"])
+    return recorded, commit
+
+
+def approve(checkout: Checkout, trial_id: str, capital: float, loss_limit: float, dry_run: bool = False) -> str:
+    """Record an operator's approval of the next capital tier for a trial that qualified."""
+    registry = checkout.registry()
+    trial, report = registry.trials.get(trial_id), registry.reports.get(trial_id)
+    if trial is None or report is None:
+        raise ValueError(f"trial {trial_id} has no recorded report")
+    if trial_id in registry.approvals:
+        raise ValueError(f"trial {trial_id} already has an approval")
+    approval = {**next_tier(report, trial, capital, loss_limit), "trial": trial_id, "trial_start_ts": trial.start_ts}
+    checkout.write(f"approvals/{trial_id}.json", approval)
+    return checkout.commit(f"Approve tier {approval['tier']} for {trial.run} on trial {trial_id}: "
+                           f"${capital:g} capital, ${loss_limit:g} loss limit", "approval.add", trial_id, dry_run,
+                           run=trial.run, tier=approval["tier"], capital_limit=capital, loss_limit=loss_limit)
+
+
+def show(registry: Registry, now: int) -> str:
+    lines = [f"registry at {registry.commit}", "", "strategies (versions computed with this checkout's code)"]
+    for r in registry.records:
+        aliases = ", ".join(repr(a) for a in r.aliases)
+        lines.append(f"  {r.id:<12} {r.kind:<8} {r.stage:<8} {r.version or '-':<16}  {aliases}")
+    lines += ["", "trials"]
+    for t in sorted(registry.trials.values(), key=lambda t: t.start_ts):
+        report = registry.reports.get(t.id)
+        state = report["status"] if report else "open" if now < t.end_ts else "awaiting score"
+        lines.append(f"  {t.id:<12} {t.run:<8} {t.service:<16} {time.strftime('%Y-%m-%d %H:%M', time.gmtime(t.start_ts))} UTC "
+                     f"{t.duration_s / 3600:g} h  {t.scoring:<16} {state}")
+    lines += ["", "approvals"]
+    for name, a in sorted(registry.approvals.items()):
+        lines.append(f"  {name:<12} tier {a['tier']} for {a['qualified_run']}: ${a['capital_limit']:g} capital, "
+                     f"${a['loss_limit']:g} loss limit")
+    lines += ["", "recent changes"]
+    for entry in registry.log[-10:]:
+        lines.append(f"  {time.strftime('%Y-%m-%d %H:%M', time.gmtime(entry['ts']))} UTC  {entry['action']:<14} {entry['subject']}")
+    return "\n".join(lines)
+
+
+def value(text: str):
+    try:
+        return json.loads(text)
+    except ValueError:
+        return text
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="Move strategies through the pipeline by changing the registry branch")
+    p.add_argument("--registry", default=os.environ.get("REGISTRY", DEFAULT), help="registry to read for show and check")
+    p.add_argument("--repo", type=Path, default=Path("."), help="git repository whose remote holds the registry branch")
+    p.add_argument("--remote", default="origin")
+    p.add_argument("--branch", default="registry")
+    p.add_argument("--dry-run", action="store_true", help="print the change instead of pushing it")
+    commands = p.add_subparsers(dest="command", required=True)
+    commands.add_parser("show")
+    commands.add_parser("check")
+    c = commands.add_parser("add")
+    c.add_argument("record", type=Path)
+    c = commands.add_parser("retune")
+    c.add_argument("source")
+    c.add_argument("id")
+    c.add_argument("changes", nargs="+", metavar="name=value")
+    c.add_argument("--note", default="")
+    c = commands.add_parser("stage")
+    c.add_argument("id")
+    c.add_argument("to", choices=("paper", "retired"))
+    for name in ("trial-start", "trial-score"):
+        c = commands.add_parser(name)
+        c.add_argument("trial")
+        if name == "trial-start":
+            c.add_argument("run", help="the record to observe")
+            c.add_argument("--hours", type=float, default=72.0)
+            c.add_argument("--scoring", choices=SCORING, default="opened_in_window")
+            c.add_argument("--max-gap", type=int, default=300, help="longest allowed gap between polls, in seconds")
+            c.add_argument("--service", default="paper-trials", help="the paper service whose run is observed")
+        else:
+            c.add_argument("--evidence", type=Path, default=Path("data/trials"))
+        c.add_argument("--status-url", default=os.environ.get("STATUS_URL", ""))
+    c = commands.add_parser("approve")
+    c.add_argument("trial")
+    c.add_argument("--capital", type=float, required=True)
+    c.add_argument("--loss-limit", type=float, required=True)
+    args = p.parse_args()
+    now = int(time.time())
+    try:
+        if args.command in ("show", "check"):
+            source = open_source(args.registry)
+            registry = parse(source.fetch(source.head()))
+            if args.command == "show":
+                print(show(registry, now))
+            else:
+                print(f"{source} at {registry.commit}: {len(registry.records)} records, {len(registry.trials)} trials, "
+                      f"{len(registry.reports)} reports, {len(registry.approvals)} approvals, {len(registry.log)} log lines")
+            return
+        with Checkout(args.repo, args.remote, args.branch) as checkout:
+            if args.command == "add":
+                commit = add(checkout, json.loads(args.record.read_text()), args.dry_run)
+            elif args.command == "retune":
+                changes = dict(item.split("=", 1) for item in args.changes)
+                commit = retune(checkout, args.source, args.id, {k: value(v) for k, v in changes.items()}, args.note,
+                                args.dry_run)
+            elif args.command == "stage":
+                commit = stage(checkout, args.id, args.to, args.dry_run)
+            elif args.command == "approve":
+                commit = approve(checkout, args.trial, args.capital, args.loss_limit, args.dry_run)
+            else:
+                status = Status(args.status_url, os.environ.get("STATUS_TOKEN", ""))
+                if args.command == "trial-start":
+                    commit = trial_start(checkout, status, args.trial, args.run, args.service, args.hours, args.scoring,
+                                         args.max_gap, now, args.dry_run)
+                else:
+                    report, commit = trial_score(checkout, status, args.trial, now, args.evidence, args.dry_run)
+                    print(json.dumps(report, indent=2))
+                    if report["status"] == "pending":
+                        print("the window has not ended; nothing recorded")
+        if commit:
+            print(f"pushed {commit[:12]} to {args.remote}/{args.branch}")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        p.exit(1, f"{error}\n")
+
+
+if __name__ == "__main__":
+    main()

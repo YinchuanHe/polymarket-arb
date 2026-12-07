@@ -2,6 +2,7 @@ import ast
 import json
 import sys
 import urllib.request
+from pathlib import Path
 
 import pytest
 
@@ -12,7 +13,8 @@ from pmarb.status import serve
 from pmarb.strategy import FARM
 from pmarb.taker import Taker, TakerConfig
 
-SHIPPED = {r.id: r for r in load()}
+FIXTURE = Path(__file__).parent / "data" / "registry"  # a copy of the registry branch when the records moved there
+SHIPPED = {r.id: r for r in load(FIXTURE / "strategies")}
 OPT1 = SHIPPED["opt1"].params
 
 
@@ -152,7 +154,7 @@ def test_status_serves_each_record_under_its_id_and_aliases(tmp_path):
 
 
 def test_list_shows_every_record_with_its_version(capsys, monkeypatch):
-    monkeypatch.setattr(sys, "argv", ["pmarb.registry", "list"])
+    monkeypatch.setattr(sys, "argv", ["pmarb.registry", "list", "--registry", str(FIXTURE)])
     registry.main()
     out = capsys.readouterr().out
     assert SHIPPED["opt1"].version in out and "farm1" in out and "retired" in out

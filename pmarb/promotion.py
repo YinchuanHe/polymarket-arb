@@ -8,7 +8,8 @@ A trial is scored by one of two rules, fixed in its manifest before results arri
   taken at or after the window end (the paper status API's /fills and /status). Markets held at the start are left
   out entirely, including later trades in them. Open shares are valued at the snapshot's last midpoint.
 
-Continuity, halt and drawdown checks always use the equity series.
+Continuity, halt and drawdown checks always use the equity series. An equity row that names a version other
+than the trial's fails the trial: the strategy that produced the evidence changed inside the window.
 """
 
 from __future__ import annotations
@@ -39,10 +40,14 @@ class Trial:
     current_capital: float = 0.0
     max_drawdown: float | None = None
     scoring: str = "equity"
+    id: str = ""  # the trial's name in the registry
+    service: str = ""  # the paper service whose run is observed
 
     def __post_init__(self) -> None:
-        if not all((self.strategy, self.run, self.version)):
+        if not all(isinstance(v, str) and v for v in (self.strategy, self.run, self.version)):
             raise ValueError("strategy, run and version are required")
+        if not isinstance(self.id, str) or not isinstance(self.service, str):
+            raise ValueError("id and service must be text")
         if self.scoring not in SCORING:
             raise ValueError(f"scoring must be one of {', '.join(SCORING)}")
         if any(type(n) is not int or n < 0 for n in (self.tier, self.start_ts)):
@@ -144,6 +149,8 @@ def assess(trial: Trial, rows: Iterable[dict], through_ts: int,
             reasons.append("equity evidence has a gap")
         if halted and "strategy halted" not in reasons:
             reasons.append("strategy halted")
+        if row.get("version", trial.version) != trial.version and "the strategy version changed" not in reasons:
+            reasons.append("the strategy version changed")
         last_ts, equity = stamp, value
         peak = max(peak, equity)
         drawdown = max(drawdown, round(peak - equity, 2))
