@@ -1,27 +1,27 @@
 {
   "id": "opt1",
   "kind": "options",
-  "stage": "paper",
+  "stage": "live",
   "aliases": [
     "options"
   ],
-  "note": "Takes liquidity in Bitcoin and Ethereum target-price markets when the book is far from option-implied value.",
   "params": {
-    "start_cash": 1000.0,
-    "stake_usd": 20.0,
-    "max_pos_usd": 40.0,
+    "chain_every_s": 300,
+    "discover_every_s": 1800,
+    "edge_in": 0.05,
     "max_deployed_usd": 300.0,
     "max_one_way": 0.5,
-    "edge_in": 0.05,
-    "stop_loss": 200.0,
+    "max_pos_usd": 40.0,
+    "min_hours_left": 1.0,
+    "poll_s": 20.0,
     "price_band": [
       0.03,
       0.97
     ],
-    "min_hours_left": 1.0,
     "reentry_s": 1800,
-    "chain_every_s": 300,
-    "discover_every_s": 1800,
-    "poll_s": 20.0
-  }
+    "stake_usd": 20.0,
+    "start_cash": 1000.0,
+    "stop_loss": 200.0
+  },
+  "note": "Takes liquidity in Bitcoin and Ethereum target-price markets when the book is far from option-implied value."
 }

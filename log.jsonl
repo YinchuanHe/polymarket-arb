@@ -2,3 +2,4 @@
 {"action": "trial.score", "pnl": -35.24, "reasons": ["the strategy version changed"], "status": "failed", "subject": "opt1-w2", "ts": 1796619834}
 {"action": "trial.start", "baseline_equity": 1887.33, "end_ts": 1796879032, "registry": "d05c045d56439aa70c424e3ad16b5b6ae7aa4c93", "run": "opt1", "scoring": "opened_in_window", "service": "paper-trials", "start_ts": 1796619832, "subject": "opt1-w3", "ts": 1796619847, "version": "a05294e23488eb42"}
 {"action": "approval.manual", "capital_limit": 100.0, "loss_limit": 50.0, "reason": "LFG!", "run": "opt1", "subject": "opt1-manual-1", "tier": 1, "ts": 1796672388, "version": "a05294e23488eb42"}
+{"action": "record.stage", "from": "paper", "subject": "opt1", "to": "live", "ts": 1796672391}
