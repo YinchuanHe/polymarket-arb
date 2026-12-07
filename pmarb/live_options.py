@@ -31,11 +31,15 @@ reason recorded in the registry. Activating such a tier needs --manual as well a
 the record must have the version on this host that the owner promoted.
 
 A market-data request that fails or times out (Deribit, Coinbase or Polymarket's book and market lists) skips
-that poll; the runner tries again at the next one. Order, wallet and journal errors still stop it.
+that poll; the runner tries again at the next one. Any other error stops the runner, and systemd starts it again a
+minute later; it settles what it sent before trading again.
 
-An order whose submission outcome is unknown (the exchange gave no definitive answer) halts the strategy. The
-owner's passkey-signed Reconcile (`reconcile`) lifts that halt, and only that one, when the wallet shows no trace of
-the order five minutes after it; the order is then recorded as not filled.
+An order whose posting gave no definitive answer (a timeout, or a server error) is not retried. Five minutes after
+it, when a fill would have reached the wallet, the runner looks it up in the account's trades and settles it by what
+they and the wallet show, so nobody needs to step in. A redemption that has left no trace by then is tried again.
+
+A halt is for the owner: the loss limit, a STOP file, or a wallet that no longer matches the books. The runner then
+exits with status 3 and systemd leaves it stopped.
 
 The journal also pins the live version, which covers this module and the order and promotion code, so a change
 to any of them stops the runner. `reactivate`, the owner's passkey-signed Re-activate (pmarb/operate.py), carries
@@ -44,7 +48,6 @@ be the one the tier was activated with. The book, limits and tier stay as they a
 
     python -m pmarb.live_options activate opt1 opt1-w3 --capital 100 --loss-limit 20 --evidence data/trials/opt1-w3
     python -m pmarb.live_options activate opt1 opt1-manual-1 --capital 100 --loss-limit 20 --manual
-    python -m pmarb.live_options reconcile opt1
     python -m pmarb.live_options reactivate opt1 <live version>
     python -m pmarb.live_options run opt1
     python -m pmarb.live_options status opt1
@@ -81,8 +84,8 @@ CENT = UNIT // 100
 HOUR = 3600
 MIN_FIRST_TRIAL = 72 * HOUR
 MIN_BUY = UNIT  # the exchange's smallest marketable BUY, after the order library takes its fee estimate from the spend
-UNKNOWN = "submission outcome unknown; reconcile the wallet and order journal"
-SETTLE_S = 300  # how long a fill may take to reach the wallet before an order with no trace counts as not filled
+SETTLE_S = 300  # how long a fill may take to reach the wallet: an order with no definitive answer is looked up after it
+HALTED = 3  # the runner's exit status on a halt, which systemd does not restart (RestartPreventExitStatus)
 
 
 def units(value: float | str) -> int:
@@ -414,36 +417,6 @@ def reactivate(journal: Journal, record: Record, version: str, now: int) -> dict
 
 
 
-def resolve(journal: Journal, broker, now: int, pool: Pool | None = None) -> dict:
-    """The owner's signed Reconcile: settle an order whose submission outcome is unknown by what the wallet holds.
-
-    At least five minutes after the order, if the wallet shows no trace of it (its cash and the market's shares are
-    what they were when it was journaled, and every position matches the journal), it was not filled: it is recorded
-    as empty and the halt it caused is lifted. Otherwise nothing changes. No other halt can be lifted this way."""
-    pool = pool or Pool()
-    state = journal.load()
-    pending = (state or {}).get("pending")
-    if not state or state["halt"] != UNKNOWN or not pending or pending.get("receipt") is not None:
-        raise ValueError("only a strategy halted on an order whose outcome is unknown can be reconciled")
-    req = OrderRequest(**pending["request"])
-    if req.side not in ("BUY", "SELL") or state["wallet"] != broker.wallet:
-        raise ValueError("this order cannot be reconciled here")
-    if now - req.ts < SETTLE_S:
-        raise ValueError(f"wait until {SETTLE_S // 60} minutes after the order, so a fill would have reached the wallet")
-    with pool.lock():
-        if any(book["pending"] for book in pool.others(broker.wallet)):
-            raise ValueError("another strategy's order is settling on the wallet; try again in a minute")
-        cash, shares = broker.cash(), broker.shares(req.token)
-        if cash != pending["wallet_cash"] or shares != pending["shares_before"]:
-            raise ValueError(f"the wallet changed since the order (cash {dollars(cash - pending['wallet_cash'])}, "
-                             f"{(shares - pending['shares_before']) / UNIT:g} shares), so it stays halted")
-        if any(broker.shares(position["token"]) != position["shares"] for position in state["positions"].values()):
-            raise ValueError("wallet positions differ from the live journal, so it stays halted")
-        state["pending"], state["halt"] = None, ""
-        journal.save(state, "order_outcome", {**asdict(req), "receipt": {}, "cash_delta": 0, "shares_delta": 0,
-                                              "status": "empty", "reconciled_at": now})
-    return state
-
 class LiveOptions:
     def __init__(self, journal: Journal, broker, api: Api, feeds=None, clock=time.time, pool: Pool | None = None):
         state = journal.load()
@@ -473,17 +446,25 @@ class LiveOptions:
         self.journal.save(self.state, "halt", {"reason": reason})
 
     def reconcile(self) -> bool:
+        """Settle the pending order by what the wallet shows; False while it has not settled.
+
+        An order whose posting gave no definitive answer is looked up in the account's trades once a fill would
+        have reached the wallet. A redemption that has left no trace by then did not go through: the position stays
+        booked and is redeemed again."""
         pending = self.state["pending"]
         if pending is None:
             return True
         req = OrderRequest(**pending["request"])
         receipt = pending.get("receipt")
+        late = self.clock() - req.ts >= SETTLE_S
+        recovered = receipt is None and req.side != "REDEEM"
         if req.side == "REDEEM":
             expected = pending["shares_before"]
-        elif receipt is None:
-            self.halt(UNKNOWN)
-            return False
         else:
+            if recovered:
+                if not late:
+                    return False
+                receipt = self.broker.recover(req)
             expected = self.broker.settled_shares(receipt, req) if receipt else 0
             if expected is None:
                 return False
@@ -492,7 +473,9 @@ class LiveOptions:
         cash, shares = self.broker.cash(), self.broker.shares(req.token)
         before = pending["shares_before"]
         delta_cash, delta_shares = cash - pending["wallet_cash"], shares - before
-        if status == "empty":
+        if req.side == "REDEEM" and late and not delta_cash and not delta_shares:
+            status = "empty"
+        elif status == "empty":
             if delta_cash or delta_shares:
                 self.halt("wallet changed after a rejected order")
                 return False
@@ -525,6 +508,7 @@ class LiveOptions:
         self.state["pending"] = None
         self.journal.save(self.state, "order_outcome", {
             **asdict(req), "receipt": receipt, "cash_delta": delta_cash, "shares_delta": delta_shares, "status": status,
+            **({"recovered": True} if recovered else {}),
         })
         return True
 
@@ -828,8 +812,6 @@ def main() -> None:
     promote.add_argument("--evidence", type=Path, help="the trial's evidence folder from pipeline trial-score (first tier)")
     promote.add_argument("--manual", action="store_true",
                          help="confirm an owner's manual promotion (pipeline promote), which rests on no trial")
-    settle = commands.add_parser("reconcile", help="settle an order whose outcome is unknown by the wallet (the owner's signed action)")
-    settle.add_argument("id", help="the live record")
     again = commands.add_parser("reactivate", help="carry the active tier onto this host's live code (the owner's signed action)")
     again.add_argument("id", help="the live record")
     again.add_argument("version", help="the live version the owner signed for, restated")
@@ -868,10 +850,6 @@ def main() -> None:
                 state = activate(journal, broker, decision, now, record, Pool(args.root, args.id))
                 print(json.dumps({"run": state["run"], "version": state["code"], "registry": registry.commit,
                                   **state["plan"]}, indent=2))
-            elif args.command == "reconcile":
-                broker = make_options_broker()
-                state = resolve(journal, broker, int(time.time()), Pool(args.root, args.id))
-                print(json.dumps({"run": state["run"], "reconciled": True, "halt": state["halt"]}))
             elif args.command == "reactivate":
                 source = open_source(args.registry)
                 registry = parse(source.fetch(source.head()))
@@ -902,7 +880,7 @@ def main() -> None:
                     if row:
                         print(json.dumps(row), flush=True)
                     if strategy.state["halt"]:
-                        raise ValueError(strategy.state["halt"])
+                        parser.exit(HALTED, f"halted: {strategy.state['halt']}\n")
                     cycles += 1
                     if args.cycles is None or cycles < args.cycles:
                         time.sleep(max(0.0, strategy.cfg.poll_s - (time.time() - started)))

@@ -13,7 +13,7 @@ from Crypto.PublicKey import ECC
 from Crypto.Signature import DSS
 
 from pmarb import operate
-from pmarb.live_options import UNKNOWN
+from pmarb.live_options import HALTED
 from pmarb.operate import Host, parse_action, run, score_due
 from pmarb.passkey import encode, fingerprint, verify
 from pmarb.pipeline import Checkout
@@ -39,7 +39,7 @@ def sign(text, key=KEY, origin="https://portal.example", rp="portal.example", fl
 
 def action(kind="promote", issued_at=NOW, nonce="n" * 24, **fields):
     defaults = {"promote": {"tier": 1, "capital": 100, "loss_limit": 20, "basis": "manual", "reason": "Three good days"},
-                "resume": {}, "reactivate": {"version": "b" * 16}, "reconcile": {"version": "b" * 16},
+                "resume": {}, "reactivate": {"version": "b" * 16},
                 "trial": {"hours": 72, "max_drawdown": None}}[kind]
     return json.dumps({"kind": kind, "strategy": "opt1", **defaults, **fields, "issued_at": issued_at, "nonce": nonce})
 
@@ -96,7 +96,7 @@ class FakeHost(Host):
         (self.state / "passkey.json").write_text(json.dumps(PASSKEY))
         (self.etc / "live.env").write_text("POLYMARKET_PRIVATE_KEY=redacted\n")
         self.clone, self.states, self.units, self.calls, self.view = clone, dict(states or {}), set(), [], None
-        self.refuse = self.refuse_reconcile = ""
+        self.refuse = ""
 
     def checkout(self):
         return Checkout(self.clone, clock=lambda: NOW)
@@ -126,12 +126,6 @@ class FakeHost(Host):
     def stop(self, strategy):
         self.calls.append(("stop", strategy))
         self.units.discard(strategy)
-
-    def reconcile(self, strategy):
-        self.calls.append(("reconcile", strategy))
-        if self.refuse_reconcile:
-            raise ValueError(self.refuse_reconcile)
-        self.states[strategy] = {**self.states[strategy], "halt": ""}
 
     def reactivate(self, strategy, version):
         self.calls.append(("reactivate", strategy, version))
@@ -190,17 +184,19 @@ def test_a_failed_activation_restarts_the_running_tier_and_a_retry_reuses_the_ap
 
 
 
-def test_a_runner_that_exits_on_an_error_is_restarted_and_the_owners_start_is_never_refused(tmp_path, monkeypatch):
+def test_a_runner_that_exits_on_an_error_is_always_restarted_a_halted_one_never_and_both_survive_a_reboot(
+        tmp_path, monkeypatch):
     unit = (Path(__file__).parents[1] / "deploy/hk-worker/polytrading-live@.service").read_text()
-    sections = dict(re.findall(r"\[(\w+)\]\n(.*?)(?=\n\[|\Z)", unit, re.S))
-    assert "Restart=on-failure" in sections["Service"].split() and "RestartSec=60" in sections["Service"].split()
-    assert {"StartLimitIntervalSec=3600", "StartLimitBurst=10"} <= set(sections["Unit"].split())
+    sections = {name: set(body.split()) for name, body in re.findall(r"\[(\w+)\]\n(.*?)(?=\n\[|\Z)", unit, re.S)}
+    assert {"Restart=on-failure", "RestartSec=60", f"RestartPreventExitStatus={HALTED}"} <= sections["Service"]
+    assert "StartLimitIntervalSec=0" in sections["Unit"]  # systemd never gives up on it
+    assert "WantedBy=multi-user.target" in sections["Install"]
     commands = []
     monkeypatch.setattr("pmarb.operate.subprocess.run", lambda args, **kw: commands.append(args) or Mock(returncode=0))
     monkeypatch.setattr("pmarb.operate.time.sleep", lambda s: None)
     Host(state=tmp_path, live=tmp_path, evidence=tmp_path, etc=tmp_path).start("opt1")
-    assert commands[:2] == [["systemctl", "reset-failed", "polytrading-live@opt1.service"],  # clears the start limit
-                            ["systemctl", "start", "polytrading-live@opt1.service"]]
+    assert commands[:2] == [["systemctl", "reset-failed", "polytrading-live@opt1.service"],
+                            ["systemctl", "enable", "--now", "polytrading-live@opt1.service"]]
 
 
 def test_reactivate_carries_the_tier_onto_new_live_code_and_starts_it_and_never_lifts_a_halt(tmp_path, repo):
@@ -218,20 +214,6 @@ def test_reactivate_carries_the_tier_onto_new_live_code_and_starts_it_and_never_
     assert "re-activating does not undo a halt" in halted["detail"] and host.calls[-1] == ("start", "opt1")
     assert "no live journal" in send(host, action("reactivate", strategy="opt2", nonce="y" * 24))["detail"]
 
-
-def test_reconcile_lifts_an_unknown_outcome_halt_carries_the_tier_onto_the_signed_code_and_starts_it(tmp_path, repo):
-    host = FakeHost(tmp_path, repo, {"opt1": {"plan": {"tier": 1}, "halt": UNKNOWN, "code": "a" * 16}})
-    host.refuse_reconcile = "the wallet changed since the order (cash -$1.00, 10 shares), so it stays halted"
-    kept = send(host, action("reconcile"))
-    assert kept["status"] == "failed" and "stays halted" in kept["detail"] and ("start", "opt1") not in host.calls
-    host.refuse_reconcile = ""
-    entry = send(host, action("reconcile", nonce="z" * 24))
-    assert entry["detail"] == ("Reconciled: the wallet shows no trace of the order, so it was not filled. "
-                               "Tier 1 runs on live version bbbbbbbbbbbbbbbb.")
-    assert host.calls[-4:] == [("stop", "opt1"), ("reconcile", "opt1"), ("reactivate", "opt1", "b" * 16), ("start", "opt1")]
-    host.states["opt1"]["halt"] = "loss limit reached"
-    refused = send(host, action("reconcile", nonce="q" * 24))
-    assert refused["detail"] == "opt1 is not halted on an order whose outcome is unknown"
 
 @pytest.mark.parametrize("change, message", [
     ({"assertion": "other key"}, "does not match the trusted passkey"),

@@ -139,7 +139,10 @@ def deploy() -> None:
     if missing("/etc/polytrading/operator.env"):
         install_secret("/etc/polytrading/operator.env", operator_env())
     ssh(f"echo {head} | sudo tee /opt/polytrading/DEPLOYED_COMMIT >/dev/null; "
-        "sudo systemctl enable --now polytrading-monitor.service; sudo systemctl restart polytrading-monitor.service")
+        "sudo systemctl enable --now polytrading-monitor.service; sudo systemctl restart polytrading-monitor.service; "
+        # a running strategy starts again after a reboot, as one started from now on does
+        "for unit in $(systemctl list-units 'polytrading-live@*' --state=active --no-legend --plain | cut -d' ' -f1); "
+        'do sudo systemctl enable "$unit" 2>/dev/null; done')
     print(f"Deployed {head[:12]}. Monitor restarted; no live strategy was started.")
     status()
 
@@ -272,11 +275,13 @@ def start(strategy: str) -> None:
     if input(f"Type {strategy} to start real-money trading of {strategy}: ").strip() != strategy:
         raise SystemExit("Not started.")
     ssh(f"sudo systemctl reset-failed polytrading-live@{strategy}.service 2>/dev/null; "
-        f"sudo systemctl start polytrading-live@{strategy}.service; systemctl --no-pager status polytrading-live@{strategy}.service | head -5")
+        f"sudo systemctl enable --now polytrading-live@{strategy}.service; "
+        f"systemctl --no-pager status polytrading-live@{strategy}.service | head -5")
 
 
 def stop(strategy: str) -> None:
-    ssh(f"sudo systemctl stop polytrading-live@{strategy}.service; echo \"{strategy}: $(systemctl is-active polytrading-live@{strategy}.service)\"")
+    ssh(f"sudo systemctl disable --now polytrading-live@{strategy}.service; "
+        f"echo \"{strategy}: $(systemctl is-active polytrading-live@{strategy}.service)\"")
 
 
 if __name__ == "__main__":

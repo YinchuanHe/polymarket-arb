@@ -16,8 +16,6 @@ SSH, by deploy/hk-worker/azure/worker.py trust-passkey), be less than ten minute
 - resume: remove a pause and start the strategy if it is stopped.
 - reactivate: carry the active tier onto the live code deployed here, for the live version signed, when only the
   live modules changed (pmarb.live_options reactivate), and start it. The book, limits and tier stay as they are.
-- reconcile: lift a halt on an order whose submission outcome is unknown, when the wallet shows no trace of it
-  (pmarb.live_options reconcile); then carry the tier onto the signed live version if the code changed, and start it.
 - trial: open a trial of a paper record on paper-trials, or of a live record's running tier on its journal.
 
 Registry changes are pushed with this host's deploy key: like any registry change they are checked whole, logged
@@ -41,7 +39,7 @@ import time
 from contextlib import closing
 from pathlib import Path
 
-from .live_options import PAUSE, UNKNOWN, Journal, export, units
+from .live_options import PAUSE, Journal, export, units
 from .passkey import verify
 from .pipeline import (LIVE_SERVICE, Checkout, Status, approve, git, live_trial_score, live_trial_start, promote,
                        stage, trial_score, trial_start)
@@ -59,7 +57,7 @@ PAPER_SERVICE = "paper-trials"
 MAX_AGE = 600  # seconds a signed action stays valid
 GRACE = 120  # seconds after a window ends before it is scored, so the poll that closes it is in
 KINDS = {"promote": {"tier", "capital", "loss_limit", "basis", "reason"}, "resume": set(),
-         "reactivate": {"version"}, "reconcile": {"version"}, "trial": {"hours", "max_drawdown"}}
+         "reactivate": {"version"}, "trial": {"hours", "max_drawdown"}}
 HEX = re.compile(r"[0-9a-f]{64}")
 VERSION = re.compile(r"[0-9a-f]{16}")
 NONCE = re.compile(r"[A-Za-z0-9_-]{16,64}")
@@ -100,9 +98,6 @@ def parse_action(text: str, now: int) -> dict:
         if action["basis"] == "manual" and not action["reason"].strip():
             raise ValueError("give the reason for promoting without a trial")
     elif kind == "reactivate":
-        if not isinstance(action["version"], str) or not VERSION.fullmatch(action["version"]):
-            raise ValueError("invalid live version")
-    elif kind == "reconcile":  # the live version to run afterwards: the deployed one, which may be the journal's
         if not isinstance(action["version"], str) or not VERSION.fullmatch(action["version"]):
             raise ValueError("invalid live version")
     elif kind == "trial":
@@ -220,9 +215,10 @@ class Host:
         return subprocess.run(["systemctl", "is-active", "--quiet", self.unit(strategy)]).returncode == 0
 
     def start(self, strategy: str) -> None:
-        # a unit that stopped restarting has reached its start limit, which would refuse this start too
+        """Start the strategy, and enable it so it starts again after the host reboots."""
         subprocess.run(["systemctl", "reset-failed", self.unit(strategy)], capture_output=True, timeout=60)
-        subprocess.run(["systemctl", "start", self.unit(strategy)], check=True, capture_output=True, timeout=120)
+        subprocess.run(["systemctl", "enable", "--now", self.unit(strategy)], check=True, capture_output=True,
+                       timeout=120)
         time.sleep(8)
         if not self.running(strategy):
             tail = subprocess.run(["journalctl", "-u", self.unit(strategy), "-n", "3", "--no-pager", "-o", "cat"],
@@ -255,19 +251,6 @@ class Host:
         if done.returncode:
             lines = (done.stderr or done.stdout).strip().splitlines()
             raise ValueError(lines[-1] if lines else f"the activation exited {done.returncode}")
-
-    def reconcile(self, strategy: str) -> None:
-        """Run pmarb.live_options reconcile as the strategy, with the wallet, whose balances it reads."""
-        done = subprocess.run(
-            ["systemd-run", "--quiet", "--pipe", "--wait", "--collect", f"--unit=polytrading-reconcile-{strategy}",
-             "-p", "User=polytrading", "-p", "WorkingDirectory=/opt/polytrading",
-             "-p", f"EnvironmentFile={self.etc / WALLET}",
-             "-E", "PMARB_EXECUTION_COUNTRY=HK", "-E", "PMARB_LIVE=yes", PYTHON, "-m", "pmarb.live_options",
-             "--root", str(self.live), "reconcile", strategy],
-            capture_output=True, text=True, timeout=300)
-        if done.returncode:
-            lines = (done.stderr or done.stdout).strip().splitlines()
-            raise ValueError(lines[-1] if lines else f"the reconciliation exited {done.returncode}")
 
     def reactivate(self, strategy: str, version: str) -> None:
         """Run pmarb.live_options reactivate as the strategy. It changes only the journal, so it needs no wallet."""
@@ -386,27 +369,6 @@ def do_reactivate(host: Host, action: dict, now: int) -> str:
     return f"Tier {state['plan']['tier']} runs on live version {version}.{paused}"
 
 
-def do_reconcile(host: Host, action: dict, now: int) -> str:
-    strategy, version = action["strategy"], action["version"]
-    state = host.journal_state(strategy)
-    if state is None:
-        raise ValueError(f"{strategy} has no live journal on this worker")
-    if state["halt"] != UNKNOWN:
-        raise ValueError(f"{strategy} is not halted on an order whose outcome is unknown")
-    host.stop(strategy)  # a halted runner exits at once; this also cancels a restart systemd has scheduled
-    host.reconcile(strategy)
-    done = "Reconciled: the wallet shows no trace of the order, so it was not filled."
-    if state["code"] != version:
-        try:
-            host.reactivate(strategy, version)
-        except Exception as error:
-            raise ValueError(f"{done} The re-activation failed: {error}") from None
-        done += f" Tier {state['plan']['tier']} runs on live version {version}."
-    host.start(strategy)
-    paused = " It is paused: resume it to trade." if host.paused(strategy) else ""
-    return done + paused
-
-
 def next_trial_id(registry: Registry, record: str) -> str:
     numbers = [int(m.group(1)) for t in registry.trials for m in [re.fullmatch(rf"{re.escape(record)}-w(\d+)", t)] if m]
     return f"{record}-w{max(numbers, default=0) + 1}"
@@ -431,8 +393,7 @@ def do_trial(host: Host, action: dict, now: int) -> str:
     return f"Trial {trial_id} opened for {hours:g} hours."
 
 
-HANDLERS = {"promote": do_promote, "resume": do_resume, "reactivate": do_reactivate, "reconcile": do_reconcile,
-            "trial": do_trial}
+HANDLERS = {"promote": do_promote, "resume": do_resume, "reactivate": do_reactivate, "trial": do_trial}
 
 
 def result(action_id: str, kind: str, subject: str, status: str, detail: str, now: int) -> dict:
