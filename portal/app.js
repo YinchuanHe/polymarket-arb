@@ -185,7 +185,7 @@ function change(entry) {
 }
 
 function renderTrials(data) {
-  const selected = data.runs.find((run) => run.key === get("source").value);
+  const selected = data.runs[0];
   const observedRun = data.trial_run;
   const trial = data.trial;
   const view = get("trial-view").value;
@@ -282,7 +282,7 @@ async function refresh(page) {
   const active = new AbortController();
   request = active;
   const query = page === "trials" ? "?" + new URLSearchParams(Object.entries({
-    source: get("source").value, run: get("run").value, trial: get("trial").value, view: get("trial-view").value,
+    run: get("run").value, trial: get("trial").value, view: get("trial-view").value,
   }).filter(([, value]) => value)) : "";
   try {
     const response = await fetch("/api/" + page + query, {signal: active.signal});
@@ -312,7 +312,7 @@ function navigate(page) {
 for (const tab of tabs) {
   tab.addEventListener("click", () => { location.hash = tab.dataset.screen; });
 }
-for (const key of ["source", "run", "trial", "trial-view"]) {
+for (const key of ["run", "trial", "trial-view"]) {
   get(key).addEventListener("change", () => refresh("trials"));
 }
 const observer = new ResizeObserver((entries) => {

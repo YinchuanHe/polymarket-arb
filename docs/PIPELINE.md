@@ -39,11 +39,11 @@ Rollout of phases 1 to 3:
 | Orders & Fills | Live order intents, reconciliation, and confirmed fills | Same live journal |
 | Discovery | Latest structural candidates and maker watchlist | `scans-*.jsonl` |
 | Backtests | Historical replay outputs | `replay/*.jsonl` |
-| Trials | Paper equity, simulated fills, positions, strategies, trials and their recorded reports, approvals, registry changes, and service comparison | Private paper status APIs, including each service's `/registry`; venue eligibility from the worker heartbeat |
+| Trials | Paper equity, simulated fills, positions, strategies, trials and their recorded reports, approvals and registry changes | The `paper-trials` private status API, including its `/registry`; venue eligibility from the worker heartbeat |
 
 The Dashboard is the default view. All paper activity belongs in Trials. The browser calls the portal's authenticated API, and the server calls the paper services over Railway private networking. Paper status tokens stay server-side. Portal login uses the `operator` account and the Railway service's `PORTAL_PASSWORD`. Each paper chart shows a recent window from the status API. Full-window promotion assessment uses the complete equity log. Transferred SQLite artifacts need transaction-consistent snapshots.
 
-At the last verification, both paper feeds supplied real snapshots. Live journal, discovery, and replay feeds had no connected artifacts in the deployed portal. The portal reads those artifacts when present and leaves their production feeds unconnected until a source is configured.
+At the last verification, the paper feed supplied real snapshots. Live journal, discovery, and replay feeds had no connected artifacts in the deployed portal. The portal reads those artifacts when present and leaves their production feeds unconnected until a source is configured.
 
 ## Direct execution host
 
@@ -55,13 +55,12 @@ Project `polytrading` (renamed from `hong-kong-proxy` on 2026-12-05), environmen
 
 | Service | Role | Release and storage |
 | --- | --- | --- |
-| `paper-trials` | Original options paper run `opt1` and reward-farm paper state | Tracks the GitHub `paper-trader` branch. Owns the original `/data` volume. |
-| `paper-validation` | Independent validation of the pipeline build in paper mode | Uploaded from `trading-pipeline`. The root Dockerfile runs `pmarb.registry run`, which paper-trades the registry's paper- and live-stage records. Owns a separate `/data` volume. |
-| `portal` | Read-only web portal | Uploaded from `trading-pipeline` with `portal/` as the Docker context. Owns its artifact volume and reads both paper services' private status APIs and `/registry`. |
+| `paper-trials` | Paper-trades every paper- and live-stage record in the registry (`opt1`, `farm2`) and serves their status and `/registry` | Tracks the GitHub `paper-trader` branch. Owns the original `/data` volume. |
+| `portal` | Read-only web portal | Uploaded from `trading-pipeline` with `portal/` as the Docker context. Owns its artifact volume and reads the paper service's private status API and `/registry`. |
 
-On 2026-12-05 the services were renamed from `paper-trader`, `pipeline-paper` and `pipeline-portal`, and the unused `hk-proxy` service was removed. Internal hostnames, public domains and volume names kept their original names, for example `paper-trader.railway.internal` and `paper-trader-volume`. Records before that date use the old service names.
+On 2026-12-05 the services were renamed from `paper-trader`, `pipeline-paper` and `pipeline-portal`, and the unused `hk-proxy` service was removed. Internal hostnames, public domains and volume names kept their original names, for example `paper-trader.railway.internal` and `paper-trader-volume`. Records before that date use the old service names. On 2026-12-07 `paper-validation` was deleted with its volume: once both services ran the registry, it ran the same records with the same code as `paper-trials`, and no trial observed it.
 
-When deploying, use a named target so a portal or validation update cannot replace `paper-trials`. Check the original run's deployment ID and recent paper polls before and after the change. Service and run name belong together in monitoring and evidence records because both paper services can use `opt1`.
+When uploading the portal, use a named target so it cannot replace `paper-trials`. Check the paper run's deployment ID and recent polls before and after a change. Trial manifests name the service as well as the run, so a later paper service can run the same record without mixing evidence.
 
 ## Options trial and promotion decisions
 
