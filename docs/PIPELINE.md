@@ -33,11 +33,11 @@ Running on 2026-12-08: `paper-trials` at `0946201`, the portal at `0626d0c` (the
 
 ## Portal design and data sources
 
-[PolyTrading portal](https://pipeline-portal-production.up.railway.app) serves an authenticated, read-only view. The [portal source](../portal/) contains the page, client logic, server, and data adapters. Each surface distinguishes unavailable data from a real zero or empty result.
+[PolyTrading portal](https://pipeline-portal-production.up.railway.app) serves an authenticated view, read-only except for pausing a live strategy. The [portal source](../portal/) contains the page, client logic, server, and data adapters. Each surface distinguishes unavailable data from a real zero or empty result.
 
 | View | Scope | Source |
 | --- | --- | --- |
-| Dashboard | Real-money net P&L after fees, deployed capital, active strategies, equity, drawdown, execution health, and last fill | The worker's heartbeat summaries of each live strategy's SQLite journal (`live/<id>/options.sqlite`), or journals beneath `PORTAL_DATA_DIR` |
+| Dashboard | Real-money net P&L after fees, deployed capital, active strategies, equity, drawdown, execution health, and last fill. A Pause button per live strategy | The worker's heartbeat summaries of each live strategy's SQLite journal (`live/<id>/options.sqlite`), or journals beneath `PORTAL_DATA_DIR` |
 | Orders & Fills | Live order intents, reconciliation, and confirmed fills | Same live journal |
 | Discovery | The idea funnel: the pool, what is in backtest, what is in paper and what was dropped. Below it, the latest structural candidates and maker watchlist | The funnel is [research/IDEAS.md](../research/IDEAS.md) on `trading-pipeline`, read from GitHub every five minutes (`PORTAL_IDEAS_URL`; empty turns it off), so a merged change to the pool needs no deploy. The scanner tables read `scans-*.jsonl` |
 | Backtests | Historical replay outputs | `replay/*.jsonl` |
@@ -47,9 +47,28 @@ The Dashboard is the default view. All paper activity belongs in Trials. The bro
 
 At the last verification, on 2026-12-08, the paper feed supplied real snapshots and the Discovery funnel read `research/IDEAS.md`. The live journal, scanner and replay feeds had no connected artifacts in the deployed portal. The portal reads those artifacts when present and leaves their production feeds unconnected until a source is configured.
 
+### Pausing from the portal
+
+The portal cannot reach the worker; the worker posts a heartbeat every 30 seconds. A Pause on the dashboard is a same-origin POST to `/api/pause`, which needs the operator login and an `X-Portal-Action` header that a cross-site request cannot send. The portal stores the request and returns it in its answer to each heartbeat until a heartbeat shows the strategy paused by it. The monitor writes the strategy's `PAUSE` file and never removes one. The runner then settles what it sent and sends nothing new. Resuming is `worker.py resume` on the operator's machine, so a leaked portal password can stop trading but never restart it, fund it or change its limits.
+
 ## Direct execution host
 
 [Hong Kong worker runbook](HK_WORKER.md). The execution process can run separately from Railway on a venue-eligible direct Hong Kong connection. It runs on an Azure East Asia VM with a session key; the live service is installed but not enabled. Its monitor publishes bounded journal summaries and a heartbeat to a dedicated authenticated route. The portal's read-only interface displays them without sharing the execution host's wallet credentials.
+
+## Manual promotion
+
+`pipeline promote ID --capital USD --loss-limit USD --reason TEXT` records the owner's promotion of a record to its next tier without a qualifying trial, as `approvals/<id>-manual-<tier>.json` with the reason and the record's version. The registry accepts it only as the record's next tier (each tier above the first needs an approved tier below it). It has no cap. A manual approval lets the record go live like any other, and activation on the worker still needs the restated limits, plus `--manual` to confirm there is no evidence to check, and the version the owner promoted.
+
+## Shared wallet (planned)
+
+This phase runs one live strategy. Later, several strategies should share one wallet as a resource. Today each strategy has its own wallet file (`/etc/polytrading/live-<id>.env`), and a runner halts when the wallet's cash changes outside its own journal, so two runners on one wallet would halt each other. Sharing needs:
+
+- a wallet ledger on the worker that owns the wallet's cash and positions and reconciles them with the venue, in place of each runner's own check;
+- an allocation per strategy inside the wallet, from that strategy's approved capital, with the sum of allocations no larger than the wallet's funding;
+- each strategy's loss limit applied to its own allocation, plus a wallet-wide loss limit that pauses every strategy;
+- per-strategy journals kept as they are, so trials, promotion and the portal stay per strategy, and pauses both per strategy and for the whole wallet.
+
+Nothing added since assumes one wallet per strategy: pauses, manual promotion and live-tier trials are per strategy and need no change.
 
 ## Railway ownership
 

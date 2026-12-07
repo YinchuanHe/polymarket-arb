@@ -259,6 +259,31 @@ class Registry:
         }
 
 
+MANUAL = ("strategy", "qualified_run", "qualified_version", "tier", "capital_limit", "loss_limit", "manual", "reason",
+          "approved_at")
+
+
+def manual_approval(stem: str, approval: dict, ids: dict, trials: dict) -> None:
+    """An owner's promotion without a trial (pipeline promote): named <record>-manual-<tier>, with a reason."""
+    where = f"approvals/{stem}.json"
+    if set(approval) != set(MANUAL):
+        raise ValueError(f"{where} must have exactly the fields {', '.join(MANUAL)}")
+    record = ids.get(approval["qualified_run"])
+    if record is None or record.kind != approval["strategy"]:
+        raise ValueError(f"{where} promotes {approval['qualified_run']!r}, which is not a {approval['strategy']} record")
+    tier = approval["tier"]
+    if type(tier) is not int or tier < 1 or stem != f"{record.id}-manual-{tier}" or stem in trials:
+        raise ValueError(f"{where} must be named {record.id}-manual-<tier> for a tier of 1 or more, and not be a trial")
+    capital, loss = approval["capital_limit"], approval["loss_limit"]
+    if any(type(v) not in (int, float) or not math.isfinite(v) for v in (capital, loss)) or not 0 < loss <= capital:
+        raise ValueError(f"{where} needs a positive loss limit no greater than its capital")
+    reason, version = approval["reason"], approval["qualified_version"]
+    if not isinstance(reason, str) or not reason.strip() or len(reason) > 1000:
+        raise ValueError(f"{where} must give the owner's reason")
+    if not isinstance(version, str) or not version or type(approval["approved_at"]) is not int:
+        raise ValueError(f"{where} must name the promoted version and when it was approved")
+
+
 def parse(snapshot: Snapshot) -> Registry:
     """Check a whole registry snapshot. Any problem rejects all of it, so a service never runs half a change."""
     records = records_from(snapshot.folder("strategies"))
@@ -283,6 +308,9 @@ def parse(snapshot: Snapshot) -> Registry:
             raise ValueError(f"reports/{stem}.json must record a finished assessment")
     approvals = _objects(snapshot.folder("approvals"), "approvals")
     for stem, approval in approvals.items():
+        if approval.get("manual") is True:
+            manual_approval(stem, approval, ids, trials)
+            continue
         trial, report = trials.get(stem), reports.get(stem)
         if trial is None or (report or {}).get("status") != "eligible":
             raise ValueError(f"approvals/{stem}.json must rest on an eligible report for trial {stem}")
@@ -295,10 +323,15 @@ def parse(snapshot: Snapshot) -> Registry:
         expected.update(trial=stem, trial_start_ts=trial.start_ts)
         if {k: approval.get(k) for k in expected} != expected:
             raise ValueError(f"approvals/{stem}.json must name trial {stem}, its run, version, start and next tier")
+    for stem, approval in approvals.items():  # one tier at a time: each tier above the first follows an approved one
+        if approval["tier"] > 1 and not any(a["qualified_run"] == approval["qualified_run"]
+                                            and a["tier"] == approval["tier"] - 1 for a in approvals.values()):
+            raise ValueError(f"approvals/{stem}.json approves tier {approval['tier']} of {approval['qualified_run']} "
+                             f"without an approved tier {approval['tier'] - 1}")
     approved = {a["qualified_run"] for a in approvals.values()}
     for record in records:
         if record.stage == "live" and record.id not in approved:
-            raise ValueError(f"strategies/{record.id}.json is live without an approval of a trial of {record.id}")
+            raise ValueError(f"strategies/{record.id}.json is live without an approval of {record.id}")
     log, last = [], 0
     for n, line in enumerate(snapshot.files.get(LOG, "").splitlines(), 1):
         if not line.strip():

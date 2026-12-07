@@ -18,9 +18,16 @@ checks the journal's own rows against the digest in the recorded report and asse
 While running, the runner reads the registry every five minutes and trades only while the newest valid
 snapshot has the record at stage "live" with the params it was activated with. Otherwise it pauses: it
 settles an order already sent, sends nothing new and holds its positions. A registry change can pause
-or resume a tier, never enlarge it. A STOP file in the strategy's directory halts it for good.
+or resume a tier, never enlarge it. A PAUSE file in the strategy's directory pauses it the same way until
+the file is removed; the portal's Pause button and `worker.py pause` write it, only `worker.py resume`
+removes it. A STOP file in the strategy's directory halts it for good.
+
+The owner can also promote a strategy without a trial (`pipeline promote`), one tier at a time and with a
+reason recorded in the registry. Activating such a tier needs --manual as well as the restated limits, and
+the record must have the version on this host that the owner promoted.
 
     python -m pmarb.live_options activate opt1 opt1-w3 --capital 100 --loss-limit 20 --evidence data/trials/opt1-w3
+    python -m pmarb.live_options activate opt1 opt1-manual-1 --capital 100 --loss-limit 20 --manual
     python -m pmarb.live_options run opt1
     python -m pmarb.live_options status opt1
     python -m pmarb.live_options equity opt1 > live-equity.jsonl
@@ -176,11 +183,50 @@ def evidence(folder: Path, report: dict) -> tuple[list[dict], dict, list[dict] |
     return equity, status, fills
 
 
+def manually(registry: Registry, strategy: str, name: str, capital: float, loss_limit: float,
+             current: dict | None) -> tuple[dict, Record]:
+    """Check an owner's manual promotion, which rests on no trial: the restated limits, the version the owner
+    promoted and the tier after the journal's."""
+    approval = registry.approvals.get(name)
+    if (approval or {}).get("manual") is not True:
+        raise ValueError(f"the registry at {registry.commit[:12]} has no manual promotion {name}")
+    record = registry.record(strategy)
+    if record is None or record.id != strategy or approval["qualified_run"] != strategy:
+        raise ValueError(f"{name} does not promote the record {strategy}")
+    if record.stage != "live" or record.kind != "options":
+        raise ValueError(f"{strategy} is a {record.stage} {record.kind} record; this runner trades live options records")
+    if (units(approval["capital_limit"]), units(approval["loss_limit"])) != (units(capital), units(loss_limit)):
+        raise ValueError(f"the registry approves ${approval['capital_limit']:g} capital and a "
+                         f"${approval['loss_limit']:g} loss limit; restate exactly those to confirm them")
+    if record.version != approval["qualified_version"]:
+        raise ValueError(f"{strategy} has version {record.version} with this code, "
+                         f"but {name} promoted version {approval['qualified_version']}")
+    if current is None:
+        if approval["tier"] != 1:
+            raise ValueError(f"{name} is tier {approval['tier']}, but {strategy} has no active tier")
+    elif (current["halt"] or current["pending"] or current["strategy"]["id"] != strategy
+          or approval["tier"] != current["plan"]["tier"] + 1
+          or units(approval["capital_limit"]) <= units(current["plan"]["capital_limit"])):
+        raise ValueError(f"{name} must be the tier after {strategy}'s active tier, with more capital, "
+                         "on a journal that is neither halted nor reconciling")
+    plan = {key: approval[key] for key in ("strategy", "qualified_run", "qualified_version", "tier", "capital_limit",
+                                           "loss_limit", "manual", "reason")}
+    return {"plan": plan, "report": None}, record
+
+
 def authorize(registry: Registry, strategy: str, trial_id: str, capital: float, loss_limit: float,
-              current: dict | None, now: int, folder: Path | None = None, journal_rows=()) -> tuple[dict, Record]:
-    """Check a registry approval against the limits the operator restated on this host, and the trial's evidence."""
-    trial, report = registry.trials.get(trial_id), registry.reports.get(trial_id)
+              current: dict | None, now: int, folder: Path | None = None, journal_rows=(),
+              manual: bool = False) -> tuple[dict, Record]:
+    """Check a registry approval against the limits the operator restated on this host, and the trial's evidence.
+    An owner's manual promotion has no evidence; the operator confirms it with manual=True (--manual)."""
     approval = registry.approvals.get(trial_id)
+    if manual or (approval or {}).get("manual") is True:
+        if not manual:
+            raise ValueError(f"{trial_id} is a manual promotion that rests on no trial; confirm it with --manual")
+        if folder is not None:
+            raise ValueError("a manual promotion has no evidence to check")
+        return manually(registry, strategy, trial_id, capital, loss_limit, current)
+    trial, report = registry.trials.get(trial_id), registry.reports.get(trial_id)
     if trial is None or report is None or approval is None:
         raise ValueError(f"the registry at {registry.commit[:12]} has no approved trial {trial_id}")
     record = registry.record(strategy)
@@ -540,8 +586,33 @@ class Gate:
         return ""
 
 
-def cycle(strategy: LiveOptions, gate: Gate, stop: Path, now: int) -> tuple[dict | None, str]:
-    """One poll of a running tier: halt on a STOP file, pause while the registry says so, otherwise trade.
+PAUSE = "PAUSE"  # in a strategy's directory: written by a pause from the portal or the operator, removed only on resume
+
+
+def pause_mark(path: Path) -> dict | None:
+    """The pause in force at path, or None. A marker that cannot be read still pauses."""
+    if not path.exists():
+        return None
+    try:
+        mark = json.loads(path.read_text())
+        return mark if isinstance(mark, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_pause(path: Path, by: str, now: int, requested_at: int | None = None) -> dict:
+    """Pause the strategy whose directory holds path, keeping when an earlier pause began."""
+    since = (pause_mark(path) or {}).get("since")
+    mark = {"by": by, "requested_at": requested_at, "since": since if type(since) is int else now}
+    temporary = path.with_name(PAUSE + ".tmp")
+    temporary.write_text(json.dumps(mark))
+    temporary.replace(path)
+    return mark
+
+
+def cycle(strategy: LiveOptions, gate: Gate, stop: Path, now: int, pause: Path | None = None) -> tuple[dict | None, str]:
+    """One poll of a running tier: halt on a STOP file, pause while a PAUSE file exists or the registry says so,
+    otherwise trade.
 
     Returns the equity row, if one was taken, and why the strategy is paused ("" if it is not).
     """
@@ -549,7 +620,8 @@ def cycle(strategy: LiveOptions, gate: Gate, stop: Path, now: int) -> tuple[dict
         strategy.halt("STOP file")
     if strategy.state["halt"]:
         return None, ""
-    reason = gate.check()
+    mark = pause_mark(pause) if pause is not None else None
+    reason = f"paused by the {mark.get('by') or 'operator'}" if mark is not None else gate.check()
     if reason:
         strategy.reconcile()  # settle an order already sent; send nothing new
         return None, reason
@@ -568,6 +640,8 @@ def main() -> None:
     promote.add_argument("--capital", type=float, required=True, help="the approved capital limit in USD, restated")
     promote.add_argument("--loss-limit", type=float, required=True, help="the approved loss limit in USD, restated")
     promote.add_argument("--evidence", type=Path, help="the trial's evidence folder from pipeline trial-score (first tier)")
+    promote.add_argument("--manual", action="store_true",
+                         help="confirm an owner's manual promotion (pipeline promote), which rests on no trial")
     runner = commands.add_parser("run", help="trade the active tier while the registry stages the record live")
     runner.add_argument("id")
     runner.add_argument("--cycles", type=int)
@@ -598,7 +672,7 @@ def main() -> None:
                 registry = parse(source.fetch(source.head()))
                 now = int(time.time())
                 decision, record = authorize(registry, args.id, args.trial, args.capital, args.loss_limit,
-                                             journal.load(), now, args.evidence, journal.equity())
+                                             journal.load(), now, args.evidence, journal.equity(), args.manual)
                 broker = make_options_broker()
                 state = activate(journal, broker, decision, now, record)
                 print(json.dumps({"run": state["run"], "version": state["code"], "registry": registry.commit,
@@ -616,7 +690,7 @@ def main() -> None:
                 paused, cycles = None, 0
                 while args.cycles is None or cycles < args.cycles:
                     started = time.time()
-                    row, reason = cycle(strategy, gate, directory / "STOP", int(started))
+                    row, reason = cycle(strategy, gate, directory / "STOP", int(started), directory / PAUSE)
                     if reason != paused:
                         commit = gate.registry.commit if gate.registry else None
                         print(json.dumps({"ts": int(started), "paused": reason or None, "registry": commit}), flush=True)

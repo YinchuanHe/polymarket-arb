@@ -10,7 +10,7 @@ from urllib.request import ProxyHandler, build_opener
 import pytest
 
 from pmarb.live_options import Journal, activate, authorize, export, qualify, units
-from pmarb.pipeline import (Checkout, Status, add, approve, live_trial_score, live_trial_start, retune, stage,
+from pmarb.pipeline import (Checkout, Status, add, approve, live_trial_score, live_trial_start, promote, retune, stage,
                             trial_score, trial_start)
 from pmarb.registry import status_runs
 from pmarb.status import serve
@@ -75,7 +75,7 @@ def test_records_are_added_retuned_and_moved_by_pushed_commits(repo):
     (lambda c: add(c, {"id": "opt1", "kind": "options", "stage": "retired"}), "already exists"),
     (lambda c: stage(c, "opt1", "paper"), "already paper"),
     (lambda c: stage(c, "run2", "paper"), "a paper record needs params"),
-    (lambda c: stage(c, "opt1", "live"), "live without an approval of a trial of opt1"),
+    (lambda c: stage(c, "opt1", "live"), "live without an approval of opt1"),
     (lambda c: stage(c, "farm2", "live"), "kind farm has no live runner"),
 ])
 def test_bad_changes_are_refused_before_anything_is_pushed(repo, change, message):
@@ -385,3 +385,25 @@ def test_paper_and_live_trials_are_each_scored_only_from_their_own_evidence(repo
         c.commit("open", "trial.start", "opt1-w4")
     with opened(repo) as c, pytest.raises(ValueError, match="observes a paper run"):
         live_trial_score(c, path, "opt1-w4", 304_000, tmp_path / "evidence")
+
+
+def test_the_owner_promotes_by_hand_one_tier_at_a_time_with_a_reason(repo):
+    with opened(repo) as c:
+        promote(c, "opt1", 100, 20, "Three good days before the pipeline existed", 2_000_000_000)
+    with opened(repo) as c:
+        stage(c, "opt1", "live")  # a manual approval lets the record go live
+    reg = remote_registry(repo)
+    assert reg.approvals["opt1-manual-1"] == {
+        "strategy": "options", "qualified_run": "opt1", "qualified_version": reg.record("opt1").version, "tier": 1,
+        "capital_limit": 100, "loss_limit": 20, "manual": True, "reason": "Three good days before the pipeline existed",
+        "approved_at": 2_000_000_000}
+    assert reg.record("opt1").stage == "live" and reg.log[-2]["action"] == "approval.manual"
+    for capital, reason, message in ((100, "more", r"tier 2 needs more capital than tier 1's \$100"),
+                                     (250, " ", "give the reason")):
+        with opened(repo) as c, pytest.raises(ValueError, match=message):
+            promote(c, "opt1", capital, 40, reason, 2_000_000_100)
+    with opened(repo) as c:
+        promote(c, "opt1", 250, 40, "Tier 1 ran well", 2_000_000_100)
+    assert remote_registry(repo).approvals["opt1-manual-2"]["tier"] == 2
+    with opened(repo) as c, pytest.raises(ValueError, match="farm2 is not a record of a kind that can trade live"):
+        promote(c, "farm2", 100, 20, "no live runner", 2_000_000_100)

@@ -1,4 +1,9 @@
-"""Publish read-only options worker health and journal summaries to the Railway portal."""
+"""Publish options worker health and journal summaries to the Railway portal, and apply the portal's pauses.
+
+The portal answers each heartbeat with the strategies its operator asked to pause. The monitor writes their
+PAUSE files (pmarb/live_options.py), which make the runners settle what they sent and send nothing new. It
+never removes one: only `deploy/hk-worker/azure/worker.py resume` does.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +20,9 @@ import requests
 from portal.sources import Sources
 from portal.telemetry import PATH
 
+from .live_options import PAUSE, pause_mark, write_pause
 from .orders import direct_options_eligibility
+from .registry import NAME
 
 
 def preflight(country: str) -> dict:
@@ -35,10 +42,39 @@ def snapshot(data: Path, worker: str, country: str, now: int) -> dict:
     for row in live["strategies"]:
         if row["latest"]:
             row["latest"] = {k: row["latest"][k] for k in ("ts", "equity", "version") if k in row["latest"]}
+        mark = pause_mark(data / "live" / row["name"] / PAUSE) if NAME.fullmatch(row["name"]) else None
+        row["paused"] = None if mark is None else {
+            "by": mark.get("by") if mark.get("by") in ("portal", "operator") else "operator",
+            "requested_at": mark.get("requested_at") if type(mark.get("requested_at")) is int else None,
+            "since": mark.get("since") if type(mark.get("since")) is int else now}
+        if mark is not None and row["status"] != "halted":
+            row["status"] = "paused"
+    states = {row["status"] for row in live["strategies"]}
+    if states == {"paused"}:
+        live["status"] = "paused"
     return {"worker": worker, "sent_at": now, "preflight": eligibility, "live": live}
 
 
-def publish(session, origin: str, token: str, data: dict) -> bool:
+def apply_pauses(data: Path, requests: list, now: int) -> list[str]:
+    """Pause each live strategy the portal asked to, once per request. Returns the strategies newly paused."""
+    paused = []
+    for request in requests if isinstance(requests, list) else []:
+        name, at = (request or {}).get("strategy"), (request or {}).get("requested_at")
+        if not isinstance(name, str) or not NAME.fullmatch(name) or type(at) is not int:
+            continue
+        directory = data / "live" / name
+        if not (directory / "options.sqlite").is_file():
+            continue
+        try:
+            if (pause_mark(directory / PAUSE) or {}).get("requested_at") != at:
+                write_pause(directory / PAUSE, "portal", now, at)
+                paused.append(name)
+        except OSError as error:
+            print(json.dumps({"pause_failed": name, "error": str(error)}), flush=True)
+    return paused
+
+
+def publish(session, origin: str, token: str, data: dict) -> dict:
     url = urlsplit(origin)
     if (url.scheme != "https" or not url.hostname or url.username is not None
             or url.path not in ("", "/") or url.query or url.fragment):
@@ -49,7 +85,10 @@ def publish(session, origin: str, token: str, data: dict) -> bool:
                             headers={"Authorization": "Bearer " + token}, timeout=8, allow_redirects=False)
     if response.status_code != 200:
         raise RuntimeError(f"monitoring server returned HTTP {response.status_code}")
-    return response.json()["accepted"] is True
+    answer = response.json()
+    if not isinstance(answer, dict) or not isinstance(answer.get("accepted"), bool):
+        raise RuntimeError("monitoring server returned an unexpected answer")
+    return answer
 
 
 def main() -> None:
@@ -72,8 +111,10 @@ def main() -> None:
         while True:
             try:
                 data = snapshot(args.data, worker, country, int(time.time()))
-                accepted = publish(session, origin, token, data)
-                print(json.dumps({"accepted": accepted, **data["preflight"]}), flush=True)
+                answer = publish(session, origin, token, data)
+                paused = apply_pauses(args.data, answer.get("pause") or [], int(time.time()))
+                print(json.dumps({"accepted": answer["accepted"], **data["preflight"],
+                                  **({"paused": paused} if paused else {})}), flush=True)
             except ValueError as error:
                 parser.exit(1, f"{error}\n")
             except (RuntimeError, requests.RequestException):

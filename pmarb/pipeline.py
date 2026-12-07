@@ -14,6 +14,7 @@ a live tier starts only when the operator activates it on the execution host (pm
     python -m pmarb.pipeline trial-start opt1-w3 opt1 --hours 72 --scoring opened_in_window
     python -m pmarb.pipeline trial-score opt1-w3                 # assess a finished trial and record the report
     python -m pmarb.pipeline approve opt1-w3 --capital 100 --loss-limit 20
+    python -m pmarb.pipeline promote opt1 --capital 100 --loss-limit 20 --reason "..."   # the owner, without a trial
 
 trial-start and trial-score read the paper service named by --service through its status API at
 --status-url (default $STATUS_URL), with $STATUS_TOKEN. trial-score keeps the evidence it assessed under
@@ -36,6 +37,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
+import math
 import os
 import subprocess
 import tempfile
@@ -343,6 +345,33 @@ def approve(checkout: Checkout, trial_id: str, capital: float, loss_limit: float
                            run=trial.run, tier=approval["tier"], capital_limit=capital, loss_limit=loss_limit)
 
 
+def promote(checkout: Checkout, run: str, capital: float, loss_limit: float, reason: str, now: int,
+            dry_run: bool = False) -> str:
+    """Record the owner's promotion of a record to its next tier without a qualifying trial, with the reason.
+    It is checked on the execution host like any approval: the operator restates the limits there with --manual."""
+    registry = checkout.registry()
+    record = registry.record(run)
+    if record is None or record.live_version is None:
+        raise ValueError(f"{run} is not a record of a kind that can trade live")
+    if not reason.strip():
+        raise ValueError("give the reason for promoting without a trial (--reason)")
+    previous = [a for a in registry.approvals.values() if a["qualified_run"] == record.id]
+    tier = max((a["tier"] for a in previous), default=0) + 1
+    below = [a["capital_limit"] for a in previous if a["tier"] == tier - 1]
+    if not math.isfinite(capital) or (below and capital <= max(below)):
+        raise ValueError(f"tier {tier} needs more capital than tier {tier - 1}'s ${max(below):g}")
+    if not math.isfinite(loss_limit) or not 0 < loss_limit <= capital:
+        raise ValueError("approve a positive loss limit no greater than capital")
+    name = f"{record.id}-manual-{tier}"
+    approval = {"strategy": record.kind, "qualified_run": record.id, "qualified_version": record.version, "tier": tier,
+                "capital_limit": capital, "loss_limit": loss_limit, "manual": True, "reason": reason.strip(),
+                "approved_at": now}
+    checkout.write(f"approvals/{name}.json", approval)
+    return checkout.commit(f"Manually promote {record.id} to tier {tier}: ${capital:g} capital, ${loss_limit:g} loss limit",
+                           "approval.manual", name, dry_run, run=record.id, tier=tier, version=record.version,
+                           capital_limit=capital, loss_limit=loss_limit, reason=reason.strip())
+
+
 def show(registry: Registry, now: int) -> str:
     lines = [f"registry at {registry.commit}", "", "strategies (versions computed with this checkout's code)"]
     for r in registry.records:
@@ -356,8 +385,8 @@ def show(registry: Registry, now: int) -> str:
                      f"{t.duration_s / 3600:g} h  {t.scoring:<16} {state}")
     lines += ["", "approvals"]
     for name, a in sorted(registry.approvals.items()):
-        lines.append(f"  {name:<12} tier {a['tier']} for {a['qualified_run']}: ${a['capital_limit']:g} capital, "
-                     f"${a['loss_limit']:g} loss limit")
+        lines.append(f"  {name:<16} tier {a['tier']} for {a['qualified_run']}: ${a['capital_limit']:g} capital, "
+                     f"${a['loss_limit']:g} loss limit" + (f" (manual: {a['reason']})" if a.get("manual") else ""))
     lines += ["", "recent changes"]
     for entry in registry.log[-10:]:
         lines.append(f"  {time.strftime('%Y-%m-%d %H:%M', time.gmtime(entry['ts']))} UTC  {entry['action']:<14} {entry['subject']}")
@@ -410,6 +439,11 @@ def main() -> None:
     c.add_argument("trial")
     c.add_argument("--capital", type=float, required=True)
     c.add_argument("--loss-limit", type=float, required=True)
+    c = commands.add_parser("promote", help="the owner's promotion to the next tier without a qualifying trial")
+    c.add_argument("id")
+    c.add_argument("--capital", type=float, required=True)
+    c.add_argument("--loss-limit", type=float, required=True)
+    c.add_argument("--reason", required=True, help="why the strategy is promoted without a trial; kept in the registry")
     args = p.parse_args()
     now = int(time.time())
     try:
@@ -433,6 +467,8 @@ def main() -> None:
                 commit = stage(checkout, args.id, args.to, args.dry_run)
             elif args.command == "approve":
                 commit = approve(checkout, args.trial, args.capital, args.loss_limit, args.dry_run)
+            elif args.command == "promote":
+                commit = promote(checkout, args.id, args.capital, args.loss_limit, args.reason, now, args.dry_run)
             elif args.command == "trial-start" and args.journal:
                 if args.scoring not in (None, "equity"):
                     raise ValueError("a live tier's trial is scored on equity")

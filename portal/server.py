@@ -1,4 +1,10 @@
-"""Serve the authenticated, read-only PolyTrading portal."""
+"""Serve the authenticated PolyTrading portal. It is read-only except for pausing a live strategy.
+
+A pause is a POST to /api/pause from the portal's own page: it needs the operator login, the X-Portal-Action
+header (which a cross-site form or request cannot send without a preflight this server never grants) and a
+same-origin Sec-Fetch-Site or Origin. The worker applies it on its next heartbeat. Nothing here can resume a
+strategy, fund it or change its limits.
+"""
 
 from __future__ import annotations
 
@@ -83,7 +89,39 @@ def make_handler(sources: Sources, password: str):
                 return self.api(503, {"error": "Pipeline data is temporarily unavailable."})
             return self.api(404, {"error": "Not found."})
 
+        def same_origin(self) -> bool:
+            site = self.headers.get("Sec-Fetch-Site")
+            origin = self.headers.get("Origin")
+            host = self.headers.get("Host", "")
+            if site is not None and site != "same-origin":
+                return False
+            return origin is None or urlsplit(origin).netloc == host
+
+        def pause(self):
+            if not self.authenticated():
+                return self.respond(401, b"Authentication required", "text/plain", challenge=True)
+            if self.headers.get("X-Portal-Action") != "pause" or not self.same_origin():
+                return self.api(403, {"error": "Pauses are made from the portal's own page."})
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 200:
+                    return self.api(400, {"error": "Invalid pause request."})
+                name = json.loads(self.rfile.read(size)).get("strategy")
+                now = int(sources.clock())
+                snapshot = telemetry.read(sources.data / "worker-telemetry.sqlite", worker, now) if worker else None
+                running = {row["name"] for row in (snapshot or {}).get("live", {}).get("strategies", [])}
+                if not isinstance(name, str) or not NAME.fullmatch(name) or name not in running:
+                    return self.api(400, {"error": "The worker reports no live strategy of that name."})
+                at = telemetry.request_pause(sources.data / "worker-telemetry.sqlite", worker, name, now)
+                return self.api(200, {"strategy": name, "requested_at": at})
+            except (ValueError, TypeError, AttributeError):
+                return self.api(400, {"error": "Invalid pause request."})
+            except (OSError, sqlite3.Error):
+                return self.api(503, {"error": "Pause storage is unavailable."})
+
         def do_POST(self):  # noqa: N802
+            if self.path == "/api/pause":
+                return self.pause()
             if self.path != telemetry.PATH or telemetry_auth is None:
                 return self.api(404, {"error": "Not found."})
             authorization = self.headers.get("Authorization", "").encode()
@@ -97,7 +135,8 @@ def make_handler(sources: Sources, password: str):
                 payload = json.loads(self.rfile.read(size))
                 snapshot = telemetry.validate(payload, worker, int(sources.clock()))
                 saved = telemetry.save(sources.data / "worker-telemetry.sqlite", snapshot)
-                return self.api(200, {"accepted": saved})
+                asked = telemetry.pending(sources.data / "worker-telemetry.sqlite", worker, snapshot)
+                return self.api(200, {"accepted": saved, "pause": asked})
             except (ValueError, TypeError, KeyError, OverflowError, RecursionError):
                 return self.api(400, {"error": "Invalid monitoring payload."})
             except (OSError, sqlite3.Error):

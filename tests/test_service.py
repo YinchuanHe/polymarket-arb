@@ -64,7 +64,7 @@ def test_the_fixture_registry_parses_with_its_trial_and_log(tree):
      "line 2 needs a ts no earlier"),
     (lambda r: write(r, "strategies/opt1.json", {**read(r, "strategies/opt1.json"), "stage": "trading"}), "stage must be one of"),
     (lambda r: write(r, "strategies/opt1.json", {**read(r, "strategies/opt1.json"), "stage": "live"}),
-     "live without an approval of a trial of opt1"),
+     "live without an approval of opt1"),
 ])
 def test_any_problem_rejects_the_whole_registry(tree, breakage, message):
     breakage(tree)
