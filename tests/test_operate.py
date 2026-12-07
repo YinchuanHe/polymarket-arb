@@ -38,7 +38,7 @@ def sign(text, key=KEY, origin="https://portal.example", rp="portal.example", fl
 
 def action(kind="promote", issued_at=NOW, nonce="n" * 24, **fields):
     defaults = {"promote": {"tier": 1, "capital": 100, "loss_limit": 20, "basis": "manual", "reason": "Three good days"},
-                "resume": {}, "trial": {"hours": 72, "max_drawdown": None}}[kind]
+                "resume": {}, "reactivate": {"version": "b" * 16}, "trial": {"hours": 72, "max_drawdown": None}}[kind]
     return json.dumps({"kind": kind, "strategy": "opt1", **defaults, **fields, "issued_at": issued_at, "nonce": nonce})
 
 
@@ -73,6 +73,8 @@ def test_only_the_trusted_passkeys_signature_of_that_exact_action_on_the_portal_
     (action(nonce="short"), "no nonce"),
     (action(extra=1), "not an operator action"),
     (action("trial", hours=0.5), "invalid hours"),
+    (action("reactivate", version="B" * 16), "invalid live version"),
+    (action("reactivate", version=None), "invalid live version"),
     (json.dumps(["promote"]), "not an operator action"),
 ])
 def test_actions_are_checked_before_anything_is_done(text, message):
@@ -92,6 +94,7 @@ class FakeHost(Host):
         (self.state / "passkey.json").write_text(json.dumps(PASSKEY))
         (self.etc / "live.env").write_text("POLYMARKET_PRIVATE_KEY=redacted\n")
         self.clone, self.states, self.units, self.calls, self.view = clone, dict(states or {}), set(), [], None
+        self.refuse = ""
 
     def checkout(self):
         return Checkout(self.clone, clock=lambda: NOW)
@@ -121,6 +124,12 @@ class FakeHost(Host):
     def stop(self, strategy):
         self.calls.append(("stop", strategy))
         self.units.discard(strategy)
+
+    def reactivate(self, strategy, version):
+        self.calls.append(("reactivate", strategy, version))
+        if self.refuse:
+            raise ValueError(self.refuse)
+        self.states[strategy] = {**self.states[strategy], "code": version}
 
     def activate(self, strategy, name, capital, loss_limit, folder, manual):
         self.calls.append(("activate", strategy, name, capital, loss_limit, folder, manual))
@@ -184,6 +193,22 @@ def test_a_runner_that_exits_on_an_error_is_restarted_and_the_owners_start_is_ne
     Host(state=tmp_path, live=tmp_path, evidence=tmp_path, etc=tmp_path).start("opt1")
     assert commands[:2] == [["systemctl", "reset-failed", "polytrading-live@opt1.service"],  # clears the start limit
                             ["systemctl", "start", "polytrading-live@opt1.service"]]
+
+
+def test_reactivate_carries_the_tier_onto_new_live_code_and_starts_it_and_never_lifts_a_halt(tmp_path, repo):
+    host = FakeHost(tmp_path, repo, {"opt1": {"plan": {"tier": 1}, "halt": "", "code": "a" * 16}})
+    host.units.add("opt1")  # the runner from before the deploy still trades on the old code
+    entry = send(host, action("reactivate"))
+    assert entry["status"] == "done" and entry["detail"] == "Tier 1 runs on live version bbbbbbbbbbbbbbbb."
+    assert host.calls == [("stop", "opt1"), ("reactivate", "opt1", "b" * 16), ("start", "opt1")]
+    host.refuse = "opt1 already runs live version bbbbbbbbbbbbbbbb"
+    failed = send(host, action("reactivate", nonce="w" * 24))
+    assert failed["detail"] == "the re-activation failed: opt1 already runs live version bbbbbbbbbbbbbbbb"
+    assert host.calls[-2:] == [("reactivate", "opt1", "b" * 16), ("start", "opt1")]  # it trades on as before
+    host.states["opt1"]["halt"] = "loss limit reached"
+    halted = send(host, action("reactivate", nonce="x" * 24))
+    assert "re-activating does not undo a halt" in halted["detail"] and host.calls[-1] == ("start", "opt1")
+    assert "no live journal" in send(host, action("reactivate", strategy="opt2", nonce="y" * 24))["detail"]
 
 @pytest.mark.parametrize("change, message", [
     ({"assertion": "other key"}, "does not match the trusted passkey"),

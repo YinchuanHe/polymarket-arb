@@ -30,8 +30,14 @@ The owner can also promote a strategy without a trial (`pipeline promote`), one 
 reason recorded in the registry. Activating such a tier needs --manual as well as the restated limits, and
 the record must have the version on this host that the owner promoted.
 
+The journal also pins the live version, which covers this module and the order and promotion code, so a change
+to any of them stops the runner. `reactivate`, the owner's passkey-signed Re-activate (pmarb/operate.py), carries
+the active tier onto the code on this host when only those modules changed: the record's own version must still
+be the one the tier was activated with. The book, limits and tier stay as they are.
+
     python -m pmarb.live_options activate opt1 opt1-w3 --capital 100 --loss-limit 20 --evidence data/trials/opt1-w3
     python -m pmarb.live_options activate opt1 opt1-manual-1 --capital 100 --loss-limit 20 --manual
+    python -m pmarb.live_options reactivate opt1 <live version>
     python -m pmarb.live_options run opt1
     python -m pmarb.live_options status opt1
     python -m pmarb.live_options equity opt1 > live-equity.jsonl
@@ -368,6 +374,32 @@ def activate(journal: Journal, broker, authorized: dict, now: int, record: Recor
     return current
 
 
+def reactivate(journal: Journal, record: Record, version: str, now: int) -> dict:
+    """Carry the active tier onto new live execution code, as the owner signed it for this live version.
+
+    Only the live modules may differ: the record's own version, its strategy code and params, must be the one the
+    tier was activated with, since that is what its evidence or the owner's promotion rests on. The book, limits,
+    tier and run stay as they are, and nothing is allocated. A halt stays."""
+    state = journal.load()
+    if not state:
+        raise ValueError(f"{record.id} has no active tier on this worker")
+    pin = state["strategy"]
+    if state["halt"]:
+        raise ValueError(f"{record.id} halted ({state['halt']}); re-activating does not undo a halt")
+    if record.id != pin["id"] or record.stage != "live" or record.live_version is None:
+        raise ValueError(f"{record.id} is not a live record this journal runs")
+    if record.version != pin["version"]:
+        raise ValueError(f"{record.id} now has version {record.version}, not the {pin['version']} its tier was "
+                         "activated with; a change to the strategy needs a trial, not a re-activation")
+    if record.live_version == state["code"]:
+        raise ValueError(f"{record.id} already runs live version {state['code']}")
+    if version != record.live_version:
+        raise ValueError(f"this worker runs {record.id} at live version {record.live_version}, not {version}")
+    previous, state["code"] = state["code"], record.live_version
+    journal.save(state, "reactivation", {"ts": now, "from": previous, "to": state["code"], "tier": state["plan"]["tier"]})
+    return state
+
+
 class LiveOptions:
     def __init__(self, journal: Journal, broker, api: Api, feeds=None, clock=time.time, pool: Pool | None = None):
         state = journal.load()
@@ -383,6 +415,8 @@ class LiveOptions:
         self.loss = units(state["plan"]["loss_limit"])
         self.cfg = sized(record, state["plan"]["capital_limit"], state["plan"]["loss_limit"])
         self.market = OptionMarkets(api, self.cfg, feeds)
+        self.unavailable = ""  # why the last send left its market alone, if the market itself was the reason
+        self.noted: dict[str, str] = {}  # the reason last printed for each market passed over
         for condition, position in state["positions"].items():
             self.market.books[condition] = Target(**position["target"])
 
@@ -469,7 +503,11 @@ class LiveOptions:
         return min(self.state["cash"] - cash_floor, self.cap - cost)
 
     def send(self, req: OrderRequest, target: Target) -> bool:
-        """Journal before submitting so a crash cannot silently replay an order."""
+        """Journal before submitting so a crash cannot silently replay an order.
+
+        A market this book may not enter (another book or the wallet already holds it) is left alone, with the
+        reason in `unavailable`, so the poll can go on to the next market."""
+        self.unavailable = ""
         held = self.positions.get(req.condition)
         shares = held["shares"] if held else 0
         if self.state["pending"] or self.state["halt"]:
@@ -489,13 +527,15 @@ class LiveOptions:
             if any(book["pending"] for book in others):
                 return False  # one order settles on the wallet at a time
             if held is None and any(req.condition in book["positions"] for book in others):
-                return False  # another strategy holds this market
+                self.unavailable = "another strategy holds this market"
+                return False
             cash = self.broker.cash()
             if self.short(cash, others):
                 return False
             if held is None:
                 if any(self.broker.shares(token) for token in (target.yes_token, target.no_token) if token):
-                    return False  # the wallet holds this market outside the books
+                    self.unavailable = "the wallet holds this market outside the books"
+                    return False
             elif self.broker.shares(req.token) != shares:
                 self.halt("the wallet's shares differ from the journal")
                 return False
@@ -611,8 +651,16 @@ class LiveOptions:
             req = self.make_request(target, action, books, now) if action else None
             if req:
                 self.send(req, target)
-                break  # revalue the whole book before signing the next order
+                if not self.unavailable:
+                    break  # revalue the whole book before signing the next order
+                self.note(target, self.unavailable, now)  # nothing was sent: try the next market
         return row
+
+    def note(self, target: Target, reason: str, now: int) -> None:
+        """Print, once per market and reason, why the runner passes over a market it would trade."""
+        if self.noted.get(target.condition_id) != reason:
+            self.noted[target.condition_id] = reason
+            print(json.dumps({"ts": now, "skipped": target.slug, "reason": reason}), flush=True)
 
     def try_redeem(self, target: Target, position: dict, now: int) -> bool:
         market = self.market.feeds.market(target.condition_id)
@@ -730,6 +778,9 @@ def main() -> None:
     promote.add_argument("--evidence", type=Path, help="the trial's evidence folder from pipeline trial-score (first tier)")
     promote.add_argument("--manual", action="store_true",
                          help="confirm an owner's manual promotion (pipeline promote), which rests on no trial")
+    again = commands.add_parser("reactivate", help="carry the active tier onto this host's live code (the owner's signed action)")
+    again.add_argument("id", help="the live record")
+    again.add_argument("version", help="the live version the owner signed for, restated")
     runner = commands.add_parser("run", help="trade the active tier while the registry stages the record live")
     runner.add_argument("id")
     runner.add_argument("--cycles", type=int)
@@ -765,6 +816,15 @@ def main() -> None:
                 state = activate(journal, broker, decision, now, record, Pool(args.root, args.id))
                 print(json.dumps({"run": state["run"], "version": state["code"], "registry": registry.commit,
                                   **state["plan"]}, indent=2))
+            elif args.command == "reactivate":
+                source = open_source(args.registry)
+                registry = parse(source.fetch(source.head()))
+                record = registry.record(args.id)
+                if record is None:
+                    raise ValueError(f"the registry has no record {args.id}")
+                state = reactivate(journal, record, args.version, int(time.time()))
+                print(json.dumps({"run": state["run"], "version": state["code"], "tier": state["plan"]["tier"],
+                                  "registry": registry.commit}))
             else:
                 if args.cycles is not None and args.cycles < 1:
                     raise ValueError("--cycles must be positive")

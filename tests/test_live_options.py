@@ -6,7 +6,8 @@ from unittest.mock import Mock, patch
 import pytest
 
 from pmarb.api import Api
-from pmarb.live_options import JOURNAL, MIN_FIRST_TRIAL, Journal, LiveOptions, OrderRequest, Pool, activate, qualify, units
+from pmarb.live_options import (JOURNAL, MIN_FIRST_TRIAL, Journal, LiveOptions, OrderRequest, Pool, activate, qualify,
+                                 reactivate, units)
 from pmarb.promotion import Trial
 from pmarb.registry import load
 from pmarb.taker import TakeOrder, Target
@@ -278,6 +279,47 @@ def test_poll_passes_shared_strategy_signal_to_the_order_broker(account):
     assert row["equity"] == 100
     assert [(order.token, order.side, order.price) for order in broker.requests] == [("yes", "BUY", 0.4)]
 
+
+
+def test_a_market_the_wallet_holds_outside_the_books_does_not_keep_the_poll_from_the_next_one(account, capsys):
+    journal, broker = account
+    broker.tokens["yes"] = 5715  # a remainder too small to sell, from before the strategy
+    live = LiveOptions(journal, broker, Api(), clock=lambda: NOW)
+    live.market.surfaces["bitcoin"] = object()
+    live.market.market_data = Mock(return_value=({"bitcoin": 110}, [TARGET, MARKET2]))
+    live.market.api.books = Mock(return_value={token: {"bids": [(0.39, 10)], "asks": [(0.4, 10)], "ts": NOW * 1000}
+                                               for token in ("yes", "yes2")})
+    broker.result = "empty"
+    with patch("pmarb.live_options.fair_value", return_value=0.8):
+        live.poll(NOW)
+        live.poll(NOW + 20)
+    assert [(order.token, order.side) for order in broker.requests] == [("yes2", "BUY"), ("yes2", "BUY")]
+    assert capsys.readouterr().out.count('"reason": "the wallet holds this market outside the books"') == 1
+    assert not live.state["halt"]
+
+
+def test_reactivation_carries_the_tier_onto_new_live_code_only(account):
+    journal, broker = account
+    state = journal.load()
+    journal.save({**state, "code": "0" * 16}, "activation", {})  # activated under earlier live code
+    with pytest.raises(ValueError, match="as another version"):
+        LiveOptions(journal, broker, Api())
+    with pytest.raises(ValueError, match=f"runs opt1 at live version {RECORD.live_version}, not {'f' * 16}"):
+        reactivate(journal, RECORD, "f" * 16, NOW)
+    changed = replace(RECORD, params={**RECORD.params, "edge_in": 0.06})
+    with pytest.raises(ValueError, match="a change to the strategy needs a trial"):
+        reactivate(journal, changed, changed.live_version, NOW)
+    after = reactivate(journal, RECORD, RECORD.live_version, NOW + 5)
+    assert after["code"] == RECORD.live_version and {k: after[k] for k in ("run", "plan", "funding", "cash", "tier_started")} == {
+        k: state[k] for k in ("run", "plan", "funding", "cash", "tier_started")}
+    events = journal.db.execute("SELECT body FROM events WHERE kind = 'reactivation'").fetchall()
+    assert len(events) == 1 and '"from": "0000000000000000"' in events[0][0]
+    assert LiveOptions(journal, broker, Api()).state["code"] == RECORD.live_version
+    with pytest.raises(ValueError, match="already runs live version"):
+        reactivate(journal, RECORD, RECORD.live_version, NOW + 10)
+    journal.save({**journal.load(), "code": "0" * 16, "halt": "loss limit reached"}, "halt", {})
+    with pytest.raises(ValueError, match="re-activating does not undo a halt"):
+        reactivate(journal, RECORD, RECORD.live_version, NOW + 15)
 
 def test_redeemed_position_credits_confirmed_payout(account):
     journal, broker = account
