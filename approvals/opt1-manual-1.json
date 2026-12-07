@@ -1,0 +1,11 @@
+{
+  "strategy": "options",
+  "qualified_run": "opt1",
+  "qualified_version": "a05294e23488eb42",
+  "tier": 1,
+  "capital_limit": 100.0,
+  "loss_limit": 50.0,
+  "manual": true,
+  "reason": "LFG!",
+  "approved_at": 1796672385
+}
