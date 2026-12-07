@@ -1,4 +1,4 @@
-"""The 31 inputs of the video's feature table, rebuilt from 15-minute bars.
+"""The 31 inputs of the video's feature table, rebuilt from 15-minute bars (or bars of another length, step seconds).
 
 The video names the groups and their index ranges, not the formulas, so each group is filled with the
 standard indicators of its kind. Every feature at row i uses bars up to and including i (the bar that
@@ -13,7 +13,7 @@ NAMES = (["pos4", "pos8", "pos16", "pos32", "pos96"] + ["z16", "z32", "z96", "z1
          + ["mom1", "mom4", "mom1_vol"])
 
 
-def build(bars: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def build(bars: np.ndarray, step: int = 900) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(time of the bar being predicted, features, 1 if that bar closed at or above its open) for rows with full history."""
     t, o, h, l, c, v = (pd.Series(bars[:, i]) for i in range(6))
     out = {}
@@ -46,7 +46,7 @@ def build(bars: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     out["stoch_d"] = k.rolling(3).mean().rolling(3).mean() - 0.5
     macd = ema[12] - ema[26]
     out["macd"] = (macd - macd.ewm(span=9, adjust=False).mean()) / atr[14]
-    nxt = t + 900  # the clock features describe the bar being predicted
+    nxt = t + step  # the clock features describe the bar being predicted
     out["hour_sin"], out["hour_cos"] = np.sin(2 * np.pi * (nxt % 86400) / 86400), np.cos(2 * np.pi * (nxt % 86400) / 86400)
     out["min_sin"], out["min_cos"] = np.sin(2 * np.pi * (nxt % 3600) / 3600), np.cos(2 * np.pi * (nxt % 3600) / 3600)
     out["mom1"] = (c - o) / atr[14]
@@ -54,6 +54,6 @@ def build(bars: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     out["mom1_vol"] = np.sign(c - o) * (v / v.rolling(96).mean().replace(0, np.nan)).clip(0, 10)
     x = pd.DataFrame(out)[list(NAMES)].to_numpy(float)
     up = (c.shift(-1) >= o.shift(-1)).to_numpy(float)
-    ok = np.isfinite(x).all(axis=1) & np.isfinite(c.shift(-1).to_numpy()) & (t.shift(-1) - t == 900).to_numpy()
+    ok = np.isfinite(x).all(axis=1) & np.isfinite(c.shift(-1).to_numpy()) & (t.shift(-1) - t == step).to_numpy()
     ok[:400] = False
-    return (t.to_numpy() + 900)[ok].astype(np.int64), x[ok], up[ok]
+    return (t.to_numpy() + step)[ok].astype(np.int64), x[ok], up[ok]

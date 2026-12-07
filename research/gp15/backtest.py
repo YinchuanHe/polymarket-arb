@@ -1,6 +1,6 @@
 """Trial 23: the model's bets at the prices takers paid at the start of each market. See PLAN.txt.
 
-    python research/gp15/backtest.py WORKDIR
+    python research/gp15/backtest.py WORKDIR [BARS OPENS SECONDS]    # e.g. bars_BTCUSDT_5m.npy opens_5m.json 300
 """
 import json
 import sys
@@ -78,8 +78,9 @@ def report(name, markets, picks, bar_up):
 
 def main():
     work = Path(sys.argv[1])
-    markets = sorted(json.loads((work / "opens_all.json").read_text()), key=lambda m: m["start"])
-    t, x, up = features.build(np.load(work / "bars_BTCUSDT.npy"))
+    bars, opens, step = (sys.argv[2], sys.argv[3], int(sys.argv[4])) if len(sys.argv) > 4 else ("bars_BTCUSDT.npy", "opens_all.json", 900)
+    markets = sorted(json.loads((work / opens).read_text()), key=lambda m: m["start"])
+    t, x, up = features.build(np.load(work / bars), step)
     first = markets[0]["start"]
     fit = (t >= first - 730 * 86400) & (t < first)
     model = lgb.LGBMClassifier(n_estimators=200, learning_rate=0.02, num_leaves=8, min_child_samples=400,

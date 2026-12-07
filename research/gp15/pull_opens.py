@@ -1,7 +1,7 @@
 """Taker trades of a sample of Polymarket 15-minute Bitcoin markets, to see what a signal known at the
 start of the window could really be bought at.
 
-    python research/gp15/pull_opens.py WORKDIR [DAYS STEP KEEP OUT]
+    python research/gp15/pull_opens.py WORKDIR [DAYS STEP KEEP OUT [SLUG SECONDS]]    # e.g. 120 1 120 opens_5m.json btc-updown-5m 300
 
 Takes every STEP-th window of the last DAYS days. Writes WORKDIR/OUT (opens.json): per market the start
 time, the outcome, the fee rate and its taker trades from a minute before the start to KEEP seconds after
@@ -33,8 +33,8 @@ def get(url, params):
     return None
 
 
-def market(start, keep=900):
-    events = get(GAMMA, {"slug": f"btc-updown-15m-{start}"})
+def market(start, keep=900, slug="btc-updown-15m"):
+    events = get(GAMMA, {"slug": f"{slug}-{start}"})
     if not events:
         return None
     m = events[0]["markets"][0]
@@ -67,10 +67,11 @@ def main():
     work = Path(sys.argv[1])
     days, step = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else (40, 7)
     keep, out = (int(sys.argv[4]), sys.argv[5]) if len(sys.argv) > 5 else (900, "opens.json")
-    last = (int(time.time()) // 900 - 2) * 900
-    starts = list(range(last - days * 86400, last, 900 * step))
+    slug, window = (sys.argv[6], int(sys.argv[7])) if len(sys.argv) > 7 else ("btc-updown-15m", 900)
+    last = (int(time.time()) // window - 2 - 900 // window) * window
+    starts = list(range(last - days * 86400, last, window * step))
     with ThreadPoolExecutor(12) as pool:
-        found = [m for m in pool.map(lambda start: market(start, keep), starts) if m]
+        found = [m for m in pool.map(lambda start: market(start, keep, slug), starts) if m]
     (work / out).write_text(json.dumps(found))
     print(len(starts), "windows asked,", len(found), "read")
 
