@@ -32,7 +32,7 @@ Screening many ideas means some will look good by luck. Two things keep that out
 
 The portal's Discovery page shows the four tables below (pool, in backtest, in paper, dropped), read from this file on `trading-pipeline` every five minutes. It finds them by their headings and takes the pool's state from the word before the colon in Status, so keep both.
 
-Status is one of: unscreened, screening, to backtest, dropped (with the reason), waiting (with what for). Round 1 was screened on 2026-12-05 (`reports/2026-12-05/screen-round-1.txt`), round 2 on 2026-12-07 (`reports/2026-12-07/screen-round-2.txt`). Scripts are in `screens/`.
+Status is one of: unscreened, screening, to backtest, dropped (with the reason), waiting (with what for). Round 1 was screened on 2026-12-05 (`reports/2026-12-05/screen-round-1.txt`), round 2 on 2026-12-07 (`reports/2026-12-07/screen-round-2.txt`). Idea 30 came from a video on 2026-12-07 and went straight through (`reports/2026-12-07/gp15.txt`). Scripts are in `screens/`.
 
 | # | Idea | Screen | Status |
 |---|---|---|---|
@@ -47,6 +47,7 @@ Status is one of: unscreened, screening, to backtest, dropped (with the reason),
 | 26 | GPU rental markets against the GPU perpetuals on the same index | The B200 perpetual pays longs 249% a year, so it trades far below its index; the monthly market prices a fall too. Are the two consistent | unscreened |
 | 27 | Weekly AI-lab market-share markets against the public ranking | Small steady winners in tech trade them; the ranking is public every day | unscreened |
 | 28 | Taker reward pools on newly listed pre-IPO perpetuals | $3,000 a day for seven days on the last listing. Worth it only if the pool is large against the volume | unscreened: measure on the next listing |
+| 29 | The first seconds of 15-minute crypto markets, valued from one-minute prices against the 60-second average the window starts from | Trial 23: the book already leans before the first trade (Up won 39% when the last price before the start was under 0.49, 53% above 0.51). Screen: does a one-minute price feed say more than the opening book. A race against the market makers' feeds, so the screen must show who is slower than us | unscreened |
 
 ## In backtest
 
@@ -83,3 +84,4 @@ Temperature bins moved back to the pool as idea 17 after the leaderboard sweep.
 | 21. Buying the winner after the deciding minute | 2,068 daily crypto markets: decided within a minute; 54 close ones in six weeks |
 | 22. Funding carry on share perpetuals, hedged with the shares | Trial 22: +10.8% a year while held (t 1.4), second half +1.7%. About 5% a year on the capital. Perpetual liquidity rewards need 1% of a tier's maker volume |
 | 18. Bundles bought below the product of their legs (from a post, 2026-12-05) | Bundles have no book: a market maker quotes each one in 400 ms. 550 leaderboard accounts lost $1.14M on $13.6M of them. 1.3% of buys were 2c under the product, and those lost 1.2c a share (t −0.3). The quoters' side made +0.1% on $12.6M. Trial 20, `reports/2026-12-05/bundles.txt` |
+| 30. Formulas of technical features on 15-minute Bitcoin markets (from a video, 2026-12-07) | The features do call the next Binance bar: 57.6% of bets. Polymarket settles on a 60-second Chainlink average, where the same bets win 53.9%, and sells the predicted side at 0.521, so 53.3% must win. +1.5c a share (t 0.7) on 646 bets in 120 days. Trial 23, `reports/2026-12-07/gp15.txt` |
