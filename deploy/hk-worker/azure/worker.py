@@ -211,7 +211,7 @@ def install_key() -> None:
     if size not in (32, 64):
         raise SystemExit(f"POLYMARKET_US_SECRET_KEY in {path} is not a base64 Ed25519 key.")
     install_secret(US_KEY, f"POLYMARKET_US_KEY_ID={key_id}\nPOLYMARKET_US_SECRET_KEY={secret}\n")
-    print(f"Installed key {key_id[:8]}… as {US_KEY}. Reading the account from the VM:")
+    print(f"Installed key {key_id[:8]}… as {US_KEY}. Reading the account from the VM:", flush=True)
     us_check()
 
 

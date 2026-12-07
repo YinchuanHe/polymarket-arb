@@ -62,6 +62,8 @@ The helper writes the registry with its own deploy key (`worker.py registry-key`
 
 [Hong Kong worker runbook](HK_WORKER.md). The execution process can run separately from Railway on a venue-eligible direct Hong Kong connection. It runs on an Azure East Asia VM with a session key; the live service is installed but not enabled. Its monitor publishes bounded journal summaries and a heartbeat to a dedicated authenticated route. The portal displays them, and relays the owner's signed actions, without holding the execution host's wallet credentials.
 
+A second host, the [US worker](HK_WORKER.md#us-worker-azure-east-us) on Azure East US, holds the owner's Polymarket US API key and reads that account. It has no live runner and no portal heartbeat yet.
+
 ## Manual promotion
 
 Promote on the portal with "No trial" as its basis, or `pipeline promote ID --capital USD --loss-limit USD --reason TEXT`, records the owner's promotion of a record to its next tier without a qualifying trial, as `approvals/<id>-manual-<tier>.json` with the reason and the record's version. The registry accepts it only as the record's next tier (each tier above the first needs an approved tier below it). It has no cap. A manual approval lets the record go live like any other. Activation on the worker still needs the limits restated, by the passkey-signed action or over SSH with `--manual` to confirm there is no evidence to check, and the version the owner promoted.
