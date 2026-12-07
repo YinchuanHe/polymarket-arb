@@ -5,9 +5,9 @@ X-Portal-Action header (which a cross-site form or request cannot send without a
 grants) and a same-origin Sec-Fetch-Site or Origin.
 
 - /api/pause asks the worker to pause a live strategy. The login alone allows it: a pause only stops trading.
-- /api/action relays an action signed with the owner's passkey: promote, resume, re-activate or open a trial. The
-  worker checks the signature against the passkey installed on it, so this server, or anyone with its password, cannot
-  make an action the worker accepts.
+- /api/action relays an action signed with the owner's passkey: promote, resume, re-activate, reconcile or
+  open a trial. The worker checks the signature against the passkey installed on it, so this server, or anyone
+  with its password, cannot make an action the worker accepts.
 - /api/passkey keeps a passkey the owner registered in the browser until it is installed on the worker over SSH.
 """
 

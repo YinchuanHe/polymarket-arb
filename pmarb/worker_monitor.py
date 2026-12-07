@@ -25,7 +25,7 @@ import requests
 from portal.sources import Sources
 from portal.telemetry import PATH
 
-from .live_options import JOURNAL, PAUSE, Journal, pause_mark, write_pause
+from .live_options import JOURNAL, PAUSE, UNKNOWN, Journal, pause_mark, write_pause
 from .orders import direct_options_eligibility
 from .registry import NAME, Record
 
@@ -52,9 +52,10 @@ def unit_running(strategy: str) -> bool | None:
     return state in {"active", "activating", "reloading"} if state else None
 
 
-def reactivation(path: Path) -> str | None:
-    """The live version this host's code would run the journal's strategy at, when the owner can re-activate its tier
-    onto it: only the live modules changed since activation. None otherwise."""
+def offers(path: Path) -> tuple[str | None, str | None]:
+    """What the owner can sign for the journal's strategy: the live version this host's code would run it at, when
+    its tier can be re-activated onto it (only the live modules changed since activation), and the live version to
+    reconcile onto when it halted on an order whose outcome is unknown. None for either otherwise."""
     try:
         journal = Journal(path, read_only=True)
         try:
@@ -64,9 +65,11 @@ def reactivation(path: Path) -> str | None:
         pin = state["strategy"]
         record = Record(pin["id"], pin["kind"], "live", pin["params"])
         live = record.live_version
-    except (OSError, sqlite3.Error, ValueError, KeyError, TypeError):
-        return None
-    return live if live and record.version == pin["version"] and live != state["code"] else None
+        same = bool(live) and record.version == pin["version"]
+        unknown = state["halt"] == UNKNOWN and bool(state["pending"]) and state["pending"].get("receipt") is None
+    except (OSError, sqlite3.Error, ValueError, KeyError, TypeError, AttributeError):
+        return None, None
+    return (live if same and live != state["code"] else None), (live if same and unknown else None)
 
 
 def operator_state(directory: Path) -> dict:
@@ -137,7 +140,7 @@ def snapshot(data: Path, worker: str, country: str, now: int, operator: Path | N
         if units is not None and row["status"] != "halted" and NAME.fullmatch(row["name"]) and units(row["name"]) is False:
             row["status"] = "stopped"
         if NAME.fullmatch(row["name"]):
-            row["reactivate"] = reactivation(data / "live" / row["name"] / JOURNAL)
+            row["reactivate"], row["reconcile"] = offers(data / "live" / row["name"] / JOURNAL)
     states = {row["status"] for row in live["strategies"]}
     if "stopped" in states and "halted" not in states:
         live["status"] = "stopped"

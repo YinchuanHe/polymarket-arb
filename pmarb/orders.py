@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import time
 from dataclasses import dataclass
@@ -211,7 +212,9 @@ class OptionsSdkBroker(SdkBroker):
         return self.client.get_balance_allowance(asset_type="CONDITIONAL", asset_id=token).balance
 
     def submit(self, order) -> dict | None:
-        """A clean rejection returns None. A posting error leaves the journal pending."""
+        """A clean rejection returns None, with the reason printed. The exchange's 400 says the order itself is
+        invalid, so it was not placed; the journal still checks the wallet did not change. Any other posting error
+        leaves the journal pending."""
         from decimal import Decimal
 
         from polymarket.errors import InsufficientLiquidityError, RequestRejectedError, UserInputError
@@ -225,8 +228,8 @@ class OptionsSdkBroker(SdkBroker):
             parameters = {"shares": amount, "min_price": limit}
         try:
             signed = self.client.create_market_order(**common, **parameters)
-        except (InsufficientLiquidityError, UserInputError):
-            return None
+        except (InsufficientLiquidityError, UserInputError) as error:
+            return rejected(order, error)
         if (signed.order_type != "FAK" or signed.side != order.side or str(signed.token_id) != order.token
                 or not 0 < signed.maker_amount <= order.amount or signed.taker_amount <= 0):
             raise ValueError("the signed order does not match the approved request")
@@ -235,15 +238,13 @@ class OptionsSdkBroker(SdkBroker):
         try:
             result = self.client.post_order(signed)
         except RequestRejectedError as error:
-            no_match = ((error.code or "").lower() in {"fak_not_filled", "unmatched"}
-                        or str(error).lower().startswith("no orders found to match with fak order"))
-            if error.status == 400 and no_match:
-                return None
+            if error.status == 400:
+                return rejected(order, error)
             raise
         if result.ok:
             return result.model_dump(mode="json")
         if result.code in {"fak_not_filled", "unmatched", "market_not_ready", "post_only_mode", "not_enough_balance"}:
-            return None
+            return rejected(order, result.code)
         raise RuntimeError("the exchange did not give a definitive order outcome")
 
     def settled_shares(self, receipt: dict, request) -> int | None:
@@ -298,6 +299,13 @@ def direct_options_eligibility(expected_country: str | None = None) -> dict:
         if expected_country and expected_country != country:
             return {"status": "mismatch", "country": country}
         return {"status": "eligible", "country": country}
+
+
+def rejected(order, reason) -> None:
+    """Print why an order was not placed, and return the clean rejection."""
+    print(json.dumps({"ts": int(time.time()), "rejected": order.side, "token": str(order.token)[-12:],
+                      "amount": order.amount / 1_000_000, "reason": str(reason)[:200]}), flush=True)
+    return None
 
 
 def make_options_broker() -> OptionsSdkBroker:

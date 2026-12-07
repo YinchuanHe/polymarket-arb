@@ -6,8 +6,8 @@ from unittest.mock import Mock, patch
 import pytest
 
 from pmarb.api import Api
-from pmarb.live_options import (JOURNAL, MIN_FIRST_TRIAL, Journal, LiveOptions, OrderRequest, Pool, activate, qualify,
-                                 reactivate, units)
+from pmarb.live_options import (JOURNAL, MIN_FIRST_TRIAL, UNKNOWN, Journal, LiveOptions, OrderRequest, Pool, activate,
+                                 qualify, reactivate, resolve, units)
 from pmarb.promotion import Trial
 from pmarb.registry import load
 from pmarb.taker import TakeOrder, Target
@@ -316,6 +316,65 @@ def test_a_market_data_feed_that_times_out_skips_the_poll_instead_of_stopping_th
     with patch("pmarb.live_options.fair_value", return_value=0.8):
         assert live.poll(NOW + 40)["equity"] == 100  # the next poll trades as usual
     assert [order.token for order in broker.requests] == ["yes"]
+
+
+def test_an_exchange_400_is_a_clean_rejection_and_other_posting_errors_stay_unknown(capsys):
+    pytest.importorskip("polymarket")
+    from polymarket.errors import RequestRejectedError
+    from pmarb.orders import OptionsSdkBroker
+
+    broker = OptionsSdkBroker.__new__(OptionsSdkBroker)
+    broker.client = Mock()
+    broker.client.create_market_order.return_value = Mock(
+        order_type="FAK", side="BUY", token_id="yes", maker_amount=units(0.99), taker_amount=units(9.9))
+    request = OrderRequest("market", "yes", "BUY", 0.1, units(1), units(2), NOW)
+    broker.client.post_order.side_effect = RequestRejectedError(
+        "invalid amount for a marketable BUY order ($0.99), min size: 1", status=400)
+    assert broker.submit(request) is None  # what halted opt1: the exchange refused it, so nothing was placed
+    assert "min size: 1" in capsys.readouterr().out
+    broker.client.post_order.side_effect = RequestRejectedError("upstream timeout", status=502)
+    with pytest.raises(RequestRejectedError):
+        broker.submit(request)
+
+
+def test_a_buy_must_clear_the_exchanges_minimum_after_the_fee_estimate(account):
+    journal, broker = account
+    live = LiveOptions(journal, broker, Api(), clock=lambda: NOW)
+    target = replace(TARGET, fee_rate=0.01)
+    for shares, expected in ((10, None), (10.2, None), (10.3, units(1.03))):  # ten shares on offer at 10c is $1.00
+        books = {"yes": {"bids": [(0.09, 10)], "asks": [(0.1, shares)], "ts": NOW * 1000}}
+        req = live.make_request(target, TakeOrder(shares, 0.1, "take"), books, NOW)
+        assert (req.amount if req else None) == expected
+
+
+def test_reconcile_lifts_only_an_unknown_outcome_halt_and_only_when_the_wallet_shows_no_trace(account):
+    journal, broker = account
+    live = LiveOptions(journal, broker, Api(), clock=lambda: NOW)
+    with pytest.raises(ValueError, match="only a strategy halted on an order whose outcome is unknown"):
+        resolve(journal, broker, NOW)
+    broker.submit = Mock(side_effect=RuntimeError("the exchange did not give a definitive order outcome"))
+    with pytest.raises(RuntimeError):
+        live.send(OrderRequest("market", "yes", "BUY", 0.4, units(2), units(4), NOW), TARGET)
+    restarted = LiveOptions(journal, broker, Api(), clock=lambda: NOW)
+    assert restarted.poll(NOW + 20) is None and journal.load()["halt"] == UNKNOWN
+    with pytest.raises(ValueError, match="wait until 5 minutes after the order"):
+        resolve(journal, broker, NOW + 299)
+    broker.tokens["yes"] = units(5)  # it was filled after all
+    with pytest.raises(ValueError, match="the wallet changed since the order"):
+        resolve(journal, broker, NOW + 300)
+    assert journal.load()["halt"] == UNKNOWN
+    broker.tokens["yes"] = 0
+    state = resolve(journal, broker, NOW + 300)
+    assert state["halt"] == "" and state["pending"] is None and state["cash"] == units(100)
+    outcome = journal.db.execute("SELECT body FROM events WHERE kind = 'order_outcome'").fetchall()[-1][0]
+    assert '"status": "empty"' in outcome and '"reconciled_at": 2800' in outcome
+    del broker.submit
+    after = LiveOptions(journal, broker, Api(), clock=lambda: NOW)
+    assert not after.send(OrderRequest("market", "yes", "BUY", 0.4, units(2), units(4), NOW + 320), TARGET)
+    assert broker.requests and journal.load()["pending"]  # it trades again
+    journal.save({**journal.load(), "pending": None, "halt": "loss limit reached"}, "halt", {})
+    with pytest.raises(ValueError, match="only a strategy halted on an order whose outcome is unknown"):
+        resolve(journal, broker, NOW + 900)
 
 def test_reactivation_carries_the_tier_onto_new_live_code_only(account):
     journal, broker = account
