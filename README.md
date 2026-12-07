@@ -185,6 +185,8 @@ The portal is a separate read-only service. Its dashboard and order journal show
 
 Build with `portal/` as the Docker context. Set `PORTAL_PASSWORD` to a strong secret of at least 24 characters and sign in as `operator`. Set `PORTAL_ORIGINAL_URL` to the paper service's private status origin, with its `PORTAL_ORIGINAL_TOKEN` stored server-side. Strategies, trials, trial reports, approvals and registry changes come from the paper service's `/registry`. Venue eligibility comes from the Hong Kong worker's latest heartbeat.
 
+The Discovery view shows the idea funnel from `research/IDEAS.md`, which the portal reads from the public repository's `trading-pipeline` branch every five minutes. `PORTAL_IDEAS_URL` points it at another copy, and an empty value turns it off.
+
 The portal reads sources under `PORTAL_DATA_DIR` (default `/data`). Provide each live strategy's SQLite journal at `live/<id>/options.sqlite` (or the first layout's single journal at `options-live/options.sqlite`), discovery scan exports as `scans-*.jsonl`, and history replay exports under `replay/`. SQLite snapshots transferred between hosts must be consistent database backups. Paper equity charts show the latest snapshots from the status API. Final trial results use the report recorded in the registry.
 
 ### Watching a remote run

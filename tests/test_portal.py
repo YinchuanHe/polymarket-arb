@@ -1,4 +1,6 @@
 import json
+from pathlib import Path
+from urllib.error import URLError
 from http.server import ThreadingHTTPServer
 from threading import Thread
 from unittest.mock import Mock
@@ -7,6 +9,7 @@ import pytest
 import requests
 
 from pmarb.live_options import Journal
+from portal import funnel
 from portal.server import make_handler
 from portal.sources import Sources
 
@@ -72,6 +75,47 @@ def test_discovery_and_replays_read_real_artifact_formats(tmp_path):
     assert sources.backtests()["results"][0]["fills"] == 2
 
 
+REPO = Path(__file__).parent.parent
+
+
+def test_the_funnel_is_read_from_the_research_notes_as_they_are_written():
+    stages = {s["key"]: s for s in funnel.parse((REPO / "research" / "IDEAS.md").read_text())}
+    assert list(stages) == ["pool", "backtest", "paper", "dropped"]
+    assert stages["pool"]["columns"] == ["#", "Idea", "Screen", "Status"] and len(stages["pool"]["rows"]) >= 5
+    assert all(len(row) == len(s["columns"]) for s in stages.values() for row in s["rows"])
+    assert not any("`" in cell or "](" in cell or set(cell) <= set("-: ") for s in stages.values() for r in s["rows"] for cell in r)
+    states = funnel.pool_states(list(stages.values()))
+    assert sum(states.values()) == len(stages["pool"]["rows"]) and set(states) <= {"unscreened", "screening", "to backtest", "waiting"}
+
+
+def test_funnel_is_cached_keeps_its_last_good_copy_and_reads_only_https(tmp_path):
+    clock = [1000]
+    sources = Sources(tmp_path, {}, clock=lambda: clock[0])
+    notes = "## Pool\n\n| # | Idea | Status |\n|---|---|---|\n| 1 | A [link](x.md) and `code` | waiting: data |\n\n| not | this | one |\n"
+    sources.fetch_text = Mock(return_value=notes)
+    first = sources.funnel()
+    assert first["status"] == "available" and first["pool"] == {"waiting": 1} and first["fetched"] == 1000
+    assert first["stages"] == [{"key": "pool", "name": "Pool", "columns": ["#", "Idea", "Status"],
+                                "rows": [["1", "A link and code", "waiting: data"]]}]
+    clock[0] += 299
+    assert sources.funnel() is first and sources.fetch_text.call_count == 1
+    clock[0] += 1
+    sources.fetch_text.side_effect = URLError("down")
+    stale = sources.funnel()
+    assert stale["status"] == "stale" and stale["stages"] == first["stages"] and stale["fetched"] == 1000
+    fresh = Sources(tmp_path, {}, clock=lambda: 1000)
+    fresh.fetch_text = Mock(return_value="# Notes without tables\n")
+    assert fresh.funnel() == {"status": "unavailable", "stages": [], "pool": {}, "fetched": None}
+    assert Sources(tmp_path, {"PORTAL_IDEAS_URL": ""}).funnel()["status"] == "unconfigured"
+    with pytest.raises(ValueError, match="HTTPS"):
+        Sources(tmp_path, {}).fetch_text("http://example.com/IDEAS.md", 10)
+
+
+def test_the_portal_image_holds_every_module_and_asset():
+    copied = (REPO / "portal" / "Dockerfile").read_text()
+    assert all(path.name in copied for path in (REPO / "portal").iterdir() if path.suffix in {".py", ".js", ".css", ".html"})
+
+
 def test_refuses_cleartext_public_paper_source(tmp_path):
     sources = Sources(tmp_path, {})
     with pytest.raises(ValueError, match="private or HTTPS"):
@@ -79,7 +123,7 @@ def test_refuses_cleartext_public_paper_source(tmp_path):
 
 
 def test_portal_requires_auth_for_html_and_data(tmp_path):
-    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(Sources(tmp_path, {}), "test-token"))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(Sources(tmp_path, {"PORTAL_IDEAS_URL": ""}), "test-token"))
     thread = Thread(target=server.serve_forever)
     thread.start()
     url = f"http://127.0.0.1:{server.server_port}"
@@ -91,6 +135,7 @@ def test_portal_requires_auth_for_html_and_data(tmp_path):
         page = requests.get(url, auth=credentials, timeout=2)
         assert page.status_code == 200 and "Live strategy performance" in page.text
         assert requests.get(url + "/api/live", auth=credentials, timeout=2).json()["status"] == "unconfigured"
+        assert requests.get(url + "/api/discovery", auth=credentials, timeout=2).json()["funnel"]["status"] == "unconfigured"
         assert requests.get(url + "/api/trials?run=Not%20a%20strategy", auth=credentials, timeout=2).status_code == 400
         assert requests.get(url + "/api/trials?trial=../x", auth=credentials, timeout=2).status_code == 400
         assert requests.get(url + "/api/trials?run=opt1", auth=credentials, timeout=2).json()["records"] == []

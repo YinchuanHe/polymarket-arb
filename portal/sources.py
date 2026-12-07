@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -12,7 +13,7 @@ from urllib.error import URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
-from . import telemetry
+from . import funnel, telemetry
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -55,6 +56,9 @@ class Sources:
             "original": ("paper-trials", self.env.get("PORTAL_ORIGINAL_URL"), self.env.get("PORTAL_ORIGINAL_TOKEN")),
         }
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
+        self.ideas_url = self.env.get("PORTAL_IDEAS_URL", funnel.DEFAULT_URL)
+        self.ideas = None  # the last answer of funnel() and when to ask again
+        self.ideas_lock = threading.Lock()
 
     def paper_request(self, origin: str, token: str, route: str, run: str, **query):
         address = urlsplit(origin)
@@ -228,6 +232,37 @@ class Sources:
             latest = {k: latest.get(k) for k in ("ts", "events", "markets", "candidates", "opportunities",
                                                  "unsafe_flags", "maker_watchlist")}
         return {"status": "available" if latest else "waiting", "scan": latest}
+
+    def fetch_text(self, url: str, limit: int) -> str:
+        if urlsplit(url).scheme != "https":
+            raise ValueError("expected an HTTPS address")
+        with self.opener.open(Request(url, headers={"User-Agent": "polytrading-portal"}), timeout=6) as response:
+            data = response.read(limit + 1)
+        if len(data) > limit:
+            raise ValueError("response too large")
+        return data.decode()
+
+    def funnel(self) -> dict:
+        """The idea funnel from the research notes, re-read every five minutes. A failed read keeps the last
+        good copy and says so; with none it is unavailable."""
+        if not self.ideas_url:
+            return {"status": "unconfigured", "stages": [], "pool": {}, "fetched": None}
+        now = int(self.clock())
+        with self.ideas_lock:
+            if self.ideas and now < self.ideas[1]:
+                return self.ideas[0]
+            previous = self.ideas[0] if self.ideas else None
+            try:
+                stages = funnel.parse(self.fetch_text(self.ideas_url, funnel.MAX_BYTES))
+                if not stages:
+                    raise ValueError("no funnel tables")
+                result = {"status": "available", "stages": stages, "pool": funnel.pool_states(stages), "fetched": now}
+                self.ideas = (result, now + 300)
+            except (URLError, OSError, ValueError):
+                result = {**previous, "status": "stale"} if previous and previous["stages"] else {
+                    "status": "unavailable", "stages": [], "pool": {}, "fetched": None}
+                self.ideas = (result, now + 60)
+            return result
 
     def backtests(self) -> dict:
         results = []

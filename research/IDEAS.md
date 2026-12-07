@@ -30,6 +30,8 @@ Screening many ideas means some will look good by luck. Two things keep that out
 
 ## Pool
 
+The portal's Discovery page shows the four tables below (pool, in backtest, in paper, dropped), read from this file on `trading-pipeline` every five minutes. It finds them by their headings and takes the pool's state from the word before the colon in Status, so keep both.
+
 Status is one of: unscreened, screening, to backtest, dropped (with the reason), waiting (with what for). Round 1 was screened on 2026-12-05 (`reports/2026-12-05/screen-round-1.txt`), round 2 on 2026-12-07 (`reports/2026-12-07/screen-round-2.txt`). Scripts are in `screens/`.
 
 | # | Idea | Screen | Status |
