@@ -29,7 +29,7 @@ Rollout of phases 1 to 3:
 4. Done: w2 was scored as failed, with the reason "the strategy version changed", because the deploy fell inside its window. It could not have funded a live tier anyway: its version is a git commit, and activation requires the record's version on the worker to equal the trial's.
 5. Done: w3 (`opt1-w3`) observes `paper-trials / opt1` from **2026-12-07 13:03:52 to 2026-12-10 13:03:52 Shanghai time**, pinned to `a05294e23488eb42`, baseline **$1,887.33**, scored on positions opened in the window, 300-second maximum gap. Do not deploy a change to the options kind's modules or `opt1`'s params before it ends. Other deploys leave its version alone. After it ends, score it with `pmarb.pipeline trial-score opt1-w3`. If it qualifies, the owner may approve it, stage `opt1` live and activate it on the worker ([runbook](HK_WORKER.md#activate-live-execution)).
 
-Running on 2026-12-08: `paper-trials` at `0946201`, the portal at `0626d0c` (the idea funnel on Discovery, PRs #36 and #37) and the Hong Kong worker at `e94df88`. The worker's monitor imports `portal.sources`, but nothing it uses has changed since `e94df88`.
+Running on 2026-12-08: `paper-trials`, the portal and the Hong Kong worker all at `c68474f` (manual promotion and pausing from the portal, PR #40). `paper-trials` was redeployed during w3 at 02:23 Shanghai time: no strategy module changed, `opt1` kept version `a05294e23488eb42`, and its equity rows were never more than 20 seconds apart across the restart. No live strategy is installed on the worker.
 
 ## Portal design and data sources
 
