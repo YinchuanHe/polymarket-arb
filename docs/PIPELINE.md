@@ -23,7 +23,7 @@ A strategy is a kind (code, registered in `pmarb/registry.py`) plus a record (da
 
 Rollout, after the w2 window ends on 2026-12-08 18:20:21 Shanghai time:
 
-1. Create the `registry` branch from `tests/data/registry` with a fresh `registry.init` timestamp, before any service runs the new code. A service that starts without a reachable registry or a cached snapshot trades nothing until it can read one.
+1. Done on 2026-12-07: the `registry` branch holds `tests/data/registry` with a fresh `registry.init` timestamp. It must exist before any service runs the new code, because a service that starts without a reachable registry or a cached snapshot trades nothing until it can read one.
 2. Deploy to `paper-trials`, `paper-validation` and the portal, then remove the portal's unused `PORTAL_TRIAL` variable. Existing state directories continue, and each record's params are pinned on its first run.
 3. Score w2 with `pmarb.pipeline trial-score opt1-w2`. The old status API returns only the newest 500 rows, so its complete evidence can be paged only after this deploy. w2 is pinned to a git commit; rows logged before the deploy carry no version, so the version check does not apply to it.
 4. Start the next window with `pmarb.pipeline trial-start`, which pins it to the strategy version.
