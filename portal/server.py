@@ -25,7 +25,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from . import telemetry
-from .sources import Sources
+from .sources import RANGES, Sources
 
 ROOT = Path(__file__).parent
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")  # a strategy or trial id, as pmarb/registry.py allows
@@ -85,7 +85,12 @@ def make_handler(sources: Sources, password: str):
                             or not all(name is None or NAME.fullmatch(name) for name in (run, trial))):
                         return self.api(400, {"error": "Invalid trial view."})
                     return self.api(200, sources.trials(selected, run, view, trial))
-                readers = {"/api/live": sources.live, "/api/orders": lambda: sources.live(orders=True),
+                if url.path == "/api/live":
+                    span = parse_qs(url.query).get("range", ["24h"])[0]
+                    if span not in RANGES:
+                        return self.api(400, {"error": "Invalid range."})
+                    return self.api(200, sources.live(span=span))
+                readers = {"/api/orders": lambda: sources.live(orders=True),
                            "/api/operator": sources.operator,
                            "/api/discovery": lambda: {**sources.discovery(), "funnel": sources.funnel()},
                            "/api/backtests": sources.backtests}
@@ -197,6 +202,8 @@ def make_handler(sources: Sources, password: str):
                 payload = json.loads(self.rfile.read(size))
                 snapshot = telemetry.validate(payload, worker, int(sources.clock()))
                 saved = telemetry.save(sources.data / "worker-telemetry.sqlite", snapshot)
+                if saved:
+                    telemetry.record_history(sources.data / "worker-telemetry.sqlite", snapshot)
                 asked = telemetry.pending(sources.data / "worker-telemetry.sqlite", worker, snapshot)
                 actions = telemetry.actions_for(sources.data / "worker-telemetry.sqlite", worker, snapshot)
                 return self.api(200, {"accepted": saved, "pause": asked, "actions": actions})

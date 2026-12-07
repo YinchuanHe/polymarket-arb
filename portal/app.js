@@ -131,18 +131,90 @@ function chart(key, rows, emptyMessage) {
   drawChart(svg, valid);
 }
 
+// The live dashboard: every live strategy's book, one strategy or all together, over a chosen range.
+const ranges = {"1h": "1H", "24h": "24H", "7d": "7D", "30d": "30D", all: "All"};
+function remembered(key, fallback, allowed) {
+  try {
+    const value = localStorage.getItem(key);
+    return value != null && (!allowed || allowed(value)) ? value : fallback;
+  } catch (error) {
+    return fallback;
+  }
+}
+function remember(key, value) {
+  try { localStorage.setItem(key, value); } catch (error) { /* storage unavailable: the choice lasts this visit */ }
+}
+let liveRange = remembered("live.range", "24h", (value) => Object.hasOwn(ranges, value));
+let liveScope = remembered("live.scope", "all");
+let liveData = null;
+let liveChart = null;
+const percent = new Intl.NumberFormat("en-US", {style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1,
+                                                 signDisplay: "exceptZero"});
+const dayTime = new Intl.DateTimeFormat("en-GB", {timeZone: "Asia/Shanghai", day: "2-digit", month: "short"});
+
+function tone(node, value) {
+  node.classList.toggle("positive", value > 0);
+  node.classList.toggle("negative", value < 0);
+  return node;
+}
+const toned = (value, format = signed) => tone(element("span", format(value)), value);
+const funded = (book) => Number.isFinite(book.funding) ? book.funding
+  : Number.isFinite(book.latest?.equity) && Number.isFinite(book.pnl) ? book.latest.equity - book.pnl : null;
+const ratio = (part, whole) => Number.isFinite(part) && whole > 0 ? percent.format(part / whole) : "—";
+
+function liveOrder() {
+  const known = liveData.history?.order ?? [];
+  return [...known, ...liveData.strategies.map((book) => book.name).filter((name) => !known.includes(name))];
+}
+function colorOf(name) {
+  const slot = liveOrder().indexOf(name);
+  return slot >= 0 && slot < 8 ? "var(--series-" + (slot + 1) + ")" : "var(--dim)";
+}
+function key(name) {
+  const node = element("span");
+  node.className = "key";
+  node.style.background = colorOf(name);
+  return node;
+}
+function scopedBooks() {
+  return liveScope === "all" ? liveData.strategies : liveData.strategies.filter((book) => book.name === liveScope);
+}
+function rangeChange(values) {
+  const known = (values ?? []).filter(Number.isFinite);
+  return known.length ? known.at(-1) - known[0] : null;
+}
+function rangePnl(name) {
+  const history = liveData.history;
+  return rangeChange(name === "all" ? history?.total.pnl : history?.series[name]?.pnl);
+}
+
+function setScope(name) {
+  liveScope = name;
+  remember("live.scope", name);
+  renderLiveBooks();
+}
+
 function renderLive(data) {
-  const runs = data.strategies;
-  const current = runs[0];
-  const total = (key) => runs.some((run) => Number.isFinite(run[key]))
-    ? runs.reduce((sum, run) => sum + (Number.isFinite(run[key]) ? run[key] : 0), 0) : null;
-  const newest = (pick) => runs.map(pick).filter(Number.isFinite).reduce((a, b) => Math.max(a, b), -Infinity);
-  text("live-pnl", signed(total("pnl")));
-  text("live-capital", money(total("exposure")));
-  text("live-count", current ? runs.filter((run) => ["running", "reconciling"].includes(run.status)).length : "—");
-  text("live-stamp", stamp(newest((run) => run.latest?.ts)));  // -Infinity when there is none, shown as a dash
-  text("last-fill", stamp(newest((run) => run.last_fill)));
-  text("live-tier", current ? [...new Set(runs.map((run) => "Tier " + run.tier))].join(", ") : "—");
+  liveData = data;
+  get("live-chart-panel").classList.remove("loading");
+  if (liveScope !== "all" && !data.strategies.some((book) => book.name === liveScope)) liveScope = "all";
+  const scopes = get("live-scope");
+  scopes.hidden = data.strategies.length < 2;
+  scopes.replaceChildren(...["all", ...data.strategies.map((book) => book.name)].map((name) => {
+    const button = element("button", name === "all" ? "All strategies" : name);
+    button.type = "button";
+    button.dataset.scope = name;
+    button.addEventListener("click", () => setScope(name));
+    return button;
+  }));
+  for (const button of get("live-range").querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.range === liveRange));
+  }
+
+  const books = data.strategies;
+  const newest = (pick) => books.map(pick).filter(Number.isFinite).reduce((a, b) => Math.max(a, b), -Infinity);
+  text("live-stamp", stamp(newest((book) => book.latest?.ts)));  // -Infinity when there is none, shown as a dash
+  text("last-fill", stamp(newest((book) => book.last_fill)));
   setStatus("live-status", data.status);
   const worker = data.worker;
   setStatus("worker-status", worker?.fresh ? "running" : worker ? "stale" : "unconfigured",
@@ -151,19 +223,296 @@ function renderLive(data) {
   const checks = {eligible: "Eligible", blocked: "Blocked", mismatch: "Location mismatch", unavailable: "Unavailable"};
   setStatus("worker-eligibility", check?.status === "mismatch" ? "blocked" : check?.status || "waiting",
     check ? checks[check.status] + (check.country ? " · " + check.country : "") : "Unverified");
-  chart("live", data.equity, current ? "Awaiting live equity snapshots" : "Live journal feed is not connected");
+  renderLiveBooks();
+}
+
+function renderLiveBooks() {
+  const data = liveData;
+  for (const button of get("live-scope").querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.scope === liveScope));
+  }
+  const books = scopedBooks();
+  const sum = (pick) => books.some((book) => Number.isFinite(pick(book)))
+    ? books.reduce((total, book) => total + (Number.isFinite(pick(book)) ? pick(book) : 0), 0) : null;
+  const pnl = sum((book) => book.pnl);
+  const allocated = sum(funded);
+  tone(get("live-pnl"), pnl).textContent = signed(pnl);
+  text("live-return", Number.isFinite(pnl) && allocated > 0 ? percent.format(pnl / allocated) : "");
+  tone(get("live-return"), pnl);
+  const change = rangePnl(liveScope);
+  text("live-change-label", "P&L · " + ranges[liveRange]);
+  tone(get("live-change"), change).textContent = signed(change);
+  text("live-equity", money(sum((book) => book.latest?.equity)));
+  text("live-allocated", money(allocated));
+
+  renderPnlChart();
+  renderBudgets(books);
+
+  const several = data.strategies.length > 1;
   const asked = data.pause_requests ?? {};
-  table("live-strategies", ["Strategy", "Status", "Net P&L", "Exposure", "Drawdown", "Last fill", ""],
-    data.strategies.map((run) => {
-      const requested = !run.paused && Object.hasOwn(asked, run.name);
-      const waiting = waitingAction(run.name);
-      const control = waiting ? waiting : run.status === "halted" || requested ? ""
-        : run.paused ? (operatorState?.passkey ? actionButton("Resume", () => operate({kind: "resume", strategy: run.name})) : "")
-        : pauseButton(run.name);
-      return [run.name, requested ? status("paused", "Pause requested") : status(run.status), signed(run.pnl),
-        money(run.exposure), money(run.drawdown), stamp(run.last_fill), control];
+  table("live-strategies", ["Strategy", "Status", "Tier", "Allocated", "Equity", "Net P&L", "Return",
+    "P&L · " + ranges[liveRange], "Drawdown", "Trades", "Win rate", "Last fill", ""],
+    data.strategies.map((book) => {
+      const requested = !book.paused && Object.hasOwn(asked, book.name);
+      const waiting = waitingAction(book.name);
+      const control = waiting ? waiting : book.status === "halted" || requested ? ""
+        : book.paused ? (operatorState?.passkey ? actionButton("Resume", () => operate({kind: "resume", strategy: book.name})) : "")
+        : pauseButton(book.name);
+      let name = book.name;
+      if (several) {
+        name = element("button");
+        name.type = "button";
+        name.className = "link";
+        name.setAttribute("aria-pressed", String(liveScope === book.name));
+        name.append(key(book.name), document.createTextNode(book.name));
+        name.addEventListener("click", () => setScope(liveScope === book.name ? "all" : book.name));
+      }
+      const trades = book.trades;
+      return [name, requested ? status("paused", "Pause requested") : status(book.status), book.tier ?? "—",
+        money(funded(book)), money(book.latest?.equity), toned(book.pnl), tone(element("span", ratio(book.pnl, funded(book))), book.pnl),
+        toned(rangePnl(book.name)), money(book.drawdown), trades ? trades.closed : "—",
+        trades?.closed ? percent.format(trades.won / trades.closed).replace("+", "") : "—", stamp(book.last_fill), control];
     }),
     "No live strategy data is connected.");
+  const rows = get("live-strategies").querySelectorAll("tbody tr");
+  data.strategies.forEach((book, index) => rows[index]?.classList.toggle("selected", several && book.name === liveScope));
+
+  const positions = books.flatMap((book) => (book.positions ?? []).map((position) => ({...position, strategy: book.name})));
+  const named = several && liveScope === "all";
+  table("live-positions", [...(named ? ["Strategy"] : []), "Market", "Side", "Shares", "Cost", "Value", "Unrealized"],
+    positions.map((position) => {
+      let strategy = position.strategy;
+      if (named) {
+        strategy = element("span");
+        strategy.append(key(position.strategy), document.createTextNode(position.strategy));
+      }
+      return [...(named ? [strategy] : []), position.market,
+      position.side === "yes" ? "Yes" : "No", position.shares.toFixed(2), money(position.cost), money(position.value),
+      toned(position.value - position.cost)];
+    }),
+    books.length ? "No open positions." : "No live strategy data is connected.");
+}
+
+function renderBudgets(books) {
+  const several = liveData.strategies.length > 1;
+  get("live-budgets").replaceChildren(...books.map((book) => {
+    const item = element("li");
+    const label = element("span");
+    if (several) label.append(key(book.name));
+    label.append(document.createTextNode(book.name));
+    const limit = book.loss_limit;
+    const used = Number.isFinite(book.drawdown) && limit > 0 ? book.drawdown / limit : null;
+    const amount = element("span", Number.isFinite(limit) ? money(book.drawdown) + " of " + money(limit) : money(book.drawdown));
+    amount.className = "numeric muted";
+    const bar = element("span");
+    bar.className = "bar";
+    const fill = element("i");
+    fill.style.width = (used == null ? 0 : Math.min(100, used * 100)) + "%";
+    if (used >= 0.75) bar.classList.add("near");
+    bar.append(fill);
+    bar.setAttribute("role", "meter");
+    bar.setAttribute("aria-label", book.name + " drawdown against its loss limit");
+    bar.setAttribute("aria-valuemin", "0");
+    bar.setAttribute("aria-valuemax", String(limit ?? 0));
+    bar.setAttribute("aria-valuenow", String(book.drawdown ?? 0));
+    item.append(label, amount, bar);
+    return item;
+  }));
+  if (!books.length) get("live-budgets").replaceChildren(element("li", "No live strategy is running."));
+}
+
+function renderPnlChart() {
+  const history = liveData.history;
+  const names = Object.keys(history?.series ?? {}).sort((a, b) => liveOrder().indexOf(a) - liveOrder().indexOf(b));
+  let lines = [];
+  if (liveScope !== "all") {
+    if (history?.series[liveScope]) lines = [{name: liveScope, values: history.series[liveScope].pnl, area: true}];
+  } else if (names.length === 1) {
+    lines = [{name: names[0], values: history.series[names[0]].pnl, area: true}];
+  } else if (names.length) {
+    lines = [...names.map((name) => ({name, values: history.series[name].pnl})),
+      {name: "Total", values: history.total.pnl, total: true}];
+  }
+  for (const line of lines) line.color = line.total ? "var(--ink)" : colorOf(line.name);
+  text("live-chart-title", liveScope === "all" ? "P&L" : "P&L · " + liveScope);
+  const legend = get("live-legend");
+  legend.replaceChildren(...(lines.length > 1 ? lines.map((line) => {
+    const item = element("li");
+    const swatch = element("span");
+    swatch.className = "key" + (line.total ? " total" : "");
+    swatch.style.background = line.color;
+    const value = line.values.filter(Number.isFinite).at(-1);
+    item.append(swatch, element("span", line.name), element("strong", signed(value)));
+    return item;
+  }) : []));
+  const svg = get("live-chart");
+  const shown = lines.some((line) => line.values.some(Number.isFinite));
+  svg.toggleAttribute("hidden", !shown);
+  get("live-empty").hidden = shown;
+  get("live-tooltip").hidden = true;
+  get("live-empty").firstElementChild.textContent = liveData.strategies.length
+    ? "No equity recorded in this range" : "Live journal feed is not connected";
+  liveChart = shown ? {ts: history.ts, lines, cursor: null} : null;
+  drawPnl();
+}
+
+function niceTicks(minimum, maximum, count = 4) {
+  // Round steps (1, 2, 2.5 or 5 times a power of ten) covering the values, zero always among them.
+  const raw = Math.max(maximum - minimum, 0.01) / count;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((candidate) => candidate >= raw);
+  const low = Math.floor(minimum / step) * step;
+  const high = Math.max(Math.ceil(maximum / step) * step, low + step);
+  const ticks = [];
+  for (let i = 0; low + i * step <= high + step / 1e6; i++) ticks.push(Number((low + i * step).toFixed(6)) || 0);
+  return {ticks, low, high, step};
+}
+
+function drawPnl() {
+  const svg = get("live-chart");
+  const model = liveChart;
+  if (!model || svg.hasAttribute("hidden") || !svg.clientWidth) return;
+  const {ts, lines} = model;
+  const w = svg.clientWidth;
+  const h = svg.clientHeight;
+  const values = lines.flatMap((line) => line.values).filter(Number.isFinite);
+  const {ticks, low, high, step} = niceTicks(Math.min(0, ...values), Math.max(0, ...values));
+  const digits = Number.isInteger(step) ? 0 : 2;
+  const axis = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD", signDisplay: "exceptZero",
+                                               minimumFractionDigits: digits, maximumFractionDigits: digits});
+  const left = w < 350 ? 60 : 74;
+  const right = w - 14;
+  const top = 12;
+  const bottom = h - 24;
+  const span = Math.max(1, ts.at(-1) - ts[0]);
+  const x = (t) => left + (t - ts[0]) / span * (right - left);
+  const y = (v) => bottom - (v - low) / (high - low) * (bottom - top);
+  model.x = x;
+  model.y = y;
+  svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+  svg.replaceChildren();
+  const mark = (type, attributes, label, parent = svg) => {
+    const node = document.createElementNS(svgNamespace, type);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    if (label != null) node.textContent = label;
+    parent.append(node);
+    return node;
+  };
+  for (const value of ticks) {
+    mark("line", {x1: left, y1: y(value), x2: right, y2: y(value), class: value === 0 ? "zero" : "grid"});
+    mark("text", {x: left - 8, y: y(value) + 4, "text-anchor": "end"}, axis.format(value));
+  }
+  const clock = span > 36 * 3600 ? dayTime : span > 12 * 3600 ? localTime : axisTime;
+  const times = w < 420 ? [ts[0], ts.at(-1)] : [ts[0], ts[0] + span / 2, ts.at(-1)];
+  times.forEach((t, i) => mark("text", {x: x(t), y: h - 5, "text-anchor": i === 0 ? "start" : i === times.length - 1 ? "end" : "middle"},
+    clock.format(t * 1000)));
+  for (const line of lines) {
+    let path = "";
+    let open = false;
+    const known = [];
+    line.values.forEach((value, i) => {
+      if (!Number.isFinite(value)) { open = false; return; }
+      path += (open ? "L" : "M") + x(ts[i]).toFixed(1) + " " + y(value).toFixed(1);
+      open = true;
+      known.push(i);
+    });
+    if (!known.length) continue;
+    if (line.area) {
+      const first = known[0];
+      const last = known.at(-1);
+      const area = mark("path", {d: path + "L" + x(ts[last]).toFixed(1) + " " + y(0).toFixed(1) + "L" +
+        x(ts[first]).toFixed(1) + " " + y(0).toFixed(1) + "Z", class: "area"});
+      area.style.fill = line.color;
+    }
+    const track = mark("path", {d: path, class: line.total ? "track total" : "track"});
+    track.style.stroke = line.color;
+    const end = known.at(-1);
+    const dot = mark("circle", {cx: x(ts[end]), cy: y(line.values[end]), r: 4, class: "dot"});
+    dot.style.fill = line.color;
+  }
+  const latest = lines.map((line) => line.name + " " + signed(line.values.filter(Number.isFinite).at(-1))).join(", ");
+  svg.setAttribute("aria-label", "P&L in USD from " + stamp(ts[0]) + " to " + stamp(ts.at(-1)) + ". Latest: " + latest + ".");
+  model.cursorLayer = mark("g", {class: "cursor"});
+  if (model.cursor != null) showCursor(model.cursor);
+}
+
+function showCursor(index) {
+  const model = liveChart;
+  if (!model?.cursorLayer) return;
+  index = Math.max(0, Math.min(model.ts.length - 1, index));
+  model.cursor = index;
+  const svg = get("live-chart");
+  const layer = model.cursorLayer;
+  layer.replaceChildren();
+  const at = model.x(model.ts[index]);
+  const line = document.createElementNS(svgNamespace, "line");
+  for (const [name, value] of Object.entries({x1: at, x2: at, y1: 12, y2: svg.clientHeight - 24, class: "crosshair"})) {
+    line.setAttribute(name, value);
+  }
+  layer.append(line);
+  const tip = get("live-tooltip");
+  const rows = [element("div", stamp(model.ts[index]))];
+  rows[0].className = "when";
+  for (const series of [...model.lines].sort((a, b) => Boolean(b.total) - Boolean(a.total))) {  // the total first
+    const value = series.values[index];
+    if (!Number.isFinite(value)) continue;
+    const point = document.createElementNS(svgNamespace, "circle");
+    for (const [name, v] of Object.entries({cx: at, cy: model.y(value), r: 4, class: "point"})) point.setAttribute(name, v);
+    point.style.fill = series.color;
+    layer.append(point);
+    const row = element("div");
+    const swatch = element("span");
+    swatch.className = "key" + (series.total ? " total" : "");
+    swatch.style.background = series.color;
+    row.append(element("strong", signed(value)), swatch, element("span", series.name));
+    rows.push(row);
+  }
+  tip.replaceChildren(...rows);
+  tip.hidden = false;
+  const frame = tip.parentElement.clientWidth;
+  const place = at + 14 + tip.offsetWidth > frame ? at - 14 - tip.offsetWidth : at + 14;
+  tip.style.left = Math.max(0, place) + "px";
+}
+
+function hideCursor() {
+  if (liveChart) liveChart.cursor = null;
+  liveChart?.cursorLayer?.replaceChildren();
+  get("live-tooltip").hidden = true;
+}
+
+{
+  const svg = get("live-chart");
+  svg.addEventListener("pointermove", (event) => {
+    const model = liveChart;
+    if (!model?.x) return;
+    const bounds = svg.getBoundingClientRect();
+    const pointer = event.clientX - bounds.left;
+    let nearest = 0;
+    model.ts.forEach((t, i) => { if (Math.abs(model.x(t) - pointer) < Math.abs(model.x(model.ts[nearest]) - pointer)) nearest = i; });
+    showCursor(nearest);
+  });
+  svg.addEventListener("pointerleave", hideCursor);
+  svg.addEventListener("blur", hideCursor);
+  svg.addEventListener("focus", () => { if (liveChart) showCursor(liveChart.ts.length - 1); });
+  svg.addEventListener("keydown", (event) => {
+    if (!liveChart || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const last = liveChart.ts.length - 1;
+    const now = liveChart.cursor ?? last;
+    showCursor({ArrowLeft: now - 1, ArrowRight: now + 1, Home: 0, End: last}[event.key]);
+  });
+  for (const button of get("live-range").querySelectorAll("button")) {
+    button.addEventListener("click", () => {
+      if (button.dataset.range === liveRange) return;
+      liveRange = button.dataset.range;
+      remember("live.range", liveRange);
+      for (const other of get("live-range").querySelectorAll("button")) {
+        other.setAttribute("aria-pressed", String(other === button));
+      }
+      get("live-chart-panel").classList.add("loading");
+      refresh("live");
+    });
+  }
 }
 
 // Operator actions: the owner's passkey signs each one in this page, and only the worker can check the signature.
@@ -529,7 +878,7 @@ async function refresh(page) {
   request = active;
   const query = page === "trials" ? "?" + new URLSearchParams(Object.entries({
     run: get("run").value, trial: get("trial").value, view: get("trial-view").value,
-  }).filter(([, value]) => value)) : "";
+  }).filter(([, value]) => value)) : page === "live" ? "?range=" + liveRange : "";
   try {
     const [response] = await Promise.all([fetch("/api/" + page + query, {signal: active.signal}), loadOperator()]);
     if (!response.ok) throw new Error("Portal API unavailable");
@@ -563,7 +912,10 @@ for (const key of ["run", "trial", "trial-view"]) {
   get(key).addEventListener("change", () => refresh("trials"));
 }
 const observer = new ResizeObserver((entries) => {
-  for (const {target} of entries) drawChart(target, chartRows.get(target) ?? []);
+  for (const {target} of entries) {
+    if (target === get("live-chart")) drawPnl();
+    else drawChart(target, chartRows.get(target) ?? []);
+  }
 });
 for (const svg of [get("live-chart"), get("trial-chart")]) observer.observe(svg);
 window.addEventListener("hashchange", () => navigate(location.hash.slice(1)));
