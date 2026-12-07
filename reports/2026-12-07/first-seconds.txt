@@ -1,0 +1,54 @@
+Trial 26. A model aimed at Polymarket's own outcome, with prices to the second (idea 29)
+2026-12-07. Plan: research/first_seconds/PLAN.txt, committed before the per-second prices were pulled. Verdict: FAIL, both.
+
+Why it was run
+  Trials 23 to 25 stalled at about 54% right against a price of 0.52. The owner asked whether a more accurate model
+  can be found. This is the candidate with the best case: the real target, and data to the second.
+
+What was found
+  1. How the market settles is now known: the mean of the 60 seconds before each end of the window. Binance
+     seconds reproduce 98.4% of 15-minute and 97.7% of 5-minute outcomes that way (93.9% and 87.6% by last price).
+     So one second after the start, the price against the last minute's mean says a good deal about the outcome.
+  2. The opening price says the same. Calling the outcome on the 50 test days (0.5 a coin, 1.0 perfect):
+                               5-minute    15-minute
+       price before the start    0.614       0.559
+       price vs last minute      0.620       0.563
+       the model, all inputs     0.616       0.535
+     The model with every per-second input is no better than the one number, and the market's price before the
+     start already holds that number. On 15-minute markets the model is worse than the price.
+  3. Betting where the model disagrees with the price by 3 cents or more:
+       5-minute:  7,325 bets (149 a day), won 50.4% at a cost of 0.500: +0.4c a share (t 0.6), halves +0.8c and -0.1c;
+                  at the fee rate of 0.05: -0.5c; since the rate changed: -0.8c.
+       15-minute: 2,998 bets (61 a day), won 50.0% at a cost of 0.501: -0.1c (t -0.1); at 0.05: -1.1c.
+     Asking for 5 cents of margin makes it worse, not better: where the model disagrees most with the price,
+     the price is right.
+  4. A share of each side bought in seconds 2 to 10 costs 1.009 before fees on 5-minute markets: the spread is under
+     a cent. There is nothing loose in the opening seconds to pick up.
+
+What this says about "a more accurate model"
+  With public price data, to the second, aimed at the right target, the model reaches the accuracy of the price and
+  not beyond. Beating the price would take information the price does not have, or getting there before it moves.
+
+======================================================================
+Output of research/first_seconds/build.py and backtest.py
+======================================================================
+set_btc15: 11435 of 11511 markets; Binance seconds match Polymarket's outcome: averages of the minute before each end 98.44%, of the minute after 88.89%, last price 93.93%
+set_btc5:  34276 of 34534 markets; Binance seconds match Polymarket's outcome: averages of the minute before each end 97.70%, of the minute after 81.50%, last price 87.64%
+
+set_btc5.npz: fitted on 20159 markets, tested on 14117 over 49 days from 2026-10-18T21:25:00
+Calling the outcome (1.0 perfect, 0.5 a coin): the price before the start 0.614, the price against the last minute's mean alone 0.620, the model 0.616
+Right side called: price before the start 57.89%, model 58.80%. Both sides bought in the entry seconds in 99.8% of markets; there a share of each costs 1.009 before fees. Takers trade a median $375 in those seconds
+Inputs the model leans on most: vol_ratio (324), f15 (310), pm_before (305), f60 (301), z (300), r900 (298)
+margin 0.00: 12050 bets (245 a day), won 50.80% at a cost of 0.505: profit a share +0.0034 (t +0.7 by day), halves +0.0072 -0.0005; at the 0.05 rate -0.0043 on 10957 bets; since 2026-11-21 -0.0053 on 3616
+margin 0.03: 7325 bets (149 a day), won 50.39% at a cost of 0.500: profit a share +0.0038 (t +0.6 by day), halves +0.0082 -0.0006; at the 0.05 rate -0.0045 on 6395 bets; since 2026-11-21 -0.0082 on 2166
+margin 0.05: 4826 bets (98 a day), won 49.63% at a cost of 0.496: profit a share -0.0002 (t -0.0 by day), halves +0.0020 -0.0023; at the 0.05 rate -0.0028 on 4163 bets; since 2026-11-21 -0.0025 on 1500
+Verdict at a margin of 0.03: FAIL
+
+set_btc15.npz: fitted on 6720 markets, tested on 4715 over 49 days from 2026-10-18T18:45:00
+Calling the outcome (1.0 perfect, 0.5 a coin): the price before the start 0.559, the price against the last minute's mean alone 0.563, the model 0.535
+Right side called: price before the start 54.30%, model 51.98%. Both sides bought in the entry seconds in 90.2% of markets; there a share of each costs 1.004 before fees. Takers trade a median $97 in those seconds
+Inputs the model leans on most: f60 (374), r900 (324), f15 (323), vol_ratio (304), r300 (282), s60 (270)
+margin 0.00: 4081 bets (83 a day), won 50.06% at a cost of 0.503: profit a share -0.0028 (t -0.3 by day), halves -0.0025 -0.0032; at the 0.05 rate -0.0099 on 3855 bets; since 2026-11-21 -0.0220 on 1239
+margin 0.03: 2998 bets (61 a day), won 49.97% at a cost of 0.501: profit a share -0.0014 (t -0.1 by day), halves +0.0032 -0.0062; at the 0.05 rate -0.0111 on 2731 bets; since 2026-11-21 -0.0184 on 895
+margin 0.05: 2252 bets (46 a day), won 48.80% at a cost of 0.498: profit a share -0.0099 (t -0.9 by day), halves -0.0037 -0.0161; at the 0.05 rate -0.0200 on 2026 bets; since 2026-11-21 -0.0236 on 670
+Verdict at a margin of 0.03: FAIL
