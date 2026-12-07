@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 import pytest
 
 from pmarb.api import Api
-from pmarb.live_options import MIN_FIRST_TRIAL, Journal, LiveOptions, OrderRequest, activate, qualify, units
+from pmarb.live_options import JOURNAL, MIN_FIRST_TRIAL, Journal, LiveOptions, OrderRequest, Pool, activate, qualify, units
 from pmarb.promotion import Trial
 from pmarb.registry import load
 from pmarb.taker import TakeOrder, Target
@@ -66,19 +66,80 @@ def account(tmp_path):
     journal.close()
 
 
-def test_a_first_tier_names_how_far_the_wallet_is_from_its_approved_capital(tmp_path):
+def test_a_first_tier_allocates_its_capital_from_whatever_the_wallet_holds(tmp_path):
     journal, broker = Journal(tmp_path / "orders.db"), Broker()
-    broker.balance = units("1000.04185")
-    with pytest.raises(ValueError, match=r"holds \$1,000.04, more than the \$100.00 approved; move at least \$900.05 out"):
-        activate(journal, broker, report(), NOW, RECORD)
-    broker.balance = 0
-    with pytest.raises(ValueError, match=r"holds no USDC; fund it with up to \$100.00"):
-        activate(journal, broker, report(), NOW, RECORD)
-    broker.balance, broker.tokens = units(100), {"yes": units(1)}
-    with pytest.raises(ValueError, match="holds positions"):
+    broker.balance = units(50)
+    with pytest.raises(ValueError, match=r"has \$50.00 not allocated to a strategy, less than the \$100.00 that tier 1"):
         activate(journal, broker, report(), NOW, RECORD)
     assert journal.load() is None
+    broker.balance, broker.tokens = units("1000.04185"), {"elsewhere": units(7)}
+    state = activate(journal, broker, report(), NOW, RECORD)
+    assert (state["funding"], state["cash"], state["peak"]) == (units(100), units(100), units(100))
+    live = LiveOptions(journal, broker, Api())
+    assert live.debit_room() == units(20) and live.snapshot(NOW, 0)["equity"] == 100  # down to the $20 loss budget
     journal.close()
+
+
+MARKET2 = Target("slug2", "question", "market2", "yes2", "bitcoin", "above", 100, 0, 10_000, no_token="no2")
+
+
+def shared(root: Path, broker: Broker, *ids: str) -> dict:
+    """Strategies activated at tier 1 ($100, $20 loss limit) on one wallet under one journal root."""
+    books = {}
+    for strategy in ids:
+        (root / strategy).mkdir()
+        journal, pool = Journal(root / strategy / JOURNAL), Pool(root, strategy)
+        activate(journal, broker, report(), NOW, replace(RECORD, id=strategy), pool)
+        books[strategy] = LiveOptions(journal, broker, Api(), pool=pool)
+    return books
+
+
+def test_strategies_share_one_wallet_and_each_trades_within_its_own_book(tmp_path):
+    broker = Broker()
+    broker.balance = units(1000)
+    books = shared(tmp_path, broker, "opt1", "opt2")
+    one, two = books["opt1"], books["opt2"]
+    buy = OrderRequest("market", "yes", "BUY", 0.4, units(2), units(4), NOW)
+    assert not one.send(buy, TARGET)  # sent; it settles on a later poll
+    second = OrderRequest("market2", "yes2", "BUY", 0.5, units(1.5), units(3), NOW)
+    assert not two.send(second, MARKET2)
+    assert broker.requests == [buy]  # one order settles on the wallet at a time
+    broker.balance -= units(2)
+    broker.tokens["yes"] = broker.confirmed_shares = units(5)
+    assert one.reconcile()
+    assert not two.send(buy, TARGET) and broker.requests == [buy]  # opt1 holds this market
+
+    assert not two.send(second, MARKET2)
+    broker.balance -= units(1.5)
+    broker.tokens["yes2"] = broker.confirmed_shares = units(3)
+    assert two.reconcile()
+    assert (one.state["cash"], two.state["cash"]) == (units(98), units(98.5))
+    assert two.positions["market2"]["shares"] == units(3) and "market" not in two.positions
+
+    broker.balance -= units(700)  # the owner withdraws cash no book holds
+    assert one.covered() and two.covered()
+    broker.balance = units(150)  # and then some that the books hold
+    assert not one.covered()
+    assert one.state["halt"] == "the wallet holds $150.00, less than the $196.50 in its strategies' books"
+    assert not two.journal.load()["halt"]
+
+
+def test_a_tier_is_allocated_only_from_cash_no_other_book_holds(tmp_path):
+    broker = Broker()
+    broker.balance = units(150)
+    shared(tmp_path, broker, "opt1")
+    with pytest.raises(ValueError, match=r"has \$50.00 not allocated to a strategy, less than the \$100.00 that tier 1 allocates to opt2"):
+        shared(tmp_path, broker, "opt2")
+    broker.balance += units(50)
+    assert shared(tmp_path, broker, "opt3")["opt3"].state["funding"] == units(100)
+
+
+def test_a_market_the_wallet_holds_outside_the_books_is_left_alone(tmp_path):
+    broker = Broker()
+    broker.balance, broker.tokens = units(1000), {"no2": units(1)}
+    live = shared(tmp_path, broker, "opt1")["opt1"]
+    assert not live.send(OrderRequest("market2", "yes2", "BUY", 0.5, units(1), units(2), NOW), MARKET2)
+    assert not broker.requests and not live.state["halt"]
 
 
 def test_buy_no_and_sell_no_with_price_limits_and_confirmed_wallet_deltas(account):
@@ -164,11 +225,12 @@ def test_higher_tier_requires_matching_live_evidence_and_funding(account):
     with pytest.raises(ValueError, match="approval"):
         qualify(trial, observations, {**approval, "qualified_run": "other"}, state, NOW + 60)
     authorized = qualify(trial, observations, approval, state, NOW + 60)
-    broker.balance = units(201)
-    with pytest.raises(ValueError, match="funding"):
+    broker.balance = units(150)  # $100 in the book, $50 unallocated: tier 2 allocates $100 more
+    with pytest.raises(ValueError, match=r"\$50.00 not allocated to a strategy, less than the \$100.00 that tier 2"):
         activate(journal, broker, authorized, NOW + 60, RECORD)
-    broker.balance = units(200)
-    assert activate(journal, broker, authorized, NOW + 60, RECORD)["plan"]["tier"] == 2
+    broker.balance = units(500)
+    state = activate(journal, broker, authorized, NOW + 60, RECORD)
+    assert (state["plan"]["tier"], state["funding"], state["cash"]) == (2, units(200), units(200))
 
 
 @pytest.mark.parametrize("run", ["opt1", "opt2"])  # any options record, not only the first

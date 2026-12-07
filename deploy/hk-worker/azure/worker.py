@@ -12,9 +12,8 @@ in the browser, relayed by the portal and checked and carried out on the VM by p
 trials when they end. trust-passkey installs the passkey after showing its fingerprint, which the portal shows too.
 The commands below do the same by hand over SSH.
 
-Live strategies, each with its own wallet (/etc/polytrading/live-ID.env) and unit (polytrading-live@ID):
+Live strategies, each with its own unit (polytrading-live@ID), sharing one wallet (/etc/polytrading/live.env):
 
-    python deploy/hk-worker/azure/worker.py assign-wallet ID             # give the unassigned live.env key to ID
     python deploy/hk-worker/azure/worker.py activate ID TRIAL --capital USD --loss-limit USD [--manual]
     python deploy/hk-worker/azure/worker.py start ID                     # start real-money trading (asks first)
     python deploy/hk-worker/azure/worker.py stop ID
@@ -22,10 +21,11 @@ Live strategies, each with its own wallet (/etc/polytrading/live-ID.env) and uni
     python deploy/hk-worker/azure/worker.py pause ID                     # stop new orders, keep positions
     python deploy/hk-worker/azure/worker.py resume ID                    # the only way to undo a pause, the portal's included
 
-`activate` runs `pmarb.live_options activate` on the VM with the strategy's wallet. Restating the capital and loss
-limit there is the confirmation an approval in the public registry needs before it can fund a tier. For a first tier
+`activate` runs `pmarb.live_options activate` on the VM with the shared wallet. Restating the capital and loss
+limit there is the confirmation an approval in the public registry needs before it allocates a tier's capital
+from the wallet's unallocated cash. For a first tier
 it uploads the paper trial's evidence from data/trials/TRIAL/ (written by `pipeline trial-score`); a higher tier is
-checked against the strategy's own journal on the VM, so stop the strategy and fund its wallet first. It does not
+checked against the strategy's own journal on the VM, so stop the strategy first. It does not
 start trading. `export` writes data/live-exports/ID.json for `pipeline trial-start --journal` and `trial-score
 --journal`; it carries no wallet or positions. `--manual` confirms an owner's promotion without a trial
 (`pipeline promote`), named ID-manual-TIER.
@@ -148,7 +148,7 @@ def status() -> None:
     ssh('echo "commit: $(cat /opt/polytrading/DEPLOYED_COMMIT 2>/dev/null || echo unknown)"; '
         'echo "monitor: $(systemctl is-active polytrading-monitor.service)"; '
         'echo "live strategies:"; systemctl list-units "polytrading-live@*" --all --no-legend --plain | sed "s/^/  /"; '
-        'echo "wallets: $(sudo find /etc/polytrading -maxdepth 1 -name "live*.env" -printf "%f ")"; '
+        'echo "wallet: $(sudo test -f /etc/polytrading/live.env && echo live.env || echo missing)"; '
         f'cd /opt/polytrading && sudo -u polytrading env PMARB_EXECUTION_COUNTRY=HK {PYTHON} -m pmarb.worker_monitor preflight; '
         f'sudo -u polytrading {PYTHON} -m pmarb.registry list')
 
@@ -211,13 +211,6 @@ def strategy_id(value: str) -> str:
     return value
 
 
-def assign_wallet(strategy: str) -> None:
-    d = "/etc/polytrading"  # root-only: every path goes through sudo
-    ssh(f"set -e; sudo test -f {d}/live.env || {{ echo 'no unassigned live.env'; exit 1; }}; "
-        f"if sudo test -e {d}/live-{strategy}.env; then echo 'live-{strategy}.env already exists'; exit 1; fi; "
-        f"sudo mv {d}/live.env {d}/live-{strategy}.env; echo 'live.env is now live-{strategy}.env'")
-
-
 def activate(strategy: str, trial: str, capital: float, loss_limit: float, manual: bool = False) -> None:
     folder = REPO / "data" / "trials" / trial
     # pipeline trial-score saves status.json only for a paper trial, whose evidence a first tier rests on.
@@ -225,8 +218,8 @@ def activate(strategy: str, trial: str, capital: float, loss_limit: float, manua
     paper = not manual and (folder / "status.json").is_file()
     if paper and not (folder / "equity.jsonl").is_file():
         raise SystemExit(f"{folder} has no equity evidence; run `python -m pmarb.pipeline trial-score {trial}` first")
-    ssh(f"set -e; sudo test -f /etc/polytrading/live-{strategy}.env || "
-        f"{{ echo 'no wallet for {strategy}: /etc/polytrading/live-{strategy}.env is missing'; exit 1; }}; "
+    ssh(f"set -e; sudo test -f /etc/polytrading/live.env || "
+        f"{{ echo 'no wallet: /etc/polytrading/live.env is missing'; exit 1; }}; "
         f"if systemctl is-active --quiet polytrading-live@{strategy}.service; then "
         f"echo '{strategy} is running; stop it before activating a tier'; exit 1; fi")
     flag = ""
@@ -238,7 +231,7 @@ def activate(strategy: str, trial: str, capital: float, loss_limit: float, manua
             f"sudo -u polytrading tar -xzf - -C {evidence}", input=bundle)
         flag = f" --evidence {evidence}"
     ssh(f"sudo systemd-run --quiet --pipe --wait --collect --unit=polytrading-activate-{strategy} "
-        f"-p User=polytrading -p WorkingDirectory=/opt/polytrading -p EnvironmentFile=/etc/polytrading/live-{strategy}.env "
+        f"-p User=polytrading -p WorkingDirectory=/opt/polytrading -p EnvironmentFile=/etc/polytrading/live.env "
         f"-E PMARB_EXECUTION_COUNTRY=HK -E PMARB_LIVE=yes {PYTHON} -m pmarb.live_options --root /var/lib/polytrading/live "
         f"activate {strategy} {trial} --capital {capital!r} --loss-limit {loss_limit!r}{flag}{' --manual' if manual else ''}")
     print(f"Activated. Trading starts only with: python3 deploy/hk-worker/azure/worker.py start {strategy}")
@@ -288,7 +281,7 @@ def stop(strategy: str) -> None:
 if __name__ == "__main__":
     commands = {"allow-my-ip": allow_my_ip, "pin": pin, "deploy": deploy, "status": status, "registry-key": registry_key,
                 "trust-passkey": trust_passkey}
-    per_strategy = {"assign-wallet": assign_wallet, "start": start, "stop": stop, "export": export, "pause": pause,
+    per_strategy = {"start": start, "stop": stop, "export": export, "pause": pause,
                     "resume": resume}
     args = sys.argv[1:]
     try:
