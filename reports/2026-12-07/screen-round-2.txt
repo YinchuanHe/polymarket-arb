@@ -1,0 +1,283 @@
+Discovery funnel, round 2, 2026-12-07. Screens are not results: they decide what earns a backtest.
+Scripts in research/screens/, research/perp_carry/ and research/crypto_targets/alts_*.py.
+Ten screens run side by side, two backtests run to their written plans. Nothing passed.
+
+=== BACKTESTS (plans written before the data) ===
+
+Trial 21. The options rule on Solana and XRP targets (research/crypto_targets/ALTS_PLAN.txt)
+   markets 5136, with trades 5014; usable taker trades 34,653 worth $4,469,890 over 27 weeks; skipped {'price or size': 157759, 'already touched': 448, 'outside': 801, 'no coin price': 985}
+   volatility ratio to ETH (min, median, max): {'solana': (0.84, 1.13, 1.35), 'xrp': (0.81, 1.04, 1.83)}
+   THE RULE: buy the taker's side when model value - price - fee >= 0.05, hold to resolution
+      both coins (the test)              signals  1265 in  597 markets, 27 weeks  avg price 0.551  avg model edge +0.084  return per dollar +0.018 (t 0.23)  halves -0.029 / +0.063  pooled +0.020
+   for description:
+      solana                             signals   726 in  332 markets, 27 weeks  avg price 0.569  avg model edge +0.080  return per dollar -0.011 (t -0.10)  halves -0.119 / +0.091  pooled +0.037
+      xrp                                signals   539 in  265 markets, 27 weeks  avg price 0.527  avg model edge +0.090  return per dollar -0.007 (t -0.07)  halves +0.073 / -0.082  pooled -0.003
+      family above                       signals   590 in  402 markets, 27 weeks  avg price 0.575  avg model edge +0.083  return per dollar +0.148 (t 1.22)  halves +0.156 / +0.140  pooled +0.189
+      family week                        signals   151 in   95 markets, 26 weeks  avg price 0.472  avg model edge +0.104  return per dollar +0.103 (t 0.32)  halves +0.257 / -0.051  pooled -0.109
+      family month                       signals   524 in  100 markets, 27 weeks  avg price 0.548  avg model edge +0.079  return per dollar -0.061 (t -0.67)  halves -0.183 / +0.053  pooled -0.134
+      every usable taker trade           signals  8133 in 1765 markets, 27 weeks  avg price 0.540  avg model edge -0.017  return per dollar +0.069 (t 0.58)  halves +0.293 / -0.138  pooled -0.015
+      model says overpriced by 5c+       signals  2512 in 1014 markets, 27 weeks  avg price 0.521  avg model edge -0.096  return per dollar -0.115 (t -1.63)  halves +0.023 / -0.242  pooled -0.130
+   Verdict: FAIL. +1.8% per dollar, t 0.23, halves of opposite sign. The pass mark was t 3 and one sign.
+   The volatility is a proxy (ETH's index scaled by realised volatility), so this says the rule is not shown on
+   these coins, not that the coins are priced right.
+
+Trial 22. Funding carry on share and index perpetuals, hedged with the shares (research/perp_carry/PLAN.txt)
+   Hours before 2026-10-20 00:00 UTC only. Equity and index perpetuals with funding history: 45
+   THE RULE (equity and index, held when the last week paid over 10% a year): 2026-05-18 to 2026-10-16, 80 periods held over 19 weeks, 4.2 markets at a time, held 73% of the time
+        funding alone +20.7% a year; after premium changes and costs +10.8% a year while held; t 1.4 on weekly sums; halves +17.0% / +1.7% a year; worst week -0.41%, weeks below zero 6 of 19
+   
+   For description, no pass mark:
+   always short, all equity and index: 2026-05-13 to 2026-10-16, 109 periods held over 24 weeks, 19.3 markets at a time, held 98% of the time
+        funding alone +10.5% a year; after premium changes and costs +7.1% a year while held; t 2.4 on weekly sums; halves +7.9% / +5.0% a year; worst week -0.42%, weeks below zero 4 of 24
+   the rule, NVDA-USD alone: 2026-09-07 to 2026-10-16, 10 periods held over 4 weeks, 1.0 markets at a time, held 17% of the time
+        funding alone +9.2% a year; after premium changes and costs -1.8% a year while held; t -0.5 on weekly sums; halves -1.3% / -0.5% a year; worst week -0.09%, weeks below zero 2 of 4
+   the rule, TSLA-USD alone: too few periods held (0)
+   the rule, SP500-USD alone: too few periods held (6)
+   the rule, NAS100-USD alone: 2026-05-18 to 2026-06-19, 18 periods held over 5 weeks, 1.0 markets at a time, held 15% of the time
+        funding alone +53.2% a year; after premium changes and costs +49.2% a year while held; t 1.7 on weekly sums; halves +74.3% / +6.5% a year; worst week -0.12%, weeks below zero 1 of 5
+   the rule, crypto (hedge would be the coin itself): 2026-06-10 to 2026-10-16, 70 periods held over 18 weeks, 6.3 markets at a time, held 77% of the time
+        funding alone +8.5% a year; after premium changes and costs -0.5% a year while held; t -0.1 on weekly sums; halves -4.1% / +3.4% a year; worst week -0.43%, weeks below zero 7 of 18
+   
+   The hours the screen had already read (2026-10-20 onward), same rule, for comparison only:
+   the rule, equity and index: 2026-10-20 to 2026-12-03, 33 periods held over 8 weeks, 20.8 markets at a time, held 102% of the time
+        funding alone +15.1% a year; after premium changes and costs +8.9% a year while held; t 2.8 on weekly sums; halves +9.1% / +5.1% a year; worst week -0.03%, weeks below zero 1 of 8
+   Verdict: FAIL. +10.8% a year while held, t 1.4, second half +1.7%. The pass mark was 15% a year, t 3, both halves.
+   Funding is real (+20.7% a year before costs on the markets the rule held) but half of it goes on premium
+   changes and on opening and closing. Holding everything all the time made +7.1% (t 2.4). On the capital the two
+   legs tie up that is about 5% a year: $50 on $1,000.
+
+=== SCREENS ===
+
+1. Perpetual markets: funding (perp_funding.py, perp_report.py). Led to trial 22.
+   perpetual markets with 48+ hours of funding: 95; total open interest $38,686,500
+   annualised mean funding (longs pay shorts when positive). The floor from the fixed interest leg is about +11% a year (crypto) or +5.5% (others).
+   market         hours  mean/yr  hours>0  1st half  2nd half last week      t  open interest $  longs shorts
+   B300-USD         230  -277.0%      32%   -425.4%   -128.7%   -141.6%   -8.1           21,339     14      8
+   B200-USD         230  -248.9%      26%   -211.3%   -286.5%   -227.1%  -11.5           43,711     23     13
+   UNITREE-USD     1152   -90.1%      63%   -124.8%    -55.5%    -28.7%   -9.6           99,383     21     14
+   KAITO-USD       1152   -37.4%      22%    -29.5%    -45.3%    -46.2%  -31.9           29,838     12     11
+   MORPHO-USD      1152   -26.2%      40%    -35.3%    -17.0%     +9.0%  -22.3           88,444     20      8
+   LTC-USD         1152   -22.3%      38%    -26.9%    -17.7%    -22.5%  -21.8           74,254     30     14
+   KSHIB-USD       1152   -21.7%      32%    -24.8%    -18.7%    -16.1%  -25.6           36,750     16      8
+   WLD-USD         1152   -19.4%      40%     -1.9%    -36.8%    -16.9%  -17.8           35,357     15     19
+      ...
+   ZM-USD          1152   +18.2%      89%    +25.0%    +11.4%     +5.5%   13.0            7,083     13      9
+   MU-USD          1152   +18.4%      95%    +15.3%    +21.5%    +31.7%   13.1          877,963     85     23
+   ASML-USD        1152   +20.1%      99%    +20.8%    +19.5%    +19.6%   25.8          265,124     33     12
+   DELL-USD        1152   +20.2%      95%    +16.7%    +23.7%     +6.1%   16.1          196,147     15     13
+   SKHYNIX-USD     1152   +23.1%      73%    +36.5%     +9.6%    +22.5%    5.2          359,892     27     25
+   XMR-USD         1152   +23.1%      82%    +81.3%    -35.0%     -8.3%    4.5          137,789     33     17
+   SOXL-USD        1152   +24.6%      91%    +19.2%    +30.0%    +40.6%    8.0          287,209     53     19
+   CRCL-USD        1152   +25.9%      94%    +31.1%    +20.6%    +24.2%   11.1          346,194    106     17
+   NVDA-USD        1152   +26.6%      97%    +15.1%    +38.1%    +30.4%   17.9        2,085,880    563    101
+   PRL-USD         1152   +52.3%      90%    +82.9%    +21.8%    +11.0%    7.7            5,488     18      4
+   H100-USD         255   +81.8%      60%     +6.2%   +156.8%   +110.9%    2.5           31,714     35     22
+   OPENAI-USD       208  +135.4%      99%    +83.4%   +187.4%   +155.6%    9.4          285,318     47     41
+   median across markets +6.9%; markets above +20% a year: 10; below -20%: 7
+   Also read in the documentation: perpetual liquidity rewards need 1% of a tier's maker volume; the taker and
+   maker rebate programmes on prediction markets start at $200,000 of weighted volume in 30 days. Neither is
+   reachable with $1,000.
+
+2. Counting markets a day ahead (counting.py, counting_report.py)
+   bins 682 in 24 closed events: {'elon-tweets': 210, 'elon-tweets-48h': 80, 'elon-tweet-daily': 392}
+      48 hours before the end, bins with a price: 397
+         price 0.00-0.02: n  282 in  21 events  price 0.002  won 0.000  difference -0.002
+         price 0.02-0.10: n   45 in  21 events  price 0.048  won 0.067  difference +0.019
+         price 0.10-0.30: n   51 in  20 events  price 0.200  won 0.216  difference +0.016
+         price 0.30-0.60: n   16 in  13 events  price 0.395  won 0.375  difference -0.020
+         price 0.60-0.90: n    3 in   3 events  price 0.676  won 0.333  difference -0.342
+      24 hours before the end, bins with a price: 404
+         price 0.00-0.02: n  314 in  22 events  price 0.001  won 0.000  difference -0.001
+         price 0.02-0.10: n   27 in  17 events  price 0.051  won 0.037  difference -0.014
+         price 0.10-0.30: n   32 in  20 events  price 0.196  won 0.250  difference +0.054
+         price 0.30-0.60: n   26 in  16 events  price 0.406  won 0.385  difference -0.022
+         price 0.60-0.90: n    5 in   5 events  price 0.765  won 0.600  difference -0.165
+      6 hours before the end, bins with a price: 404
+         price 0.00-0.02: n  353 in  22 events  price 0.001  won 0.000  difference -0.001
+         price 0.02-0.10: n    8 in   8 events  price 0.057  won 0.000  difference -0.057
+         price 0.10-0.30: n   12 in  10 events  price 0.214  won 0.250  difference +0.036
+         price 0.30-0.60: n   16 in  10 events  price 0.461  won 0.438  difference -0.023
+         price 0.60-0.90: n   12 in  12 events  price 0.700  won 0.750  difference +0.050
+         price 0.90-1.00: n    3 in   3 events  price 0.964  won 1.000  difference +0.036
+   No price cell is off by more than its noise in 22 events. Without a pace model there is no rule. Dropped.
+
+3. After the deciding minute of daily "above K" crypto markets (after_end.py, after_end_report.py)
+   daily 'above K' markets, 2026-10-20 to 2026-12-05, four coins: 2068; with prices around the deciding minute: 2068
+   winning side priced 0.05 to 0.95 one minute before the end: 54 (the rest were already decided)
+      all: winning side's price, mean and share of markets under 0.97
+         1 min before   mean 0.991   under 0.97: 3.8%   under 0.90: 1.9%   n 2068
+         1 min after    mean 0.998   under 0.97: 0.5%   under 0.90: 0.3%   n 2068
+         5 min after    mean 0.999   under 0.97: 0.0%   under 0.90: 0.0%   n 2068
+         30 min after   mean 0.996   under 0.97: 0.7%   under 0.90: 0.7%   n 2068
+         2 hours after  mean 0.996   under 0.97: 0.6%   under 0.90: 0.6%   n 2068
+      close ones: winning side's price, mean and share of markets under 0.97
+         1 min before   mean 0.750   under 0.97: 100.0%   under 0.90: 72.2%   n 54
+         1 min after    mean 0.959   under 0.97: 11.1%   under 0.90: 11.1%   n 54
+         5 min after    mean 0.989   under 0.97: 1.9%   under 0.90: 1.9%   n 54
+         30 min after   mean 0.997   under 0.97: 1.9%   under 0.90: 1.9%   n 54
+         2 hours after  mean 0.999   under 0.97: 0.0%   under 0.90: 0.0%   n 54
+      close ones still under 0.97 five minutes after: 1; their volume median $894,240; by coin {'ethereum': 1}
+   Decided within a minute. 54 close ones in six weeks, and 89% of them were at 0.97 or more one minute later. Dropped.
+
+4. Sports against Kalshi's price for the same game (kalshi_sports.py, kalshi_report.py)
+   settled Kalshi games (NBA, NFL, NHL): 1028; matched to a Polymarket moneyline with prices on both: 842; not matched: {'no polymarket event': 186}
+      median volume a game: Polymarket $596,852, Kalshi 1,272,935 contracts; Polymarket fee rate [(0.05, 684), (0.0, 99)]
+      180 min before the start: n 842  |Polymarket - Kalshi mid| median 0.000, 90th 0.010, 99th 0.020; Kalshi spread median 0.010; Polymarket more than 1c outside Kalshi's bid-ask: 9 (1.1%)
+       60 min before the start: n 842  |Polymarket - Kalshi mid| median 0.000, 90th 0.010, 99th 0.020; Kalshi spread median 0.010; Polymarket more than 1c outside Kalshi's bid-ask: 15 (1.8%)
+       10 min before the start: n 842  |Polymarket - Kalshi mid| median 0.000, 90th 0.010, 99th 0.020; Kalshi spread median 0.010; Polymarket more than 1c outside Kalshi's bid-ask: 12 (1.4%)
+      games 2c or more apart an hour before: 13 of 842; Polymarket closes 40% of the gap by 10 minutes before; buying Polymarket's cheap side at its midpoint and holding: +0.343 a share after the fee (se 0.098)
+      accuracy an hour before (mean squared error, lower is better): Polymarket 0.2133, Kalshi 0.2131, n 842
+   Kalshi's public data gives a free line with history for the main leagues. The two venues are within a cent of
+   each other in 90% of games before the start; 2c or more apart in 1.5%. The +0.343 on 13 games is too few to
+   read and is probably stale price points, not a trade. Dropped for pre-game winners in the main leagues.
+
+5. After a sharp one-minute move (jumps.py, jumps_report.py)
+   markets 85, minutes of price 1,401,170, jumps of 3c or more in a minute after a quiet 5 minutes: 712 in 69 markets
+      all jumps     after   1 min: -0.0015 (t -2.2)  after   5 min: -0.0042 (t -3.0)  after  30 min: -0.0109 (t -5.1)  after 120 min: -0.0159 (t -4.3)   n 712
+      3c to 5c      after   1 min: +0.0011 (t +1.3)  after   5 min: +0.0015 (t +1.4)  after  30 min: -0.0053 (t -4.0)  after 120 min: -0.0064 (t -2.6)   n 452
+      5c or more    after   1 min: -0.0061 (t -2.5)  after   5 min: -0.0140 (t -4.2)  after  30 min: -0.0205 (t -3.7)  after 120 min: -0.0323 (t -4.4)   n 260
+      positive = the price kept going the way it jumped; negative = it came back. Midpoint prices, no spread or fee taken off.
+   The midpoint gives back part of a jump: 2.0c of a 5c move within 30 minutes, 3.2c within two hours (t -3.7, -4.4).
+   A midpoint moves when one side of the book is swept, so this may be the book refilling and not money. It can only
+   be tested on order books: rest orders several cents from the midpoint, filled only by sweeps. To backtest (idea 25).
+
+6. What the small steady winners trade (winners.py)
+   culture 25 accounts; median share of fills resting: 0.6739999999999999
+        $   83,386  11 accounts  elon-musk-of-tweets
+        $   58,491   1 accounts  iran-leadership-change-by
+        $   20,493   3 accounts  russia-military-action-against-eu-country-byptptpt
+        $   16,597   9 accounts  oscars
+        $   15,581   1 accounts  ere-ado-exc
+        $   14,134   2 accounts  what-will-be-the
+        $   14,115   5 accounts  fed-decision-in
+        $   12,652   1 accounts  of-views-of-next-mrbeast-video-on-week
+        $   11,981   3 accounts  who-will-be-the-next-prime-minister-of-israel-after-the-next-election
+        $    9,242  11 accounts  time-person-of-the-year
+        $    8,725   6 accounts  what-price-will-bitcoin-hit-before
+        $    7,569   1 accounts  of-views-of-mrbeast-video-on-day
+   tech 25 accounts; median share of fills resting: 0.728
+        $   25,764   3 accounts  3rd-ai-lab-by-openrouter-market-share-week-of
+        $   21,224   4 accounts  russia-military-action-against-eu-country-byptptpt
+        $   20,087   8 accounts  how-many-more-millennium-prize-problems-will-ai-solve-in
+        $   17,250   2 accounts  2nd-ai-lab-by-openrouter-market-share-week-of
+        $   15,581   1 accounts  ere-ado-exc
+        $   15,282   3 accounts  tesla-and-spacex-merger-officially-announced-by
+        $   15,088   4 accounts  jensen-huang-announced-resignation-or-removal-by
+        $   13,432   5 accounts  fed-decision-in
+        $   12,874   6 accounts  which-math-problems-will-ai-solve-in
+        $   12,438   3 accounts  what-technical-failure-caused-the-faas-nationwide-ground-stop
+        $   11,542   6 accounts  who-will-be-the-next-prime-minister-of-israel-after-the-next-election
+        $    9,020   4 accounts  presidential-election-winner
+   crypto 25 accounts; median share of fills resting: 0.838
+        $  151,946  18 accounts  btc-updown
+        $   27,732  11 accounts  eth-updown
+        $   20,080   4 accounts  what-price-will-bitcoin-hit-before
+        $   18,029   5 accounts  what-price-will-bitcoin-hit-on
+        $   15,178   4 accounts  ethereum-above-on
+        $   14,958   5 accounts  what-price-will-bitcoin-hit
+        $   13,971   1 accounts  worlds
+        $   12,234   7 accounts  what-price-will-bitcoin-hit-in
+        $   11,877   8 accounts  sol-updown
+        $    6,582   5 accounts  what-price-will-ethereum-hit-in
+        $    5,932   6 accounts  bitcoin-above-on
+        $    4,925   5 accounts  what-price-will-ethereum-hit-before
+   economics 20 accounts; median share of fills resting: 0.76
+        $   85,848  10 accounts  fed-decision-in
+        $   58,068   3 accounts  h100-average-rental-price-in
+        $   32,984   2 accounts  b200-average-rental-price-in
+        $   20,743   2 accounts  h200-average-rental-price-in
+        $   15,581   1 accounts  ere-ado-exc
+        $   12,646   2 accounts  b300-average-rental-price-in
+        $    7,782   6 accounts  presidential-election-winner
+        $    7,732   1 accounts  f1-abu-dhabi-grand-prix-winner
+        $    4,515   4 accounts  pro-football
+        $    4,111   6 accounts  time-person-of-the-year
+        $    3,499   6 accounts  will-satoshi-move-any-bitcoin-in
+        $    3,161   5 accounts  oscars
+   finance 24 accounts; median share of fills resting: 0.646
+        $   73,461   4 accounts  jensen-huang-announced-resignation-or-removal-by
+        $   63,396   3 accounts  h100-average-rental-price-in
+        $   40,545   3 accounts  what-price-will-wti-hit-in
+        $   23,871   4 accounts  jensen-huang-out-as-nvidia-ceo-again-byptptpt
+        $   23,614   5 accounts  russia-military-action-against-eu-country-byptptpt
+        $   21,724   3 accounts  b200-average-rental-price-in
+        $   20,355   5 accounts  spx-up-or-down-on
+        $   16,132   2 accounts  tesla-and-spacex-merger-officially-announced-by
+        $   14,312   2 accounts  h200-average-rental-price-in
+        $   14,028   5 accounts  ethereum-above-on
+        $   13,310   5 accounts  jensen-huang-rejoins-nvidia-byptptpt
+        $   13,069   4 accounts  spy-up-or-down-on
+   politics 18 accounts; median share of fills resting: 0.776
+        $   53,502   2 accounts  serbia-parliamentary-election-winner
+        $   30,607   4 accounts  who-will-be-the-next-prime-minister-of-israel-after-the-next-election
+        $   27,549   4 accounts  next-prime-minister-of-spain
+        $   27,064   5 accounts  next-french-presidential-election
+        $   14,909   5 accounts  spain-general-election-winner
+        $   14,777   6 accounts  presidential-election-winner
+        $   13,454   4 accounts  fed-decision-in
+        $   10,000   1 accounts  nba-mil-uta
+        $   10,000   1 accounts  ohio-governor-winner
+        $    9,050   1 accounts  next-french-presidential-election-who-will-advance-to-the
+        $    8,920   5 accounts  republican-presidential-nominee
+        $    6,363   1 accounts  rut-up-or-down-on
+   A source, not a result. Their fills cluster in: posts-in-a-week markets (screen 2), 5-minute to 4-hour crypto
+   up-or-down (trial 18 found the fee eats it), the new GPU rental markets (idea 10), daily index up-or-down
+   (new idea 24) and weekly AI-lab market-share markets (new idea 27).
+
+7. GPU rental markets: December valued from the days already printed (gpu.py; snapshot in gpu-snapshot.json)
+   H200: 90 daily values; December so far (6 days) 6.308, last 7 days 6.364; daily change sd 5.5%; modelled month mean (6.02, 6.75, 7.33) from 59 overlapping windows
+        above    5.0: bid 0.971 ask 0.980  model 1.000  best side YES +0.020 after fee 0.0   24h $0
+        above   5.25: bid 0.957 ask 0.960  model 1.000  best side YES +0.040 after fee 0.0   24h $0
+        above    5.5: bid 0.890 ask 0.900  model 1.000  best side YES +0.100 after fee 0.0   24h $389
+        above   5.75: bid 0.790 ask 0.800  model 1.000  best side YES +0.200 after fee 0.0   24h $4,305
+        above    6.0: bid 0.590 ask 0.600  model 1.000  best side YES +0.400 after fee 0.0   24h $73,119
+        above   6.25: bid 0.460 ask 0.470  model 0.949  best side YES +0.479 after fee 0.0   24h $73,053
+        above    6.5: bid 0.270 ask 0.280  model 0.898  best side YES +0.618 after fee 0.0   24h $8,415
+        above   6.75: bid 0.120 ask 0.130  model 0.542  best side YES +0.412 after fee 0.0   24h $23,359
+        above    7.0: bid 0.110 ask 0.120  model 0.136  best side YES +0.016 after fee 0.0   24h $2,993
+        above   7.25: bid 0.060 ask 0.070  model 0.034  best side NO +0.026 after fee 0.0   24h $574
+        above    7.5: bid 0.050 ask 0.060  model 0.000  best side NO +0.050 after fee 0.0   24h $453
+        above   7.75: bid 0.023 ask 0.030  model 0.000  best side NO +0.023 after fee 0.0   24h $1,382
+        above    8.0: bid 0.013 ask 0.020  model 0.000  best side NO +0.013 after fee 0.0   24h $821
+   B200: 90 daily values; December so far (6 days) 8.763, last 7 days 8.833; daily change sd 2.0%; modelled month mean (8.45, 9.22, 10.46) from 59 overlapping windows
+        above    6.2: bid 0.972 ask 0.988  model 1.000  best side YES +0.012 after fee 0.0   24h $0
+        above    7.4: bid 0.970 ask 0.979  model 1.000  best side YES +0.021 after fee 0.0   24h $3,012
+        above    7.8: bid 0.967 ask 0.970  model 1.000  best side YES +0.030 after fee 0.0   24h $17,772
+        above    8.0: bid 0.900 ask 0.910  model 1.000  best side YES +0.090 after fee 0.0   24h $0
+        above    8.2: bid 0.850 ask 0.860  model 1.000  best side YES +0.140 after fee 0.0   24h $6
+        above    8.4: bid 0.690 ask 0.700  model 1.000  best side YES +0.300 after fee 0.0   24h $7,216
+        above    8.6: bid 0.520 ask 0.530  model 0.966  best side YES +0.436 after fee 0.0   24h $8,558
+        above    8.8: bid 0.330 ask 0.340  model 0.797  best side YES +0.457 after fee 0.0   24h $19,171
+        above    9.0: bid 0.240 ask 0.250  model 0.593  best side YES +0.343 after fee 0.0   24h $34,875
+        above    9.2: bid 0.160 ask 0.170  model 0.508  best side YES +0.338 after fee 0.0   24h $47,127
+        above    9.4: bid 0.110 ask 0.120  model 0.390  best side YES +0.270 after fee 0.0   24h $6,151
+        above    9.6: bid 0.060 ask 0.070  model 0.288  best side YES +0.218 after fee 0.0   24h $697
+        above    9.8: bid 0.040 ask 0.050  model 0.237  best side YES +0.187 after fee 0.0   24h $64
+        above   10.0: bid 0.040 ask 0.050  model 0.186  best side YES +0.136 after fee 0.0   24h $0
+        above   10.2: bid 0.031 ask 0.040  model 0.136  best side YES +0.096 after fee 0.0   24h $0
+        above   10.4: bid 0.020 ask 0.028  model 0.068  best side YES +0.040 after fee 0.0   24h $172
+        above   10.6: bid 0.024 ask 0.028  model 0.000  best side NO +0.024 after fee 0.0   24h $177
+        above   11.8: bid 0.011 ask 0.016  model 0.000  best side NO +0.011 after fee 0.0   24h $532
+   B300: 90 daily values; December so far (6 days) 10.67, last 7 days 10.69; daily change sd 4.0%; modelled month mean (9.54, 10.69, 11.52) from 59 overlapping windows
+        above    6.5: bid 0.994 ask 0.996  model 1.000  best side YES +0.004 after fee 0.0   24h $0
+        above    9.5: bid 0.900 ask 0.910  model 1.000  best side YES +0.090 after fee 0.0   24h $90
+        above   10.0: bid 0.770 ask 0.780  model 0.746  best side NO +0.024 after fee 0.0   24h $803
+        above   10.5: bid 0.570 ask 0.580  model 0.610  best side YES +0.030 after fee 0.0   24h $4,193
+        above   11.0: bid 0.340 ask 0.350  model 0.322  best side NO +0.018 after fee 0.0   24h $2,572
+        above   11.5: bid 0.170 ask 0.180  model 0.085  best side NO +0.085 after fee 0.0   24h $489
+        above   12.0: bid 0.033 ask 0.037  model 0.000  best side NO +0.033 after fee 0.0   24h $64,298
+        above   12.5: bid 0.031 ask 0.040  model 0.000  best side NO +0.031 after fee 0.0   24h $3,325
+        above   13.0: bid 0.031 ask 0.040  model 0.000  best side NO +0.031 after fee 0.0   24h $306
+        above   13.5: bid 0.030 ask 0.039  model 0.000  best side NO +0.030 after fee 0.0   24h $0
+        above   14.0: bid 0.021 ask 0.027  model 0.000  best side NO +0.021 after fee 0.0   24h $0
+        above   14.5: bid 0.013 ask 0.014  model 0.000  best side NO +0.013 after fee 0.0   24h $821
+   A naive model and the market are up to 60c apart on H200 and B200: the market prices a fall from here, and the
+   B200 perpetual trades far below its index, which says the same. Either traders know something or the public
+   index series is not the settlement series. No market in these series has resolved yet, so nothing can be
+   backtested. The snapshot is saved to be scored when December resolves on 2027-01-01.
+
+8. Holding yield: markets tagged for a 4% yearly reward on positions. At $1,000 that is $40 a year at most. Dropped
+   on arithmetic; the rate was not verified.
+9. Fee rebates and reward programmes: see screen 1. Dropped.
+10. New series since 2026-11-20: 50 created, only the four GPU rental series and one yearly market trade over
+    $30k a day. H100 rental is now $732k a day.
