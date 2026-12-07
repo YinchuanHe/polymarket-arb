@@ -206,6 +206,35 @@ def test_each_live_strategy_has_its_own_journal_and_the_dashboard_totals_them(tm
         validate(sent, "hk-options", 1150)
 
 
+def test_a_strategy_whose_runner_exited_is_reported_stopped_unless_it_halted(tmp_path, monkeypatch):
+    from pmarb import worker_monitor
+    from portal.telemetry import validate
+
+    for name, halt, ts in (("opt1", "", 1000), ("opt2", "", 1140), ("opt3", "loss limit reached", 1000)):
+        directory = tmp_path / "live" / name
+        directory.mkdir(parents=True)
+        journal = Journal(directory / "options.sqlite")
+        journal.save({"run": f"{name}-live-1", "positions": {}, "pending": None, "halt": halt, "funding": 100_000_000,
+                      "peak": 100_000_000, "plan": {"tier": 1}}, "equity", {"equity": 100.0, "ts": ts, "version": "c" * 16})
+        journal.close()
+    monkeypatch.setattr(worker_monitor, "preflight", lambda country: {"status": "eligible", "country": "HK"})
+    up = {"opt1": False, "opt2": True, "opt3": False}
+    statuses = lambda sent: [(s["name"], s["status"]) for s in sent["live"]["strategies"]]
+
+    sent = worker_monitor.snapshot(tmp_path, "hk-options", "HK", 1150)  # nothing to ask: as before
+    assert statuses(sent) == [("opt1", "stale"), ("opt2", "running"), ("opt3", "halted")]
+    sent = worker_monitor.snapshot(tmp_path, "hk-options", "HK", 1150, units=up.get)
+    assert statuses(sent) == [("opt1", "stopped"), ("opt2", "running"), ("opt3", "halted")]
+    assert sent["live"]["status"] == "halted" and validate(sent, "hk-options", 1150)
+    up["opt3"] = None  # systemd could not say
+    (tmp_path / "live" / "opt3" / "options.sqlite").unlink()
+    worker_monitor.write_pause(tmp_path / "live" / "opt1" / "PAUSE", "portal", 1120, 1110)
+    sent = worker_monitor.snapshot(tmp_path, "hk-options", "HK", 1150, units=up.get)
+    assert statuses(sent) == [("opt1", "stopped"), ("opt2", "running")] and sent["live"]["status"] == "stopped"
+    assert sent["live"]["strategies"][0]["paused"]["by"] == "portal"  # Resume both removes the pause and starts it
+    assert validate(sent, "hk-options", 1150)["live"]["status"] == "stopped"
+
+
 def test_the_image_gets_every_portal_file():
     """The Dockerfile copies each portal file, and .dockerignore, which ignores everything it does not name, names each one."""
     folder = Path(portal.__file__).parent

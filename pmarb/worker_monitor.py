@@ -42,6 +42,16 @@ def preflight(country: str) -> dict:
         return {"status": "unavailable", "country": None}
 
 
+def unit_running(strategy: str) -> bool | None:
+    """Whether systemd has the strategy's runner up; None if systemd cannot say."""
+    try:
+        state = subprocess.run(["systemctl", "is-active", f"polytrading-live@{strategy}.service"],
+                               capture_output=True, text=True, timeout=10).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return state in {"active", "activating", "reloading"} if state else None
+
+
 def operator_state(directory: Path) -> dict:
     """The passkey the helper trusts (its credential id only) and its latest results, as the portal shows them."""
     try:
@@ -88,7 +98,9 @@ class Operator:
         return None
 
 
-def snapshot(data: Path, worker: str, country: str, now: int, operator: Path | None = None) -> dict:
+def snapshot(data: Path, worker: str, country: str, now: int, operator: Path | None = None, units=None) -> dict:
+    """What the worker reports. units(strategy) says whether its runner is up (None if unknown); a strategy whose
+    runner has exited, and that has not halted, is reported stopped, so the owner can start it again."""
     eligibility = preflight(country)
     try:
         live = Sources(data, {}, clock=lambda: now).local_live(orders=True)
@@ -105,8 +117,12 @@ def snapshot(data: Path, worker: str, country: str, now: int, operator: Path | N
             "since": mark.get("since") if type(mark.get("since")) is int else now}
         if mark is not None and row["status"] != "halted":
             row["status"] = "paused"
+        if units is not None and row["status"] != "halted" and NAME.fullmatch(row["name"]) and units(row["name"]) is False:
+            row["status"] = "stopped"
     states = {row["status"] for row in live["strategies"]}
-    if states == {"paused"}:
+    if "stopped" in states and "halted" not in states:
+        live["status"] = "stopped"
+    elif states == {"paused"}:
         live["status"] = "paused"
     result = {"worker": worker, "sent_at": now, "preflight": eligibility, "live": live}
     if operator is not None:
@@ -170,7 +186,7 @@ def main() -> None:
         session.trust_env = False
         while True:
             try:
-                data = snapshot(args.data, worker, country, int(time.time()), OPERATOR)
+                data = snapshot(args.data, worker, country, int(time.time()), OPERATOR, unit_running)
                 answer = publish(session, origin, token, data)
                 paused = apply_pauses(args.data, answer.get("pause") or [], int(time.time()))
                 started = operator.step(answer.get("actions")) if args.command == "watch" else None

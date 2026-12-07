@@ -12,7 +12,7 @@ const statusLabels = {
   unconfigured: "Feed not connected", unavailable: "Unavailable", waiting: "Awaiting data",
   running: "Running", halted: "Halted", stale: "Stale", reconciling: "Reconciling", eligible: "Eligible",
   failed: "Failed", incomplete: "Incomplete", pending: "Pending", submitted: "Submitted",
-  empty: "Unfilled", settled: "Settled", paused: "Paused",
+  empty: "Unfilled", settled: "Settled", paused: "Paused", stopped: "Stopped",
 };
 const usd = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
 const axisUsd = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD", maximumFractionDigits: 0});
@@ -37,7 +37,7 @@ function status(value, label) {
   const node = element("span", label ?? statusLabels[value] ?? value ?? "—");
   node.className = "status";
   if (["running", "eligible", "settled"].includes(value)) node.classList.add("ready");
-  if (["stale", "halted", "reconciling", "unavailable", "blocked", "failed", "paused"].includes(value)) {
+  if (["stale", "halted", "reconciling", "unavailable", "blocked", "failed", "paused", "stopped"].includes(value)) {
     node.classList.add("waiting");
   }
   return node;
@@ -255,8 +255,11 @@ function renderLiveBooks() {
     data.strategies.map((book) => {
       const requested = !book.paused && Object.hasOwn(asked, book.name);
       const waiting = waitingAction(book.name);
+      const resume = (label) => operatorState?.passkey
+        ? actionButton(label, () => operate({kind: "resume", strategy: book.name})) : "";
       const control = waiting ? waiting : book.status === "halted" || requested ? ""
-        : book.paused ? (operatorState?.passkey ? actionButton("Resume", () => operate({kind: "resume", strategy: book.name})) : "")
+        : book.status === "stopped" ? resume(book.paused ? "Resume" : "Start")
+        : book.paused ? resume("Resume")
         : pauseButton(book.name);
       let name = book.name;
       if (several) {
