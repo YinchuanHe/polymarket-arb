@@ -46,6 +46,18 @@ python -m pmarb.pipeline approve opt1-w3 --capital 100 --loss-limit 20
 
 `trial-start` opens the window at the service's latest poll and pins it to the strategy version the service reports. `trial-score` pages through the complete equity and fill logs, assesses them with `pmarb.promotion`, keeps the evidence under `data/trials/<trial>/` and records the report with the evidence digests. An equity row produced by another version fails the trial. `approve` records an operator's decision and is refused unless the recorded report is eligible. Only run it on the owner's explicit decision.
 
+A live strategy's next tier rests on a trial of its running tier, read from its own journal on the worker instead of a paper service:
+
+```bash
+python3 deploy/hk-worker/azure/worker.py export opt1 && \
+  python -m pmarb.pipeline trial-start opt1-t1 opt1 --journal data/live-exports/opt1.json --hours 72 --max-drawdown 15
+python3 deploy/hk-worker/azure/worker.py export opt1 && \
+  python -m pmarb.pipeline trial-score opt1-t1 --journal data/live-exports/opt1.json   # after the window ends
+python -m pmarb.pipeline approve opt1-t1 --capital 250 --loss-limit 40
+```
+
+`export` saves the journal's active tier and equity rows, without the wallet or positions. `trial-start --journal` needs equity recorded in the last two minutes, so export just before it. The trial is pinned to the tier, capital and live version the journal runs, is scored on equity, and fails at `--max-drawdown`, which may not exceed the tier's loss limit. `trial-score --journal` assesses the journal's rows through the export's time and records their digest.
+
 The rest of this section is the assessment itself, which can also be run by hand on downloaded evidence. Start a fresh observation window at each capital tier. The trial manifest records the strategy, run, version, starting equity, observation window, and maximum gap between snapshots. For a live trial, also record its current capital and the maximum permitted drawdown during the trial.
 
 Use the complete `equity.jsonl` for the named run. The Railway paper runner stores equity under `/data/paper/<run>/equity.jsonl`. The results endpoint returns at most 500 rows per request; page with `order=asc`.
@@ -83,6 +95,7 @@ PMARB_LIVE=yes python -m pmarb.live_options activate opt1 opt1-w3 --capital 100 
 PMARB_LIVE=yes python -m pmarb.live_options run opt1
 python -m pmarb.live_options status opt1
 python -m pmarb.live_options equity opt1 > live-equity.jsonl
+python -m pmarb.live_options export opt1 > opt1-export.json   # tier and equity for a live trial, without the wallet
 ```
 
 When eligible, use a dedicated, funded Polymarket Deposit Wallet per strategy and the credentials documented in `pmarb.orders`. The runner requires a direct connection and checks eligibility before initializing the SDK. On the worker, use `deploy/hk-worker/azure/worker.py activate` and `start` ([runbook](docs/HK_WORKER.md#activate-live-execution)).
@@ -91,7 +104,7 @@ The capital cap limits funding and open purchase cost. The loss budget sets a ca
 
 While running, the runner reads the registry every five minutes and trades only while the newest valid snapshot has the record at stage `live` with the params it was activated with. Otherwise it pauses: it settles an order already sent, sends nothing new and holds its positions. Moving the record back to `live` resumes it within the activated tier. A registry change can pause or resume a tier but never enlarge it, because the limits and params are pinned in the journal at activation. A `STOP` file in the strategy's directory halts it for good. The journal also pins the strategy's live version, its version plus the live execution modules, so a code change that alters it stops the runner until fresh evidence and a new activation.
 
-For a higher tier, the trial is an observation window in the strategy's own live journal, recorded in the registry with `tier`, `current_capital` and `max_drawdown`, and approved as before. Stop the runner and call `activate` again without `--evidence`. Activation evaluates the journal's live equity and carries forward cash and positions. `pmarb.pipeline trial-start` opens paper trials only, so a live-tier trial manifest is written by hand for now.
+For a higher tier, the trial is an observation window in the strategy's own live journal ([Promoting a strategy](#promoting-a-strategy)), recorded in the registry with `tier`, `current_capital` and `max_drawdown`, and approved as before. Stop the runner, fund the wallet up to the new capital and call `activate` again without `--evidence`. Activation checks that the journal's own rows are the ones whose digest the registry's report recorded, assesses them again and carries forward cash and positions.
 
 ## Discovery scanner
 

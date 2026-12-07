@@ -10,6 +10,11 @@ restates the approved capital and loss limit there. A first tier also needs the 
 whose digests must match the recorded report, and the record must have the version on this host that
 the trial observed. The tier's limits and the record's params are pinned in the journal at activation.
 
+A higher tier rests on a trial of the running tier in this journal. `export` gives the pipeline the
+active tier and every equity row, without the wallet or positions; `pipeline trial-start --journal`
+and `trial-score --journal` open and score the trial from such exports. Activating the next tier
+checks the journal's own rows against the digest in the recorded report and assesses them again.
+
 While running, the runner reads the registry every five minutes and trades only while the newest valid
 snapshot has the record at stage "live" with the params it was activated with. Otherwise it pauses: it
 settles an order already sent, sends nothing new and holds its positions. A registry change can pause
@@ -19,6 +24,7 @@ or resume a tier, never enlarge it. A STOP file in the strategy's directory halt
     python -m pmarb.live_options run opt1
     python -m pmarb.live_options status opt1
     python -m pmarb.live_options equity opt1 > live-equity.jsonl
+    python -m pmarb.live_options export opt1 > opt1-export.json
 """
 
 from __future__ import annotations
@@ -37,7 +43,7 @@ from pathlib import Path
 
 from .api import Api
 from .orders import make_options_broker
-from .promotion import Trial, assess, digest, next_tier
+from .promotion import Trial, assess, digest, journal_window, next_tier
 from .registry import NAME, Record, Registry, parse
 from .source import DEFAULT, Snapshot, open_source
 from .taker import OptionMarkets, TakeOrder, TakerConfig, Target, bearish, fair_value, take_order
@@ -129,7 +135,7 @@ def qualify(trial: Trial, rows, approval: dict, current: dict | None, now: int,
     else:
         if (current is None or current["halt"] or current["pending"]
                 or trial.tier != current["plan"]["tier"]
-                or trial.run != current["run"] or trial.version != current["code"]
+                or trial.run != current["strategy"]["id"] or trial.version != current["code"]
                 or trial.start_ts < current["tier_started"]
                 or units(trial.current_capital) != units(current["plan"]["capital_limit"])
                 or units(trial.max_drawdown) > units(current["plan"]["loss_limit"])):
@@ -138,8 +144,7 @@ def qualify(trial: Trial, rows, approval: dict, current: dict | None, now: int,
     if not window or window[0]["ts"] != trial.start_ts:
         raise ValueError("the starting equity snapshot is required")
     if trial.tier:
-        window = [row for row in window if row["tier"] == trial.tier and row["run"] == trial.run
-                  and row["version"] == trial.version]
+        window = journal_window(window, trial, current["run"])
     report = assess(trial, window, now, fills, snapshot)
     if not window or window[0]["ts"] != trial.start_ts:
         raise ValueError("the live journal has no matching baseline")
@@ -197,8 +202,26 @@ def authorize(registry: Registry, strategy: str, trial_id: str, capital: float, 
     else:
         if folder is not None:
             raise ValueError("live promotions use evidence from their own journal")
-        decision = qualify(trial, journal_rows, approval, current, now)
+        rows = list(journal_rows)
+        decision = qualify(trial, rows, approval, current, now)
+        if digest(journal_window(rows, trial, current["run"])) != (report.get("evidence") or {}).get("equity_sha256"):
+            raise ValueError(f"the registry's report of trial {trial_id} was not computed from this journal's equity")
     return decision, record
+
+
+def export(journal: Journal, now: int) -> dict:
+    """What the pipeline needs from a live journal to open or score a trial of its tier, read in one transaction:
+    the active tier and every equity row. The wallet and positions stay on the execution host."""
+    journal.db.execute("BEGIN")
+    try:
+        state, rows = journal.load(), list(journal.equity())
+    finally:
+        journal.db.execute("COMMIT")
+    kept = None
+    if state is not None:
+        kept = {key: state.get(key) for key in ("run", "code", "plan", "tier_started", "halt")}
+        kept["strategy"] = {key: state["strategy"][key] for key in ("id", "kind", "version")}
+    return {"exported_at": max([now, *(row["ts"] for row in rows[-1:])]), "state": kept, "equity": rows}
 
 
 def activate(journal: Journal, broker, authorized: dict, now: int, record: Record) -> dict:
@@ -548,7 +571,8 @@ def main() -> None:
     runner = commands.add_parser("run", help="trade the active tier while the registry stages the record live")
     runner.add_argument("id")
     runner.add_argument("--cycles", type=int)
-    for name, text in (("status", "read the active tier and runtime state"), ("equity", "export live equity as JSONL")):
+    for name, text in (("status", "read the active tier and runtime state"), ("equity", "export live equity as JSONL"),
+                       ("export", "the active tier and equity, without the wallet, for pipeline trial-start and trial-score")):
         commands.add_parser(name, help=text).add_argument("id")
     args = parser.parse_args()
     broker = None
@@ -556,7 +580,7 @@ def main() -> None:
         if not NAME.fullmatch(args.id):
             raise ValueError("the strategy id must be a registry record id")
         directory = args.root / args.id
-        read_only = args.command in {"status", "equity"}
+        read_only = args.command in {"status", "equity", "export"}
         journal_path = directory / "options.sqlite"
         if read_only and not journal_path.is_file():
             raise ValueError(f"no live journal exists for {args.id}")
@@ -567,6 +591,8 @@ def main() -> None:
             elif args.command == "equity":
                 for row in journal.equity():
                     print(json.dumps(row))
+            elif args.command == "export":
+                print(json.dumps(export(journal, int(time.time()))))
             elif args.command == "activate":
                 source = open_source(args.registry)
                 registry = parse(source.fetch(source.head()))

@@ -18,6 +18,17 @@ a live tier starts only when the operator activates it on the execution host (pm
 trial-start and trial-score read the paper service named by --service through its status API at
 --status-url (default $STATUS_URL), with $STATUS_TOKEN. trial-score keeps the evidence it assessed under
 data/trials/<trial>/. --dry-run prints the change instead of pushing it.
+
+A live record's next tier rests on a trial of its running tier, read from its journal on the execution
+host. `deploy/hk-worker/azure/worker.py export opt1` saves the journal's tier and equity, and --journal
+reads that export instead of a paper service:
+
+    python -m pmarb.pipeline trial-start opt1-t1 opt1 --journal data/live-exports/opt1.json --hours 72 --max-drawdown 15
+    python -m pmarb.pipeline trial-score opt1-t1 --journal data/live-exports/opt1.json   # export again after the window
+
+A live tier's trial is pinned to the code, tier and capital the journal runs, is scored on equity and fails
+at --max-drawdown, which may not exceed the tier's loss limit. Export just before trial-start, which needs
+equity recorded in the last two minutes; trial-score assesses through the export's time.
 """
 
 from __future__ import annotations
@@ -33,11 +44,13 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import ProxyHandler, Request, build_opener
 
-from .promotion import SCORING, Trial, assess, digest, next_tier
+from .promotion import SCORING, Trial, assess, digest, journal_window, next_tier
 from .registry import TRADED, Record, Registry, parse, records_from
 from .source import DEFAULT, LOG, Directory, open_source
 
 PAGE = 500  # the status API's largest page
+FRESH_S = 120  # a trial opens only on a run that recorded equity this recently
+LIVE_SERVICE = "hk-worker"  # the execution host whose journals live tiers' trials observe
 
 
 def git(cwd: Path, *args: str) -> str:
@@ -168,6 +181,14 @@ def stage(checkout: Checkout, name: str, to: str, dry_run: bool = False) -> str:
                            dry_run, **{"from": record.stage, "to": to})
 
 
+def opening(registry: Registry, trial_id: str, record: Record, service: str, now: int) -> None:
+    if trial_id in registry.trials:
+        raise ValueError(f"trial {trial_id} already exists")
+    for other in registry.trials.values():
+        if other.run == record.id and other.service == service and other.id not in registry.reports and other.end_ts > now:
+            raise ValueError(f"trial {other.id} of {record.id} on {service} is still open")
+
+
 def trial_start(checkout: Checkout, status: Status, trial_id: str, run: str, service: str, hours: float,
                 scoring: str, max_gap_s: int, now: int, dry_run: bool = False) -> str:
     """Open a paper trial at the service's latest poll, pinned to the version the service reports."""
@@ -175,11 +196,7 @@ def trial_start(checkout: Checkout, status: Status, trial_id: str, run: str, ser
     record = registry.record(run)
     if record is None or record.stage not in TRADED:
         raise ValueError(f"{run} is not a record the paper service trades")
-    if trial_id in registry.trials:
-        raise ValueError(f"trial {trial_id} already exists")
-    for other in registry.trials.values():
-        if other.run == record.id and other.service == service and other.id not in registry.reports and other.end_ts > now:
-            raise ValueError(f"trial {other.id} of {record.id} on {service} is still open")
+    opening(registry, trial_id, record, service, now)
     view = status.get("status", run=record.id)
     strategy, latest = view.get("strategy") or {}, view.get("latest") or {}
     if strategy.get("id") != record.id or strategy.get("stage") not in TRADED or not strategy.get("version"):
@@ -203,6 +220,8 @@ def trial_score(checkout: Checkout, status: Status, trial_id: str, now: int, evi
     trial = registry.trials.get(trial_id)
     if trial is None:
         raise ValueError(f"no trial {trial_id}")
+    if trial.tier:
+        raise ValueError(f"trial {trial_id} observes live tier {trial.tier}; score it from the journal with --journal")
     if trial_id in registry.reports:
         raise ValueError(f"trial {trial_id} already has a recorded report")
     view = status.get("status", run=trial.run)
@@ -230,6 +249,82 @@ def trial_score(checkout: Checkout, status: Status, trial_id: str, now: int, evi
     pnl = report["opened_in_window"]["pnl"] if "opened_in_window" in report else report["net_pnl"]
     commit = checkout.commit(f"Score trial {trial_id}: {report['status']}", "trial.score", trial_id, dry_run,
                              status=report["status"], pnl=pnl, reasons=report["reasons"])
+    return recorded, commit
+
+
+def read_export(path: Path) -> tuple[dict, list[dict], int]:
+    """A live journal export written by `pmarb.live_options export` (deploy/hk-worker/azure/worker.py export)."""
+    raw = json.loads(path.read_text())
+    state, rows, exported_at = raw.get("state"), raw.get("equity"), raw.get("exported_at")
+    if not isinstance(state, dict) or not isinstance(rows, list) or type(exported_at) is not int:
+        raise ValueError(f"{path} is not an export of a journal with an activated tier")
+    return state, rows, exported_at
+
+
+def live_trial_start(checkout: Checkout, export: Path, trial_id: str, run: str, service: str, hours: float,
+                     max_gap_s: int, max_drawdown: float | None, now: int, dry_run: bool = False) -> str:
+    """Open a trial of a live record's running tier at its journal's latest equity row, pinned to the code, tier and
+    capital the journal runs."""
+    registry = checkout.registry()
+    record = registry.record(run)
+    if record is None or record.stage != "live":
+        raise ValueError(f"{run} is not a live record")
+    opening(registry, trial_id, record, service, now)
+    state, rows, _ = read_export(export)
+    if state["strategy"]["id"] != record.id:
+        raise ValueError(f"{export} is the journal of {state['strategy']['id']}, not {record.id}")
+    plan, latest = state["plan"], rows[-1] if rows else {}
+    if state["halt"] or latest.get("halted"):
+        raise ValueError(f"{record.id} is halted: {state['halt'] or 'its latest equity row is halted'}")
+    if ((latest.get("run"), latest.get("tier"), latest.get("version")) != (state["run"], plan["tier"], state["code"])
+            or latest["ts"] < state["tier_started"]):
+        raise ValueError(f"the journal has no equity row from {record.id}'s active tier {plan['tier']} yet")
+    if not 0 <= now - latest["ts"] <= FRESH_S:
+        raise ValueError(f"{record.id} last recorded equity {now - latest['ts']} s before now; "
+                         "export the journal again just before starting the trial")
+    if max_drawdown is None or not 0 < max_drawdown <= plan["loss_limit"]:
+        raise ValueError(f"set --max-drawdown above zero and no higher than tier {plan['tier']}'s "
+                         f"${plan['loss_limit']:g} loss limit")
+    trial = Trial(strategy=record.kind, run=record.id, version=state["code"], tier=plan["tier"], start_ts=latest["ts"],
+                  duration_s=round(hours * 3600), baseline_equity=latest["equity"], max_gap_s=max_gap_s,
+                  current_capital=plan["capital_limit"], max_drawdown=max_drawdown, scoring="equity", id=trial_id,
+                  service=service)
+    checkout.write(f"trials/{trial_id}.json", dataclasses.asdict(trial))
+    return checkout.commit(f"Start trial {trial_id} of {record.id}'s live tier {trial.tier} on {service}", "trial.start",
+                           trial_id, dry_run, run=record.id, service=service, version=trial.version, tier=trial.tier,
+                           start_ts=trial.start_ts, end_ts=trial.end_ts, baseline_equity=trial.baseline_equity,
+                           scoring="equity", capital=trial.current_capital, max_drawdown=max_drawdown,
+                           journal_run=state["run"])
+
+
+def live_trial_score(checkout: Checkout, export: Path, trial_id: str, now: int, evidence: Path,
+                     dry_run: bool = False) -> tuple[dict, str]:
+    """Assess a live tier's trial on a journal export, through the export's time. A finished assessment is recorded
+    with the digest of the rows it assessed, which the execution host checks against its own journal."""
+    registry = checkout.registry()
+    trial = registry.trials.get(trial_id)
+    if trial is None:
+        raise ValueError(f"no trial {trial_id}")
+    if not trial.tier:
+        raise ValueError(f"trial {trial_id} observes a paper run; score it from its paper service, without --journal")
+    if trial_id in registry.reports:
+        raise ValueError(f"trial {trial_id} already has a recorded report")
+    state, rows, exported_at = read_export(export)
+    if state["strategy"]["id"] != trial.run:
+        raise ValueError(f"{export} is the journal of {state['strategy']['id']}, not {trial.run}")
+    window = journal_window(rows, trial, state["run"])
+    report = assess(trial, window, exported_at)
+    if report["status"] == "pending":
+        return report, ""
+    folder = evidence / trial_id
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "equity.jsonl").write_text("".join(json.dumps(r) + "\n" for r in window))
+    proof = {"equity_rows": len(window), "equity_sha256": digest(window), "journal_run": state["run"],
+             "exported_at": exported_at}
+    recorded = {**report, "scored_at": now, "evidence": proof}
+    checkout.write(f"reports/{trial_id}.json", recorded)
+    commit = checkout.commit(f"Score trial {trial_id}: {report['status']}", "trial.score", trial_id, dry_run,
+                             status=report["status"], pnl=report["net_pnl"], reasons=report["reasons"])
     return recorded, commit
 
 
@@ -302,11 +397,14 @@ def main() -> None:
         if name == "trial-start":
             c.add_argument("run", help="the record to observe")
             c.add_argument("--hours", type=float, default=72.0)
-            c.add_argument("--scoring", choices=SCORING, default="opened_in_window")
+            c.add_argument("--scoring", choices=SCORING, help="default opened_in_window; a live tier's trial uses equity")
             c.add_argument("--max-gap", type=int, default=300, help="longest allowed gap between polls, in seconds")
-            c.add_argument("--service", default="paper-trials", help="the paper service whose run is observed")
+            c.add_argument("--service", help=f"the service whose run is observed (default paper-trials, or {LIVE_SERVICE} "
+                                             "with --journal)")
+            c.add_argument("--max-drawdown", type=float, help="drawdown in USD that fails a live tier's trial")
         else:
             c.add_argument("--evidence", type=Path, default=Path("data/trials"))
+        c.add_argument("--journal", type=Path, help="a live journal export, for a trial of a live record's running tier")
         c.add_argument("--status-url", default=os.environ.get("STATUS_URL", ""))
     c = commands.add_parser("approve")
     c.add_argument("trial")
@@ -335,16 +433,27 @@ def main() -> None:
                 commit = stage(checkout, args.id, args.to, args.dry_run)
             elif args.command == "approve":
                 commit = approve(checkout, args.trial, args.capital, args.loss_limit, args.dry_run)
-            else:
+            elif args.command == "trial-start" and args.journal:
+                if args.scoring not in (None, "equity"):
+                    raise ValueError("a live tier's trial is scored on equity")
+                commit = live_trial_start(checkout, args.journal, args.trial, args.run, args.service or LIVE_SERVICE,
+                                          args.hours, args.max_gap, args.max_drawdown, now, args.dry_run)
+            elif args.command == "trial-start":
+                if args.max_drawdown is not None:
+                    raise ValueError("--max-drawdown is for a live tier's trial, with --journal")
                 status = Status(args.status_url, os.environ.get("STATUS_TOKEN", ""))
-                if args.command == "trial-start":
-                    commit = trial_start(checkout, status, args.trial, args.run, args.service, args.hours, args.scoring,
-                                         args.max_gap, now, args.dry_run)
+                commit = trial_start(checkout, status, args.trial, args.run, args.service or "paper-trials", args.hours,
+                                     args.scoring or "opened_in_window", args.max_gap, now, args.dry_run)
+            else:
+                if args.journal:
+                    report, commit = live_trial_score(checkout, args.journal, args.trial, now, args.evidence, args.dry_run)
                 else:
+                    status = Status(args.status_url, os.environ.get("STATUS_TOKEN", ""))
                     report, commit = trial_score(checkout, status, args.trial, now, args.evidence, args.dry_run)
-                    print(json.dumps(report, indent=2))
-                    if report["status"] == "pending":
-                        print("the window has not ended; nothing recorded")
+                print(json.dumps(report, indent=2))
+                if report["status"] == "pending":
+                    print("the window has not ended" + (" at the export's time; export again after it ends" if args.journal
+                                                        else "") + "; nothing recorded")
         if commit:
             print(f"pushed {commit[:12]} to {args.remote}/{args.branch}")
     except (OSError, ValueError, KeyError, TypeError) as error:

@@ -11,10 +11,14 @@ Live strategies, each with its own wallet (/etc/polytrading/live-ID.env) and uni
     python deploy/hk-worker/azure/worker.py activate ID TRIAL --capital USD --loss-limit USD
     python deploy/hk-worker/azure/worker.py start ID                     # start real-money trading (asks first)
     python deploy/hk-worker/azure/worker.py stop ID
+    python deploy/hk-worker/azure/worker.py export ID                    # the journal's tier and equity, for a live trial
 
-`activate` uploads the trial's evidence from data/trials/TRIAL/ (written by `pipeline trial-score`) and runs
-`pmarb.live_options activate` on the VM with the strategy's wallet. Restating the capital and loss limit there is
-the confirmation an approval in the public registry needs before it can fund a tier. It does not start trading.
+`activate` runs `pmarb.live_options activate` on the VM with the strategy's wallet. Restating the capital and loss
+limit there is the confirmation an approval in the public registry needs before it can fund a tier. For a first tier
+it uploads the paper trial's evidence from data/trials/TRIAL/ (written by `pipeline trial-score`); a higher tier is
+checked against the strategy's own journal on the VM, so stop the strategy and fund its wallet first. It does not
+start trading. `export` writes data/live-exports/ID.json for `pipeline trial-start --journal` and `trial-score
+--journal`; it carries no wallet or positions.
 
 `deploy` writes /etc/polytrading/monitor.env only when it is missing. Set RAILWAY_LINKED_DIR to a directory linked
 to the polytrading Railway project so the portal worker token can be read. It never starts a live strategy.
@@ -128,20 +132,41 @@ def assign_wallet(strategy: str) -> None:
 
 def activate(strategy: str, trial: str, capital: float, loss_limit: float) -> None:
     folder = REPO / "data" / "trials" / trial
-    if not (folder / "equity.jsonl").is_file() or not (folder / "status.json").is_file():
-        raise SystemExit(f"{folder} has no evidence; run `python -m pmarb.pipeline trial-score {trial}` first")
-    names = [n for n in ("equity.jsonl", "status.json", "fills.jsonl") if (folder / n).is_file()]
-    bundle = subprocess.check_output(["tar", "-czf", "-", "-C", str(folder), *names])
-    evidence = f"/var/lib/polytrading/evidence/{trial}"
+    # pipeline trial-score saves status.json only for a paper trial, whose evidence a first tier rests on.
+    # A higher tier's trial is checked against the strategy's own journal on the VM.
+    paper = (folder / "status.json").is_file()
+    if paper and not (folder / "equity.jsonl").is_file():
+        raise SystemExit(f"{folder} has no equity evidence; run `python -m pmarb.pipeline trial-score {trial}` first")
     ssh(f"set -e; sudo test -f /etc/polytrading/live-{strategy}.env || "
         f"{{ echo 'no wallet for {strategy}: /etc/polytrading/live-{strategy}.env is missing'; exit 1; }}; "
-        f"sudo rm -rf {evidence}; sudo install -d -o polytrading -g polytrading -m 0750 {evidence}; "
-        f"sudo -u polytrading tar -xzf - -C {evidence}", input=bundle)
+        f"if systemctl is-active --quiet polytrading-live@{strategy}.service; then "
+        f"echo '{strategy} is running; stop it before activating a tier'; exit 1; fi")
+    flag = ""
+    if paper:
+        names = [n for n in ("equity.jsonl", "status.json", "fills.jsonl") if (folder / n).is_file()]
+        bundle = subprocess.check_output(["tar", "-czf", "-", "-C", str(folder), *names])
+        evidence = f"/var/lib/polytrading/evidence/{trial}"
+        ssh(f"set -e; sudo rm -rf {evidence}; sudo install -d -o polytrading -g polytrading -m 0750 {evidence}; "
+            f"sudo -u polytrading tar -xzf - -C {evidence}", input=bundle)
+        flag = f" --evidence {evidence}"
     ssh(f"sudo systemd-run --quiet --pipe --wait --collect --unit=polytrading-activate-{strategy} "
         f"-p User=polytrading -p WorkingDirectory=/opt/polytrading -p EnvironmentFile=/etc/polytrading/live-{strategy}.env "
         f"-E PMARB_EXECUTION_COUNTRY=HK -E PMARB_LIVE=yes {PYTHON} -m pmarb.live_options --root /var/lib/polytrading/live "
-        f"activate {strategy} {trial} --capital {capital!r} --loss-limit {loss_limit!r} --evidence {evidence}")
+        f"activate {strategy} {trial} --capital {capital!r} --loss-limit {loss_limit!r}{flag}")
     print(f"Activated. Trading starts only with: python3 deploy/hk-worker/azure/worker.py start {strategy}")
+
+
+def export(strategy: str) -> None:
+    out = ssh(f"cd /opt/polytrading && sudo -u polytrading {PYTHON} -m pmarb.live_options --root /var/lib/polytrading/live "
+              f"export {strategy}", capture_output=True, text=True).stdout
+    data = json.loads(out)
+    path = REPO / "data" / "live-exports" / f"{strategy}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data) + "\n")
+    state, rows = data["state"] or {}, data["equity"]
+    latest = rows[-1]["ts"] if rows else None
+    print(f"Saved {path}: run {state.get('run')}, tier {(state.get('plan') or {}).get('tier')}, {len(rows)} equity rows, "
+          f"latest {data['exported_at'] - latest if latest else '-'} s before the export.")
 
 
 def start(strategy: str) -> None:
@@ -156,7 +181,7 @@ def stop(strategy: str) -> None:
 
 if __name__ == "__main__":
     commands = {"allow-my-ip": allow_my_ip, "pin": pin, "deploy": deploy, "status": status}
-    per_strategy = {"assign-wallet": assign_wallet, "start": start, "stop": stop}
+    per_strategy = {"assign-wallet": assign_wallet, "start": start, "stop": stop, "export": export}
     args = sys.argv[1:]
     try:
         if len(args) == 1 and args[0] in commands:

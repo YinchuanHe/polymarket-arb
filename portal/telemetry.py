@@ -72,9 +72,12 @@ def validate(payload: dict, worker: str, now: int) -> dict:
             number(row[metric], nullable=True)
         stamp(row["last_fill"], nullable=True)
         if row["latest"] is not None:
-            keys(row["latest"], "ts equity")
+            keys(row["latest"], "ts equity version" if "version" in row["latest"] else "ts equity")
             stamp(row["latest"]["ts"])
             number(row["latest"]["equity"])
+            if "version" in row["latest"] and not (isinstance(row["latest"]["version"], str)
+                                                   and re.fullmatch("[A-Za-z0-9]{1,64}", row["latest"]["version"])):
+                raise ValueError("invalid strategy version")
     return payload
 
 

@@ -34,7 +34,7 @@ def snapshot(data: Path, worker: str, country: str, now: int) -> dict:
     live["equity"] = [{"ts": row["ts"], "equity": row["equity"]} for row in live["equity"]]
     for row in live["strategies"]:
         if row["latest"]:
-            row["latest"] = {k: row["latest"][k] for k in ("ts", "equity")}
+            row["latest"] = {k: row["latest"][k] for k in ("ts", "equity", "version") if k in row["latest"]}
     return {"worker": worker, "sent_at": now, "preflight": eligibility, "live": live}
 
 

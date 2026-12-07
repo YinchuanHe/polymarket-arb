@@ -132,9 +132,16 @@ class Sources:
                           "running": v.get("running") or [], "refused": v.get("refused") or {}}
                     for key, v in views.items() if v}
         try:
-            worker = self.live().get("worker") or {}
+            live = self.live()
         except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
-            worker = {}
+            live = {}
+        worker = live.get("worker") or {}
+        if trial and trial.get("tier"):  # a live tier's trial observes the strategy's journal, through the worker's heartbeat
+            summary = next((s for s in live.get("strategies") or [] if s.get("name") == trial["run"]), None)
+            latest = (summary or {}).get("latest")
+            trial_run = summary and {"key": "live", "service": trial.get("service"), "run": trial["run"],
+                                     "status": summary["status"], "latest": latest,
+                                     "strategy": {"version": (latest or {}).get("version")}}
         return {"runs": results, "run": run, "trial_run": trial_run, "trial": trial,
                 "trials": [t["id"] for t in trials], "evidence": evidence,
                 "approval": (primary.get("approvals") or {}).get(trial["id"]) if trial else None,
