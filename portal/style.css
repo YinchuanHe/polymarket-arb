@@ -129,3 +129,56 @@ body { margin:0; }
 #poly-monitor dialog.operate [data-dialog-error] { color:var(--warn); min-height:1.4em; margin:0 0 8px; }
 #poly-monitor .dialog-actions { display:flex; justify-content:flex-end; gap:8px; }
 #poly-monitor .dialog-actions button { padding:6px 14px; }
+
+/* Live dashboard. Strategy colors follow the order strategies first reported: a validated categorical palette,
+   stepped for each surface (light #ffffff, dark #172535). */
+#poly-monitor {
+  --series-1: light-dark(#257de0,#338ced); --series-2: light-dark(#f47230,#e76624);
+  --series-3: light-dark(#00b894,#00a888); --series-4: light-dark(#f2a600,#d28e05);
+  --series-5: light-dark(#ee7fac,#e24d8b); --series-6: light-dark(#008a17,#0aac23);
+  --series-7: light-dark(#6a4ce2,#9887ef); --series-8: light-dark(#ec4647,#eb6263);
+}
+#poly-monitor .toolbar { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-bottom:11px; }
+#poly-monitor .segmented { display:inline-flex; flex-wrap:wrap; gap:2px; padding:2px; border:1px solid var(--stroke);
+  border-radius:8px; background:var(--paper); }
+#poly-monitor .segmented button { padding:4px 10px; border-radius:6px; font-size:.8125rem; color:var(--dim); }
+#poly-monitor .segmented button:hover { color:var(--brand); }
+#poly-monitor .segmented button[aria-pressed="true"] { background:var(--active); color:var(--brand); font-weight:650; }
+#poly-monitor .summary.quad { grid-template-columns:repeat(4,minmax(0,1fr)); }
+#poly-monitor .ratio { font-size:.8125rem; font-weight:600; letter-spacing:0; }
+#poly-monitor .legend { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:4px 14px; font-size:.8125rem; }
+#poly-monitor .legend li { display:inline-flex; align-items:center; gap:6px; color:var(--dim); }
+#poly-monitor .legend strong { color:var(--ink); font-weight:650; font-variant-numeric:tabular-nums; }
+#poly-monitor .key { display:inline-block; width:14px; height:2px; border-radius:1px; flex:none; vertical-align:middle; }
+#poly-monitor .key.total { height:3px; }
+#poly-monitor td .key, #poly-monitor .budgets .key { margin-right:7px; }
+#poly-monitor .chart-frame { position:relative; }
+#poly-monitor [data-live-chart-panel] { transition:opacity .15s; }
+#poly-monitor [data-live-chart-panel].loading .chart-frame { opacity:.55; }
+#poly-monitor .chart.pnl { height:240px; cursor:crosshair; }
+#poly-monitor .chart.pnl:focus-visible { outline:2px solid var(--brand); outline-offset:4px; border-radius:4px; }
+#poly-monitor .chart .zero { stroke:var(--dim); stroke-opacity:.55; }
+#poly-monitor .chart .track { fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+#poly-monitor .chart .track.total { stroke-width:2.5; }
+#poly-monitor .chart .area { opacity:.12; stroke:none; }
+#poly-monitor .chart .dot, #poly-monitor .chart .point { stroke:var(--paper); stroke-width:2; }
+#poly-monitor .chart .crosshair { stroke:var(--dim); stroke-opacity:.6; }
+#poly-monitor .tooltip { position:absolute; top:6px; pointer-events:none; background:var(--paper); border:1px solid var(--stroke);
+  border-radius:8px; padding:7px 9px; font-size:.8125rem; box-shadow:0 4px 14px rgb(10 20 30 / .12); display:grid; gap:3px;
+  white-space:nowrap; z-index:1; }
+#poly-monitor .tooltip .when { color:var(--dim); font-size:.75rem; }
+#poly-monitor .tooltip div { display:flex; align-items:center; gap:7px; }
+#poly-monitor .tooltip strong { font-variant-numeric:tabular-nums; min-width:5.5ch; }
+#poly-monitor .tooltip span:last-child { color:var(--dim); }
+#poly-monitor .budgets { list-style:none; padding:0; margin:10px 0 4px; display:grid; gap:10px; font-size:.875rem; }
+#poly-monitor .budgets li { display:grid; grid-template-columns:1fr auto; gap:5px 8px; align-items:center; }
+#poly-monitor .budgets .bar { grid-column:1 / -1; height:6px; border-radius:3px; background:var(--neutral); overflow:hidden; }
+#poly-monitor .budgets .bar i { display:block; height:100%; background:var(--brand); border-radius:3px; }
+#poly-monitor .budgets .bar.near i { background:var(--warn); }
+#poly-monitor .subhead { margin-top:16px; }
+#poly-monitor tr.selected td { background:var(--active); }
+#poly-monitor td .link { display:inline-flex; align-items:center; }
+#poly-monitor td .positive, #poly-monitor .value .positive, #poly-monitor .value.positive { color:var(--good); }
+#poly-monitor td .negative, #poly-monitor .value .negative, #poly-monitor .value.negative { color:var(--warn); }
+@media(max-width:700px){ #poly-monitor .summary.quad { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+#poly-monitor .nowrap th, #poly-monitor .nowrap td { white-space:nowrap; }

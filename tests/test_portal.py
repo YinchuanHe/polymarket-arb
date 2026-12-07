@@ -405,3 +405,127 @@ def test_each_strategy_offers_its_next_tier_on_an_approval_a_qualifying_trial_or
                                                       "loss_limit": 20, "reason": None}]
     live = plans({**view, "records": [{"id": "opt1", "kind": "options", "stage": "live"}]}, [{"name": "opt1", "tier": 1}], 300)
     assert live["opt1"]["next"] == 2 and live["opt1"]["bases"] == [{"basis": "manual", "name": None}] and live["opt1"]["live"]
+
+
+def book(directory, name, start, allocations, equity, outcomes=(), positions=None):
+    """A live journal as the runner writes it: activations with the capital they allocated, equity rows and fills."""
+    directory.mkdir(parents=True)
+    journal = Journal(directory / "options.sqlite")
+    state = {"run": f"{name}-live-{start}", "positions": positions or {}, "pending": None, "halt": "", "peak": 0,
+             "funding": 0, "cash": 0, "plan": {"tier": 1, "capital_limit": 100, "loss_limit": 50}}
+    events = [("activation", {"plan": state["plan"], "allocated": amount * 1_000_000}, at) for at, amount in allocations]
+    events += [("equity", {"ts": ts, "equity": value, "version": "c" * 16}, ts) for ts, value in equity]
+    events += [("order_outcome", outcome, outcome["ts"]) for outcome in outcomes]
+    for kind, event, at in sorted(events, key=lambda item: (item[2], item[0] != "activation")):
+        if kind == "activation":
+            state["funding"] += event["allocated"]
+            state["peak"] += event["allocated"]
+            state["cash"] += event["allocated"]
+        if kind == "equity":
+            state["peak"] = max(state["peak"], int(event["equity"] * 1_000_000))
+        journal.save(state, kind, event)
+    journal.close()
+
+
+def fill(ts, condition, side, shares, cash):
+    return {"ts": ts, "condition": condition, "token": "t", "side": side, "price": 0.5, "amount": 0, "reserve": 0,
+            "receipt": {}, "cash_delta": int(cash * 1_000_000), "shares_delta": int(shares * 1_000_000), "status": "settled"}
+
+
+def test_the_worker_reports_each_book_with_its_trades_positions_and_pnl_against_its_allocations(tmp_path, monkeypatch):
+    from pmarb import worker_monitor
+    from portal.telemetry import validate
+
+    held = {"m3": {"token": "y3", "shares": 4_000_000, "cost": 2_000_000, "mark": 2_600_000, "yes": True,
+                   "target": {"question": "Will Bitcoin\nbe above $100k?", "slug": "btc"}}}
+    book(tmp_path / "live" / "opt1", "opt1", 1000, [(1000, 100), (1100, 150)],
+         [(1000, 100.0), (1050, 101.0), (1100, 251.0), (1150, 252.5)],
+         [fill(1010, "m1", "BUY", 10, -4), fill(1020, "m1", "SELL", -10, 5),       # won: $1
+          fill(1030, "m2", "BUY", 5, -3), fill(1040, "m2", "REDEEM", -5, 0),        # lost: $3
+          fill(1120, "m3", "BUY", 4, -2)], held)
+    monkeypatch.setattr(worker_monitor, "preflight", lambda country: {"status": "eligible", "country": "HK"})
+    sent = worker_monitor.snapshot(tmp_path, "hk-options", "HK", 1160)
+    (summary,) = validate(sent, "hk-options", 1160)["live"]["strategies"]
+    assert summary["trades"] == {"fills": 4, "closed": 2, "won": 1}
+    assert (summary["funding"], summary["pnl"], summary["since"], summary["open"]) == (250.0, 2.5, 1000, 1)
+    assert summary["positions"] == [{"market": "Will Bitcoin be above $100k?", "side": "yes", "shares": 4.0,
+                                     "cost": 2.0, "value": 2.6}]
+    assert summary["unrealized"] == 0.6 and summary["capital"] == 100 and summary["loss_limit"] == 50
+    # each row's P&L is against the capital allocated when it was taken: $100, then $250 from 1100
+    assert summary["recent"] == [[1000, 100.0, 0.0], [1050, 101.0, 1.0], [1100, 251.0, 1.0], [1150, 252.5, 2.5]]
+
+    for change, message in (({"market": "line\nbreak"}, "invalid position summary"),
+                            ({"side": "both"}, "invalid position summary")):
+        bad = json.loads(json.dumps(sent))
+        bad["live"]["strategies"][0]["positions"][0].update(change)
+        with pytest.raises(ValueError, match=message):
+            validate(bad, "hk-options", 1160)
+    bad = json.loads(json.dumps(sent))
+    bad["live"]["strategies"][0]["recent"] *= 31
+    with pytest.raises(ValueError, match="too many monitoring rows"):
+        validate(bad, "hk-options", 1160)
+    bad["live"]["strategies"][0]["wallet"] = "0xprivate"
+    with pytest.raises(ValueError, match="unexpected monitoring fields"):
+        validate(bad, "hk-options", 1160)
+
+
+def test_history_is_kept_per_minute_and_charted_on_one_grid_with_the_total():
+    from portal.sources import charted
+
+    rows = {"opt1": [(1000, 100.0, 0.0), (1100, 101.0, 1.0), (1300, 103.0, 3.0)],
+            "opt2": [(1200, 50.0, 0.0), (1300, 49.0, -1.0)]}
+    chart = charted(rows, {}, ["opt2", "opt1"], None, 1300, points=300)
+    assert chart["ts"] == [1000, 1100, 1200, 1300] and chart["order"] == ["opt2", "opt1"]
+    assert chart["series"]["opt1"]["pnl"] == [0.0, 1.0, 1.0, 3.0]  # carried forward at 1200
+    assert chart["series"]["opt2"]["pnl"] == [None, None, 0.0, -1.0]  # not yet started
+    assert chart["total"]["pnl"] == [0.0, 1.0, 1.0, 2.0] and chart["total"]["equity"] == [100.0, 101.0, 151.0, 152.0]
+    windowed = charted({"opt2": [(1300, 49.0, -1.0)]}, {"opt1": (1100, 101.0, 1.0)}, ["opt1", "opt2"], 1250, 1300)
+    assert windowed["ts"] == [1250, 1300] and windowed["series"]["opt1"]["pnl"] == [1.0, 1.0]
+    assert windowed["total"]["pnl"] == [1.0, 0.0]
+    thinned = charted({"opt1": [(t, 100.0, t / 100) for t in range(0, 100_000, 20)]}, {}, ["opt1"], None, 100_000, points=50)
+    assert len(thinned["ts"]) <= 51 and thinned["series"]["opt1"]["pnl"][-1] == 999.8
+
+
+def test_the_live_view_charts_the_heartbeats_history_over_the_chosen_range(tmp_path):
+    from portal import telemetry
+
+    token = "a-unique-monitoring-token-longer-than-24"
+    clock = [100_000]
+    sources = Sources(tmp_path, {"PORTAL_WORKER_ID": "hk-options", "PORTAL_WORKER_TOKEN": token}, clock=lambda: clock[0])
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(sources, "portal-password"))
+    thread = Thread(target=server.serve_forever)
+    thread.start()
+    origin = f"http://127.0.0.1:{server.server_port}"
+    summary = {"name": "opt1", "run": "opt1-live-1", "status": "running", "pnl": 2.0, "exposure": 0, "drawdown": 0,
+               "last_fill": None, "tier": 1, "latest": {"ts": 99_990, "equity": 102.0}, "funding": 100.0, "cash": 102.0}
+
+    def beat(at, recent):
+        clock[0] = at
+        payload = {"worker": "hk-options", "sent_at": at, "preflight": {"status": "eligible", "country": "HK"},
+                   "live": {"status": "running", "orders": [], "equity": [],
+                            "strategies": [{**summary, "recent": recent,
+                                            "latest": {"ts": recent[-1][0], "equity": recent[-1][1]}}]}}
+        answer = requests.post(origin + "/api/worker-telemetry", json=payload, timeout=2,
+                               headers={"Authorization": "Bearer " + token})
+        assert answer.json()["accepted"]
+
+    try:
+        beat(10_000, [[9_990, 100.0, 0.0]])
+        beat(100_000, [[99_900, 101.0, 1.0], [99_920, 101.5, 1.5], [99_990, 102.0, 2.0]])  # 99_900 and 99_920: one minute
+        path = tmp_path / "worker-telemetry.sqlite"
+        rows, before, order = telemetry.history(path, "hk-options", None)
+        assert rows == {"opt1": [(9_990, 100.0, 0.0), (99_920, 101.5, 1.5), (99_990, 102.0, 2.0)]} and order == ["opt1"]
+        auth = ("operator", "portal-password")
+        day = requests.get(origin + "/api/live?range=24h", auth=auth, timeout=2).json()
+        assert "recent" not in day["strategies"][0]
+        history = day["history"]
+        assert history["range"] == "24h" and history["start"] == 100_000 - 86_400
+        assert history["series"]["opt1"]["pnl"] == [0.0, 2.0]  # carried in from before the range; one 288 s bucket
+        hour = requests.get(origin + "/api/live?range=1h", auth=auth, timeout=2).json()["history"]
+        assert hour["series"]["opt1"]["pnl"] == [0.0, 1.5, 2.0] and hour["ts"][0] == 96_400
+        assert requests.get(origin + "/api/live?range=forever", auth=auth, timeout=2).status_code == 400
+        assert len(requests.get(origin + "/api/live?range=all", auth=auth, timeout=2).json()["history"]["ts"]) == 3
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()

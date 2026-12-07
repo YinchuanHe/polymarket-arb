@@ -1,5 +1,8 @@
 """Bounded execution snapshots received from the independently hosted worker, and what the portal relays to it.
 
+Each heartbeat carries every live strategy's book and its latest equity rows; the rows are kept here at one per
+minute, so the dashboard can chart any range.
+
 A pause asked on the portal is stored here and sent to the worker in the answer to each heartbeat until a
 heartbeat shows that strategy paused by that request. An action signed with the owner's passkey (promote, resume,
 open a trial) is stored and sent the same way until a heartbeat reports its result. The portal cannot check or
@@ -17,7 +20,7 @@ import re
 import sqlite3
 from contextlib import closing
 
-MAX_BYTES = 96_000
+MAX_BYTES = 160_000
 PATH = "/api/worker-telemetry"
 FRESH_SECONDS = 120
 STRATEGY = re.compile(r"Options|[a-z0-9][a-z0-9-]{0,39}")  # a registry record id, or the first layout's single journal
@@ -29,6 +32,9 @@ ACTIONS = {"promote", "resume", "trial"}
 RESULTS = ACTIONS | {"score"}
 P256 = bytes.fromhex("3059301306072a8648ce3d020106082a8648ce3d030107034200")  # SPKI header of a P-256 public key
 MAX_PENDING = 10
+SUMMARY = "name run status pnl exposure drawdown last_fill latest tier"
+BOOK = {"paused", "funding", "capital", "loss_limit", "cash", "unrealized", "open", "positions", "trades", "since", "recent"}
+MARKET = re.compile(r"[^\x00-\x1f\x7f]{1,120}")
 
 
 def validate(payload: dict, worker: str, now: int) -> dict:
@@ -79,7 +85,11 @@ def validate(payload: dict, worker: str, now: int) -> dict:
         number(row["price"])
         number(row["shares"])
     for row in live["strategies"]:
-        keys(row, "name run status pnl exposure drawdown last_fill latest tier" + (" paused" if "paused" in row else ""))
+        extra = set(row) - set(SUMMARY.split()) if isinstance(row, dict) else set()
+        if not extra <= BOOK:
+            raise ValueError("unexpected monitoring fields")
+        keys(row, " ".join([SUMMARY, *sorted(extra)]))
+        book(row, stamp, number)
         pause = row.get("paused")
         if pause is not None:
             keys(pause, "by requested_at since")
@@ -122,6 +132,45 @@ def validate(payload: dict, worker: str, now: int) -> dict:
     return payload
 
 
+def book(row: dict, stamp, number) -> None:
+    """Check the optional fields of a strategy's book in a heartbeat."""
+    for key in ("funding", "cash"):
+        if key in row:
+            number(row[key])
+    for key in ("capital", "loss_limit", "unrealized"):
+        if key in row:
+            number(row[key], nullable=True)
+    if "since" in row:
+        stamp(row["since"], nullable=True)
+    if "open" in row and (type(row["open"]) is not int or not 0 <= row["open"] <= 10_000):
+        raise ValueError("invalid strategy summary")
+    if "trades" in row:
+        counts = row["trades"]
+        if (not isinstance(counts, dict) or set(counts) != {"fills", "closed", "won"}
+                or any(type(v) is not int or not 0 <= v <= 10_000_000 for v in counts.values())
+                or counts["won"] > counts["closed"]):
+            raise ValueError("invalid strategy summary")
+    if "positions" in row:
+        if not isinstance(row["positions"], list) or len(row["positions"]) > 10:
+            raise ValueError("too many monitoring rows")
+        for position in row["positions"]:
+            if (not isinstance(position, dict) or set(position) != {"market", "side", "shares", "cost", "value"}
+                    or not isinstance(position["market"], str) or not MARKET.fullmatch(position["market"])
+                    or position["side"] not in ("yes", "no")):
+                raise ValueError("invalid position summary")
+            for key in ("shares", "cost", "value"):
+                number(position[key])
+    if "recent" in row:
+        if not isinstance(row["recent"], list) or len(row["recent"]) > 120:
+            raise ValueError("too many monitoring rows")
+        for point in row["recent"]:
+            if not isinstance(point, list) or len(point) != 3:
+                raise ValueError("invalid equity row")
+            stamp(point[0])
+            number(point[1])
+            number(point[2])
+
+
 def save(path, payload: dict) -> bool:
     with closing(sqlite3.connect(path, timeout=2)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS heartbeat (worker TEXT PRIMARY KEY, ts INTEGER, payload TEXT)")
@@ -131,6 +180,44 @@ def save(path, payload: dict) -> bool:
             (payload["worker"], payload["sent_at"], json.dumps(payload, allow_nan=False)),
         )
         return bool(result.rowcount)
+
+
+def _history(db) -> None:
+    db.execute("CREATE TABLE IF NOT EXISTS history (worker TEXT, strategy TEXT, minute INTEGER, ts INTEGER, "
+               "equity REAL, pnl REAL, PRIMARY KEY (worker, strategy, minute))")
+
+
+def record_history(path, payload: dict) -> None:
+    """Keep a validated heartbeat's equity rows, the latest of each minute per strategy."""
+    rows = [(payload["worker"], strategy["name"], ts // 60, ts, equity, pnl)
+            for strategy in payload["live"]["strategies"] for ts, equity, pnl in strategy.get("recent") or []]
+    with closing(sqlite3.connect(path, timeout=2)) as db, db:
+        _history(db)
+        db.executemany("INSERT INTO history VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(worker, strategy, minute) DO UPDATE "
+                       "SET ts=excluded.ts, equity=excluded.equity, pnl=excluded.pnl WHERE excluded.ts > history.ts", rows)
+
+
+def history(path, worker: str, since: int | None) -> tuple[dict, dict, list[str]]:
+    """Each strategy's equity rows (ts, equity, P&L) from since on, its last row before since, and the strategies in
+    the order they first reported, which fixes each one's chart color."""
+    if not path.is_file():
+        return {}, {}, []
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=2)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'history'").fetchone():
+            return {}, {}, []
+        rows, before = {}, {}
+        for strategy, ts, equity, pnl in db.execute(
+                "SELECT strategy, ts, equity, pnl FROM history WHERE worker = ? AND ts >= ? ORDER BY ts",
+                (worker, since or 0)):
+            rows.setdefault(strategy, []).append((ts, equity, pnl))
+        if since:  # SQLite takes the other columns from the row holding MAX(ts)
+            for strategy, ts, equity, pnl in db.execute(
+                    "SELECT strategy, MAX(ts), equity, pnl FROM history WHERE worker = ? AND ts < ? GROUP BY strategy",
+                    (worker, since)):
+                before[strategy] = (ts, equity, pnl)
+        order = [name for (name,) in db.execute(
+            "SELECT strategy FROM history WHERE worker = ? GROUP BY strategy ORDER BY MIN(ts), strategy", (worker,))]
+    return rows, before, order
 
 
 def request_pause(path, worker: str, strategy: str, now: int) -> int:
