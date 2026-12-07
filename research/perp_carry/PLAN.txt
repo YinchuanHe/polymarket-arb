@@ -1,0 +1,37 @@
+Trial 22: funding carry on Polymarket's share and index perpetuals, hedged with the shares.
+Written 2026-12-07. The screen read hourly funding from 2026-10-20 06:00 UTC onward (the last 1,152 hours) and
+found share perpetuals paying shorts steadily (NVDA about +27% a year, 97% of hours). This test uses only the
+hours before 2026-10-20 00:00 UTC, which have not been read: only their count and first date were checked.
+
+Idea
+   When a perpetual trades above its index, longs pay shorts every hour. Holding the perpetual short and the same
+   dollar amount of the share (or index fund) long at a broker collects the payment without a view on the price.
+   Who pays: leveraged longs on a new venue (563 accounts long NVDA against 101 short). Why it could last: the
+   hedge needs a broker account and capital on two venues.
+
+Markets
+   Every perpetual in the "equity" and "index" categories, from its first funding hour to 2026-10-20 00:00 UTC.
+   Crypto and commodity markets are shown for description only.
+
+Rule (one, fixed)
+   Each weekday at 15:00 UTC (US shares open), for each market: if its funding over the previous 168 hours
+   averages more than 10% a year, be short $1 of the perpetual and long $1 of the share until the next decision;
+   otherwise be flat. A weekend is held or sat out as decided on Friday.
+
+Profit per $1 of perpetual, per market and day held
+   + the hourly funding prints while short
+   + premium at entry minus premium at exit, the premium taken from the funding print of that hour by inverting
+     the published formula (hourly rate = 0.5 x (P + clamp(0.0001 - P, +/-0.0005)) / 8 for non-crypto markets)
+   - 0.12% each time a position is opened or closed: 0.05% taker fee, 0.05% for half the spread, 0.02% for the share side
+   The share leg is assumed to track the index one for one.
+
+Statistic and pass mark
+   Each day's return is the mean over markets held that day; weeks are the clusters.
+   Pass: mean above zero with t >= 3 on weekly sums, positive in both halves of the weeks, and at least 15% a year
+   on the perpetual's dollars after costs (about 10% on the capital the two legs tie up).
+   No other threshold, look-back or decision hour will be tried. This is one try.
+
+Known weaknesses
+   The premium is an hourly average, not a price we could trade at. Outside US hours the index is not a live share
+   price. Liquidation of the short in a sharp rally is not modelled: it needs spare margin, which lowers the
+   return on capital. Whether the account may trade perpetuals at all is the operator's question, not this test's.

@@ -30,25 +30,27 @@ Screening many ideas means some will look good by luck. Two things keep that out
 
 ## Pool
 
-Status is one of: unscreened, screening, to backtest, dropped (with the reason), waiting (with what for). Round 1 was screened on 2026-12-05; its numbers are in `reports/2026-12-05/screen-round-1.txt` and its scripts in `screens/`.
+Status is one of: unscreened, screening, to backtest, dropped (with the reason), waiting (with what for). Round 1 was screened on 2026-12-05 (`reports/2026-12-05/screen-round-1.txt`), round 2 on 2026-12-07 (`reports/2026-12-07/screen-round-2.txt`). Scripts are in `screens/`.
 
 | # | Idea | Screen | Status |
 |---|---|---|---|
-| 1 | Share-price and index "close above" markets against listed options | 286 markets, $128k a day, median spread 24c, fee rate 0.05, about $235 resting. Wide enough for a model to matter; needs a free option-chain source confirmed | screening |
-| 3 | Sports markets against a sharp bookmaker's line | 27,663 markets, $6.7M a day, median spread 7c, fee rate 0.05. Sixteen small steady winners on the board. No free history of a sharp line found | waiting: a line source |
-| 9 | Scheduled data releases: does the market lag the futures in the minutes after | Price path of ten past releases | unscreened |
+| 1 | Share-price and index "close above" markets against listed options | 1,253 markets on 47 tickers, $80k a day, median spread 11c, fee rate 0.05. `screens/shares_snapshot.py` reads them with Schwab option chains | waiting: the operator's snapshot in US market hours |
+| 10 | Monthly average GPU rental price | Four series, $320k to $730k a day, 1c spreads. No month has resolved, so there is nothing to backtest. A naive model and the market are up to 60c apart for December; the snapshot is saved | waiting: December resolves 2027-01-01 |
 | 11 | Quoting only in thin hours | Maker markout by hour of day from the trial 2 data | unscreened |
 | 12 | Reward pools on their first days, before other makers arrive | Our reward share on day one against day seven, from the reward survey | unscreened |
-| 13 | Counting markets (posts in a week, and the like) against a pace model | 210 markets, $874k a day, spread 3c, fee rate 0.01. Next: day-ahead calibration of the bins, as trial 19 did for temperature | screening |
 | 16 | Maker markout after the 2026-12-14 engine migration | The trial 2 method on two weeks of new tape | waiting: 2026-12-14 |
-| 17 | Temperature bins with a forecast of our own | The board's weather category holds the most small steady winners of any: 74 of 399, median fill $10. Trial 19 says their edge is the choice of bins. Next: which public forecast, at which hour, do those choices follow | screening |
+| 17 | Temperature bins with a forecast of our own | The board's weather category holds the most small steady winners: 74 of 399, median fill $10. Trial 7 found the market far sharper than a public forecast, so this needs a better forecast than the public ones | waiting: a forecast source that beats trial 7's |
+| 23 | Quoting buy-backs of bundles from holders who sell early | Trial 20: quoters made +22.5% on $0.46M buying back (t 1.6). Kalshi now gives a free price for main-league legs. Needs a quoting connection that answers in 400 ms | waiting: the operator's call on building a quoter |
+| 24 | Daily index and share "up or down" markets valued from the perpetuals' public index feed | Small steady winners in finance trade them. The perpetual API gives a live index for SP500, NAS100 and 40 shares at no cost | unscreened |
+| 26 | GPU rental markets against the GPU perpetuals on the same index | The B200 perpetual pays longs 249% a year, so it trades far below its index; the monthly market prices a fall too. Are the two consistent | unscreened |
+| 27 | Weekly AI-lab market-share markets against the public ranking | Small steady winners in tech trade them; the ranking is public every day | unscreened |
+| 28 | Taker reward pools on newly listed pre-IPO perpetuals | $3,000 a day for seven days on the last listing. Worth it only if the pool is large against the volume | unscreened: measure on the next listing |
 
 ## In backtest
 
 | # | Idea | What the screen found | Plan |
 |---|---|---|---|
-| 5 | The options rule on more coins | 729 target markets on coins other than Bitcoin and Ether, $527k a day, median spread 17c, fee rate mostly 0.01. Deribit lists option chains for SOL, XRP, HYPE, TRX and AVAX | The trial 13 method on executed prices, with the coins and cells fixed first |
-| 10 | New series: monthly average GPU rental price | Four series listed since 2026-11-22, $300k to $460k a day each, 1c spreads, no fee. They settle on the monthly mean of a daily index whose history is public, so the part of the month already printed is known | Value each strike from the days printed so far and the index's own daily moves; compare with executed prices. The series are two weeks old, so the sample will be thin |
+| 25 | Resting orders several cents from the midpoint, filled only by sweeps | After a one-minute move of 5c or more the midpoint gives back 2.0c in 30 minutes and 3.2c in two hours (t −3.7, −4.4; 260 moves in 69 busy markets). A midpoint is not a price, so it may be the book refilling | Replay on the archived order books with `research/replay`: one distance, one exit rule, written first |
 
 ## In paper
 
@@ -70,4 +72,12 @@ Temperature bins moved back to the pool as idea 17 after the leaderboard sweep.
 | 8. Leaderboard sweep | Done as a source, not a strategy: 3,459 accounts across 11 categories. It produced idea 17 |
 | 14. Economic-print bins against nowcasts | $73k a day and a few prints a month: too few independent bets to learn from |
 | 15. "Will X be said" markets | The 50th account on the month's board made $179 |
+| 3. Sports against a sharp line | Kalshi's public prices serve as the line. 842 main-league games: the two venues are within 1c in 90% of games before the start, 2c or more apart in 1.5% |
+| 5. The options rule on more coins | Trial 21: Solana and XRP, 1,265 signals in 27 weeks, +1.8% per dollar (t 0.23), halves of opposite sign. Volatility was a proxy |
+| 9. Scheduled data releases | Screened as moves of any cause: became idea 25 |
+| 13. Counting markets against a pace model | 22 closed events: no price cell is off by more than its noise a day ahead. Nothing without a pace model |
+| 19. Holding yield on tagged markets | 4% a year on $1,000 is $40 |
+| 20. Taker and maker fee rebates | Both start at $200,000 of weighted volume in 30 days |
+| 21. Buying the winner after the deciding minute | 2,068 daily crypto markets: decided within a minute; 54 close ones in six weeks |
+| 22. Funding carry on share perpetuals, hedged with the shares | Trial 22: +10.8% a year while held (t 1.4), second half +1.7%. About 5% a year on the capital. Perpetual liquidity rewards need 1% of a tier's maker volume |
 | 18. Bundles bought below the product of their legs (from a post, 2026-12-05) | Bundles have no book: a market maker quotes each one in 400 ms. 550 leaderboard accounts lost $1.14M on $13.6M of them. 1.3% of buys were 2c under the product, and those lost 1.2c a share (t −0.3). The quoters' side made +0.1% on $12.6M. Trial 20, `reports/2026-12-05/bundles.txt` |

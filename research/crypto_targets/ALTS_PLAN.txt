@@ -1,0 +1,33 @@
+Trial 21: the options rule on Solana and XRP target markets, on executed prices.
+Written 2026-12-07 before any price, trade or outcome of these markets was read. The screen (round 1) saw only
+their count, volume, spread and fee rate.
+
+Question
+   Trial 13 valued Bitcoin targets from an option-implied volatility and got +9% per dollar (t 0.7): a lead.
+   Does the same rule make money on the two other coins with real volume (monthly events of about $1M each)?
+
+Markets
+   Closed markets, June to November 2026, for Solana and XRP: "what price will X hit in <month>",
+   "what price will X hit <week>", and "X above ___ on <date>". Other coins trade under $40k a month and are left out.
+
+Model
+   The trial 13 formulas, unchanged: lognormal with no drift for "above"; the reflection formula for a touch.
+   Spot: Coinbase minute close just before the trade. Markets already touched are skipped.
+   Volatility: these coins have no implied-volatility index and no free history of their option chains. So
+   sigma = Deribit's ETH volatility index (last completed hour) x ratio, where ratio = the coin's realised
+   volatility over the trailing 30 days of hourly returns divided by ETH's over the same hours. Everything in it is
+   known before the trade.
+
+Rule (one, fixed)
+   Each taker trade is a price that was available. Buy the side the taker bought when
+   model value - price - fee >= 0.05. Hold to resolution. Price 0.03 to 0.97, at least $5, at least a minute
+   before the end. One signal per market, side and day (the first).
+
+Pass mark
+   Mean return per dollar above zero with t >= 3 on weekly clusters, positive in both halves of the weeks,
+   and at least 100 signals. Coins pooled; each coin is also shown, without a pass mark of its own.
+   No other threshold, family cut or volatility choice will be tried. This is one try.
+
+Known weakness
+   The live rule reads each strike's volatility from the option chain; this test uses a proxy. A pass would earn
+   a paper run with the real chain, not real money. A fail may be the proxy's fault and proves less.
