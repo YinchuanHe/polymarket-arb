@@ -40,7 +40,7 @@ def test_runners_are_built_from_records_with_their_state_under_the_id(tmp_path):
     assert isinstance(opt1, Taker) and opt1.cfg == TakerConfig() and opt1.out == tmp_path / "opt1"
     assert isinstance(farm2, Paper) and farm2.cfg == FARM and farm2.out == tmp_path / "farm2"
     assert (opt1.version, farm2.version) == (SHIPPED["opt1"].version, SHIPPED["farm2"].version)
-    with pytest.raises(ValueError, match="retired, not paper"):
+    with pytest.raises(ValueError, match="retired, so nothing trades it"):
         SHIPPED["run2"].paper(None, tmp_path)
 
 
@@ -61,7 +61,8 @@ def test_equity_snapshots_carry_the_version_that_produced_them(tmp_path):
 
 @pytest.mark.parametrize("record, message", [
     (options(kind="momentum"), "kind must be one of"),
-    (options(stage="live"), "stage must be one of"),
+    (options(stage="trading"), "stage must be one of"),
+    (options(kind="farm", stage="live"), "kind farm has no live runner"),
     (options(id="Opt 9"), "lowercase letters"),
     (options(params=None), "a paper record needs params"),
     (options(params={**options()["params"], "edge": 0.1}), r"unknown \['edge'\]"),
@@ -127,6 +128,14 @@ def test_a_kinds_modules_include_everything_its_code_imports(kind):
     """Otherwise an edit to an imported module could change behaviour without changing the version."""
     modules = set(KINDS[kind].modules)
     orchestration = {"registry.py", "status.py"}  # run loop and read-only view: they decide nothing
+    for name in modules:
+        assert relative_imports(name) - orchestration <= modules, name
+
+
+@pytest.mark.parametrize("kind", sorted(k for k in KINDS if KINDS[k].live))
+def test_a_live_version_covers_everything_the_live_code_imports(kind):
+    modules = set(KINDS[kind].modules) | set(KINDS[kind].live)
+    orchestration = {"registry.py", "source.py", "status.py"}  # reading the registry decides nothing about trades
     for name in modules:
         assert relative_imports(name) - orchestration <= modules, name
 

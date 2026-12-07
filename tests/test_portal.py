@@ -129,3 +129,29 @@ def test_worker_snapshot_is_write_only_and_stale_heartbeats_are_rejected(tmp_pat
         server.shutdown()
         server.server_close()
         thread.join()
+
+
+def test_each_live_strategy_has_its_own_journal_and_the_dashboard_totals_them(tmp_path, monkeypatch):
+    from pmarb import worker_monitor
+    from portal.telemetry import validate
+
+    for name, funding, points in (("opt1", 100, [(1000, 101.0), (1100, 102.0)]), ("opt2", 50, [(1050, 49.0)])):
+        directory = tmp_path / "live" / name
+        directory.mkdir(parents=True)
+        journal = Journal(directory / "options.sqlite")
+        for ts, equity in points:
+            journal.save({"run": f"{name}-live-1", "positions": {}, "pending": None, "halt": "",
+                          "funding": funding * 1_000_000, "peak": funding * 1_000_000, "plan": {"tier": 1}},
+                         "equity", {"equity": equity, "ts": ts})
+        journal.close()
+    (tmp_path / "live" / "opt3").mkdir()  # a strategy directory before activation has no journal
+    data = Sources(tmp_path, {}, clock=lambda: 1150).live()
+    assert [(s["name"], s["pnl"], s["status"]) for s in data["strategies"]] == [("opt1", 2.0, "running"),
+                                                                              ("opt2", -1.0, "running")]
+    assert data["equity"] == [{"ts": 1050, "equity": 150.0}, {"ts": 1100, "equity": 151.0}] and data["status"] == "running"
+    monkeypatch.setattr(worker_monitor, "preflight", lambda country: {"status": "eligible", "country": "HK"})
+    sent = worker_monitor.snapshot(tmp_path, "hk-options", "HK", 1150)  # what the worker sends the portal
+    assert validate(sent, "hk-options", 1150)["live"]["strategies"][1]["name"] == "opt2"
+    sent["live"]["strategies"][0]["name"] = "../opt1"
+    with pytest.raises(ValueError, match="invalid strategy summary"):
+        validate(sent, "hk-options", 1150)

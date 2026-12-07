@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install or update the worker on an Ubuntu host from /tmp/polytrading-worker-source.tar.gz.
-# Installs the monitor unit only. The live unit is installed but never enabled or started here.
+# Installs the monitor unit only. The live unit template is installed but no instance is enabled or started here.
 set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
@@ -11,13 +11,17 @@ if ! id polytrading >/dev/null 2>&1; then
 fi
 sudo install -d -m 0755 /opt/polytrading
 sudo install -d -m 0750 /etc/polytrading
-sudo install -d -o polytrading -g polytrading -m 0750 /var/lib/polytrading
+sudo install -d -o polytrading -g polytrading -m 0750 /var/lib/polytrading /var/lib/polytrading/live
 sudo tar -xzf /tmp/polytrading-worker-source.tar.gz --no-same-owner -C /opt/polytrading
 rm -f /tmp/polytrading-worker-source.tar.gz
 [ -x /opt/polytrading/.venv/bin/python ] || sudo python3 -m venv /opt/polytrading/.venv
 sudo /opt/polytrading/.venv/bin/python -m pip install --quiet -r /opt/polytrading/requirements.txt -r /opt/polytrading/requirements-live.txt
 sudo install -m 0644 /opt/polytrading/deploy/hk-worker/polytrading-monitor.service /etc/systemd/system/polytrading-monitor.service
-sudo install -m 0644 /opt/polytrading/deploy/hk-worker/polytrading-live.service /etc/systemd/system/polytrading-live.service
+sudo install -m 0644 /opt/polytrading/deploy/hk-worker/polytrading-live@.service /etc/systemd/system/polytrading-live@.service
+# The single live unit of the first layout was never enabled; one wallet per strategy replaces it.
+if ! systemctl is-enabled --quiet polytrading-live.service 2>/dev/null && ! systemctl is-active --quiet polytrading-live.service; then
+    sudo rm -f /etc/systemd/system/polytrading-live.service
+fi
 sudo systemctl daemon-reload
 echo "Preflight from the instance:"
 sudo -u polytrading bash -c 'cd /opt/polytrading && env PMARB_EXECUTION_COUNTRY=HK .venv/bin/python -m pmarb.worker_monitor preflight' || true

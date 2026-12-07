@@ -11,6 +11,7 @@ from contextlib import closing
 MAX_BYTES = 96_000
 PATH = "/api/worker-telemetry"
 FRESH_SECONDS = 120
+STRATEGY = re.compile(r"Options|[a-z0-9][a-z0-9-]{0,39}")  # a registry record id, or the first layout's single journal
 LIVE_STATES = {"unconfigured", "waiting", "running", "halted", "stale", "reconciling"}
 
 
@@ -46,7 +47,7 @@ def validate(payload: dict, worker: str, now: int) -> dict:
     keys(live, "status equity orders strategies")
     if live["status"] not in LIVE_STATES:
         raise ValueError("invalid execution status")
-    for name, maximum in (("equity", 300), ("orders", 35), ("strategies", 1)):
+    for name, maximum in (("equity", 300), ("orders", 35), ("strategies", 10)):
         if not isinstance(live[name], list) or len(live[name]) > maximum:
             raise ValueError("too many monitoring rows")
     for row in live["equity"]:
@@ -63,7 +64,7 @@ def validate(payload: dict, worker: str, now: int) -> dict:
         number(row["shares"])
     for row in live["strategies"]:
         keys(row, "name run status pnl exposure drawdown last_fill latest tier")
-        if (row["name"] != "Options" or row["status"] not in LIVE_STATES or not isinstance(row["run"], str)
+        if (not isinstance(row["name"], str) or not STRATEGY.fullmatch(row["name"]) or row["status"] not in LIVE_STATES or not isinstance(row["run"], str)
                 or not re.fullmatch("[A-Za-z0-9_-]{1,100}", row["run"]) or type(row["tier"]) is not int
                 or not 1 <= row["tier"] <= 100):
             raise ValueError("invalid strategy summary")

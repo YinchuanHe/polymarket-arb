@@ -1,0 +1,15 @@
+# One instance per live strategy: polytrading-live@<record id>. Each has its own wallet credentials in
+# /etc/polytrading/live-<id>.env and its own journal in /var/lib/polytrading/live/<id>/.
+# Start an instance only after its tier was activated on this host (worker.py activate).
+[Unit]
+Description=PolyTrading live strategy %i
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=polytrading
+WorkingDirectory=/opt/polytrading
+Environment=PMARB_EXECUTION_COUNTRY=HK PMARB_LIVE=yes
+EnvironmentFile=/etc/polytrading/live-%i.env
+ExecStartPre=/opt/polytrading/.venv/bin/python -m pmarb.worker_monitor preflight
+ExecStart=/opt/polytrading/.venv/bin/python -m pmarb.live_options --root /var/lib/polytrading/live run %i

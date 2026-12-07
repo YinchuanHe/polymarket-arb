@@ -8,7 +8,7 @@ from urllib.request import ProxyHandler, build_opener
 
 import pytest
 
-from pmarb.live_options import qualify
+from pmarb.live_options import authorize, qualify
 from pmarb.pipeline import Checkout, Status, add, approve, retune, stage, trial_score, trial_start
 from pmarb.registry import status_runs
 from pmarb.status import serve
@@ -73,6 +73,8 @@ def test_records_are_added_retuned_and_moved_by_pushed_commits(repo):
     (lambda c: add(c, {"id": "opt1", "kind": "options", "stage": "retired"}), "already exists"),
     (lambda c: stage(c, "opt1", "paper"), "already paper"),
     (lambda c: stage(c, "run2", "paper"), "a paper record needs params"),
+    (lambda c: stage(c, "opt1", "live"), "live without an approval of a trial of opt1"),
+    (lambda c: stage(c, "farm2", "live"), "kind farm has no live runner"),
 ])
 def test_bad_changes_are_refused_before_anything_is_pushed(repo, change, message):
     head = git(repo, "rev-parse", "origin/registry")
@@ -137,7 +139,7 @@ def test_a_trial_needs_a_live_unhalted_run_of_that_record(repo, changes, message
         view["latest"]["ts"] = changes["ts"]
     with opened(repo) as c, pytest.raises(ValueError, match=message):
         trial_start(c, FakeStatus(view), "opt1-w3", "opt1", "paper-trials", 72, "equity", 300, 2_000_000_000)
-    with opened(repo) as c, pytest.raises(ValueError, match="not a paper-stage record"):
+    with opened(repo) as c, pytest.raises(ValueError, match="not a record the paper service trades"):
         trial_start(c, FakeStatus(view), "run2-w1", "run2", "paper-trials", 72, "equity", 300, 2_000_000_000)
 
 
@@ -225,6 +227,13 @@ def test_an_approval_rests_on_an_eligible_report_and_reads_as_live_options_expec
     assert qualify(trial, rows, approval, None, 300_000)["plan"]["capital_limit"] == 100
     with opened(repo) as c, pytest.raises(ValueError, match="already has an approval"):
         approve(c, "opt1-w3", 100, 20)
+    with opened(repo) as c:
+        stage(c, "opt1", "live")
+    # what the execution host checks before activating: the evidence trial-score kept, against the recorded digests
+    decision, record = authorize(remote_registry(repo), "opt1", "opt1-w3", 100, 20, None, 300_000,
+                                 tmp_path / "evidence" / "opt1-w3")
+    assert decision["plan"] == {k: v for k, v in approval.items() if k not in ("trial", "trial_start_ts")}
+    assert record.stage == "live" and record.version == trial.version
 
 
 def test_a_failed_trial_cannot_be_approved(repo, paper, tmp_path):

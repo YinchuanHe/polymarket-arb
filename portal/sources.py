@@ -31,6 +31,21 @@ def status_for(stamp: int, now: int, halted: bool = False) -> str:
     return "halted" if halted else "running" if -30 <= now - stamp <= 120 else "stale"
 
 
+def combined(series: list[list[dict]]) -> list[dict]:
+    """Total live equity at each snapshot once every strategy has reported one; the newest 300 points."""
+    series = [rows for rows in series if rows]
+    if len(series) < 2:
+        return series[0] if series else []
+    latest, total = {}, []
+    for ts, index, equity in sorted((row["ts"], i, row["equity"]) for i, rows in enumerate(series) for row in rows):
+        latest[index] = equity
+        if len(latest) == len(series):
+            if total and total[-1]["ts"] == ts:
+                total.pop()
+            total.append({"ts": ts, "equity": round(sum(latest.values()), 6)})
+    return total[-300:]
+
+
 class Sources:
     def __init__(self, data: Path, env=None, clock=time.time):
         self.data = data
@@ -141,16 +156,38 @@ class Sources:
         result["worker"] = {k: snapshot[k] for k in ("worker", "sent_at", "preflight", "fresh")}
         return result
 
+    def journals(self) -> list[tuple[str, Path]]:
+        """Live journals: one per strategy at live/<id>/options.sqlite, and the first layout's single journal."""
+        found = [("Options", self.data / "options-live" / "options.sqlite")]
+        found += [(path.parent.name, path) for path in sorted((self.data / "live").glob("*/options.sqlite"))]
+        return [(name, path) for name, path in found if path.is_file()]
+
     def local_live(self, orders: bool = False) -> dict:
-        path = self.data / "options-live" / "options.sqlite"
-        if not path.is_file():
+        journals = self.journals()
+        if not journals:
             return {"status": "unconfigured", "strategies": [], "equity": [], "orders": []}
+        strategies, series, activity = [], [], []
+        for name, path in journals:
+            read = self.journal(name, path, orders)
+            if read is not None:
+                strategies.append(read[0])
+                series.append(read[1])
+                activity += read[2]
+        if not strategies:
+            return {"status": "waiting", "strategies": [], "equity": [], "orders": []}
+        states = {strategy["status"] for strategy in strategies}
+        status = next(state for state in ("halted", "reconciling", "stale", "running", "waiting") if state in states)
+        activity.sort(key=lambda event: event["ts"], reverse=True)
+        return {"status": status, "equity": combined(series), "orders": activity[:35], "strategies": strategies}
+
+    def journal(self, name: str, path: Path, orders: bool):
+        """One strategy's summary, equity rows (oldest first) and recent order activity, or None before activation."""
         uri = path.resolve().as_uri() + "?mode=ro"
         db = sqlite3.connect(uri, uri=True, timeout=2)
         try:
             state = db.execute("SELECT body FROM state WHERE id = 1").fetchone()
             if not state:
-                return {"status": "waiting", "strategies": [], "equity": [], "orders": []}
+                return None
             state = json.loads(state[0])
             rows = [json.loads(row[0]) for row in db.execute(
                 "SELECT body FROM events WHERE kind = 'equity' ORDER BY rowid DESC LIMIT 300")]
@@ -175,10 +212,9 @@ class Sources:
                                      "shares": abs(event.get("shares_delta", 0)) / 1_000_000})
                 if last_fill is not None and (not orders or len(activity) >= 35):
                     break
-            return {"status": status, "equity": rows[::-1], "orders": activity, "strategies": [
-                {"name": "Options", "run": state["run"], "status": status, "pnl": pnl, "exposure": exposure,
-                 "drawdown": drawdown, "last_fill": last_fill, "latest": latest, "tier": state["plan"]["tier"]}
-            ]}
+            return ({"name": name, "run": state["run"], "status": status, "pnl": pnl, "exposure": exposure,
+                     "drawdown": drawdown, "last_fill": last_fill, "latest": latest, "tier": state["plan"]["tier"]},
+                    rows[::-1], activity)
         finally:
             db.close()
 

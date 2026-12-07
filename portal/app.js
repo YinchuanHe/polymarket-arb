@@ -132,13 +132,17 @@ function chart(key, rows, emptyMessage) {
 }
 
 function renderLive(data) {
-  const current = data.strategies[0];
-  text("live-pnl", signed(current?.pnl));
-  text("live-capital", money(current?.exposure));
-  text("live-count", current ? Number(["running", "reconciling"].includes(current.status)) : "—");
-  text("live-stamp", stamp(current?.latest?.ts));
-  text("last-fill", stamp(current?.last_fill));
-  text("live-tier", current ? "Tier " + current.tier : "—");
+  const runs = data.strategies;
+  const current = runs[0];
+  const total = (key) => runs.some((run) => Number.isFinite(run[key]))
+    ? runs.reduce((sum, run) => sum + (Number.isFinite(run[key]) ? run[key] : 0), 0) : null;
+  const newest = (pick) => runs.map(pick).filter(Number.isFinite).reduce((a, b) => Math.max(a, b), -Infinity);
+  text("live-pnl", signed(total("pnl")));
+  text("live-capital", money(total("exposure")));
+  text("live-count", current ? runs.filter((run) => ["running", "reconciling"].includes(run.status)).length : "—");
+  text("live-stamp", stamp(newest((run) => run.latest?.ts)));  // -Infinity when there is none, shown as a dash
+  text("last-fill", stamp(newest((run) => run.last_fill)));
+  text("live-tier", current ? [...new Set(runs.map((run) => "Tier " + run.tier))].join(", ") : "—");
   setStatus("live-status", data.status);
   const worker = data.worker;
   setStatus("worker-status", worker?.fresh ? "running" : worker ? "stale" : "unconfigured",

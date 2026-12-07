@@ -68,36 +68,30 @@ python -m pmarb.promotion TRIAL.json EQUITY.jsonl --capital 100 --loss-limit 20
 
 ### Live options execution
 
-`pmarb.live_options` uses the options paper runner's market selection and decision rules, then sends price-protected fill-and-kill orders through the Polymarket SDK. The live runner starts with the dedicated wallet's own cash and positions. Paper positions stay on Railway.
+`pmarb.live_options` trades a strategy record with real money. It uses the paper runner's market selection and decision rules with the record's params, scales the record's money (`start_cash`, stakes and caps) from the paper capital it was tried with to the approved capital, and sends price-protected fill-and-kill orders through the Polymarket SDK. Each live strategy has its own wallet, its own journal under `<root>/<id>/` and, on the Hong Kong worker, its own systemd unit `polytrading-live@<id>`. Paper positions stay on Railway.
 
-The first activation requires the completed 72-hour paper trial, its version-verified equity export, and a matching approval. The approval JSON has these fields.
+A strategy goes live in four steps, each a separate decision:
 
-```json
-{
-  "strategy": "options",
-  "tier": 1,
-  "qualified_run": "opt1",
-  "qualified_version": "<paper deployment commit>",
-  "trial_start_ts": 1796316033,
-  "capital_limit": 100,
-  "loss_limit": 20
-}
-```
-
-When eligible, use a dedicated, funded Polymarket Deposit Wallet and the credentials documented in `pmarb.orders`. The runner requires a direct connection and checks eligibility before initializing the SDK.
+1. `python -m pmarb.pipeline approve TRIAL --capital 100 --loss-limit 20` records the owner's approval of a qualifying trial in the registry.
+2. `python -m pmarb.pipeline stage ID live` moves the record to stage `live`. The registry refuses a live record without an approval of one of its trials. The paper service keeps paper trading it.
+3. `activate` on the execution host funds the tier. It reads the registry and restates the approved limits, which is the confirmation an approval on the public registry branch needs before it releases money. A first tier also checks the trial's evidence against the digests in the recorded report, re-assesses it, and requires the record to have, with the host's code, the version the trial observed.
+4. `run`, or starting the worker's unit, trades it.
 
 ```bash
 pip install -r requirements.txt -r requirements-live.txt
-PMARB_LIVE=yes python -m pmarb.live_options activate TRIAL.json APPROVAL.json --paper-equity EQUITY.jsonl \
-    --paper-fills FILLS.jsonl --paper-positions STATUS.json   # when the trial uses opened_in_window scoring
-PMARB_LIVE=yes python -m pmarb.live_options run
-python -m pmarb.live_options status
-python -m pmarb.live_options equity > live-equity.jsonl
+PMARB_LIVE=yes python -m pmarb.live_options activate opt1 opt1-w3 --capital 100 --loss-limit 20 --evidence data/trials/opt1-w3
+PMARB_LIVE=yes python -m pmarb.live_options run opt1
+python -m pmarb.live_options status opt1
+python -m pmarb.live_options equity opt1 > live-equity.jsonl
 ```
 
-The capital cap limits funding and open purchase cost. The loss budget sets a cash floor against total loss of held shares. A drawdown to the loss limit halts further orders on the next observed valuation. The runner reserves fees, records each intent before submitting it, and advances only after settlement and matching wallet balances. A `STOP` file under the live output directory halts further orders. A lost submission acknowledgement leaves the runner halted with the intent in its SQLite journal for manual reconciliation.
+When eligible, use a dedicated, funded Polymarket Deposit Wallet per strategy and the credentials documented in `pmarb.orders`. The runner requires a direct connection and checks eligibility before initializing the SDK. On the worker, use `deploy/hk-worker/azure/worker.py activate` and `start` ([runbook](docs/HK_WORKER.md#activate-live-execution)).
 
-For a higher tier, build the trial manifest from an observation window in the current live journal and record explicit new limits in a matching approval. Stop the current runner and call `activate` again using the same directory and wallet, this time omitting `--paper-equity`. Activation evaluates the journal's live equity and carries forward cash and positions. The runner fingerprints the strategy and execution files. A code change requires operator review before reusing the journal.
+The capital cap limits funding and open purchase cost. The loss budget sets a cash floor against total loss of held shares. A drawdown to the loss limit halts further orders on the next observed valuation. The runner reserves fees, records each intent before submitting it, and advances only after settlement and matching wallet balances. A lost submission acknowledgement leaves the runner halted with the intent in its SQLite journal for manual reconciliation.
+
+While running, the runner reads the registry every five minutes and trades only while the newest valid snapshot has the record at stage `live` with the params it was activated with. Otherwise it pauses: it settles an order already sent, sends nothing new and holds its positions. Moving the record back to `live` resumes it within the activated tier. A registry change can pause or resume a tier but never enlarge it, because the limits and params are pinned in the journal at activation. A `STOP` file in the strategy's directory halts it for good. The journal also pins the strategy's live version, its version plus the live execution modules, so a code change that alters it stops the runner until fresh evidence and a new activation.
+
+For a higher tier, the trial is an observation window in the strategy's own live journal, recorded in the registry with `tier`, `current_capital` and `max_drawdown`, and approved as before. Stop the runner and call `activate` again without `--evidence`. Activation evaluates the journal's live equity and carries forward cash and positions. `pmarb.pipeline trial-start` opens paper trials only, so a live-tier trial manifest is written by hand for now.
 
 ## Discovery scanner
 
@@ -155,14 +149,14 @@ It polls over REST every 20 seconds, so it reacts slower than a live bot would. 
 
 ### Strategy records
 
-A strategy is a kind plus a record. The kind is code, registered in `pmarb/registry.py`: its parameter type, its paper runner, and the modules whose source decides its behaviour (`options`, `farm`, `spread`). The record is data: one JSON file in the `strategies/` folder of the [`registry` branch](https://github.com/YinchuanHe/polymarket-arb/tree/registry), named after its id:
+A strategy is a kind plus a record. The kind is code, registered in `pmarb/registry.py`: its parameter type, its paper runner, the modules whose source decides its behaviour, and for a kind that can trade live, the modules that execute it (`options`, `farm`, `spread`). The record is data: one JSON file in the `strategies/` folder of the [`registry` branch](https://github.com/YinchuanHe/polymarket-arb/tree/registry), named after its id:
 
 ```json
 {"id": "opt1", "kind": "options", "stage": "paper", "aliases": ["options"], "params": {"edge_in": 0.05, "...": "every parameter"}}
 ```
 
 - The id names the strategy's state directory (`data/paper/<id>/`) and its status API run.
-- `stage` is `paper` (the paper service trades it) or `retired` (its history is served; nothing trades).
+- `stage` is `paper` (the paper service trades it), `live` (the paper service still trades it, and the execution host may trade it with real money under a tier activated there; see [Live options execution](#live-options-execution)) or `retired` (its history is served; nothing trades). A live record needs an approval in the registry, and its kind needs a live runner; `options` has one.
 - `params` lists every parameter of the kind, so the record states exactly what runs and a changed default in code cannot alter it.
 
 A strategy's version is a hash of its kind's modules and its params, shown by `list` and `/status` and written into every equity snapshot. Changing a kind's modules gives every record of that kind a new version, which has to earn promotion again. Deploying changes to anything else, including other kinds, leaves the version unchanged. A test (`tests/test_registry.py`) checks that each kind's module list covers everything its code imports.
@@ -173,6 +167,7 @@ The registry branch also holds trial manifests (`trials/`), recorded trial repor
 python -m pmarb.pipeline show                            # records, trials, reports, approvals, recent changes
 python -m pmarb.pipeline retune opt1 opt2 edge_in=0.06   # a new paper record from opt1's params
 python -m pmarb.pipeline stage opt2 retired              # stop paper trading it
+python -m pmarb.pipeline stage opt1 live                 # allow live trading under a tier activated on the worker
 python -m pmarb.pipeline add RECORD.json                 # a new record, for example of a new kind
 ```
 
@@ -182,7 +177,7 @@ Add `--dry-run` to see the change without pushing it. `python -m pmarb.registry 
 
 ### Isolated Railway deployment
 
-The Docker image runs `pmarb.registry run`, which trades every paper-stage record in the registry (`$REGISTRY`, default `github:YinchuanHe/polymarket-arb#registry`) and stores results under `/data/paper/<id>`, with the last good registry snapshot in `/data/paper/registry.json`. Deploy the `trading-pipeline` branch to its own Railway service with a dedicated volume mounted at `/data`. Use a separate service and volume when evaluating changes alongside an active trial.
+The Docker image runs `pmarb.registry run`, which paper-trades every paper- and live-stage record in the registry (`$REGISTRY`, default `github:YinchuanHe/polymarket-arb#registry`) and stores results under `/data/paper/<id>`, with the last good registry snapshot in `/data/paper/registry.json`. Deploy the `trading-pipeline` branch to its own Railway service with a dedicated volume mounted at `/data`. Use a separate service and volume when evaluating changes alongside an active trial.
 
 ### Pipeline monitor
 
@@ -190,7 +185,7 @@ The portal is a separate read-only service. Its dashboard and order journal show
 
 Build with `portal/` as the Docker context. Set `PORTAL_PASSWORD` to a strong secret of at least 24 characters and sign in as `operator`. Set `PORTAL_ORIGINAL_URL` and `PORTAL_ISOLATED_URL` to the paper workers' private status origins, with their matching `PORTAL_ORIGINAL_TOKEN` and `PORTAL_ISOLATED_TOKEN` stored server-side. Strategies, trials, trial reports, approvals and registry changes come from the paper services' `/registry`. Venue eligibility comes from the Hong Kong worker's latest heartbeat.
 
-The portal reads sources under `PORTAL_DATA_DIR` (default `/data`). Provide the live SQLite journal at `options-live/options.sqlite`, discovery scan exports as `scans-*.jsonl`, and history replay exports under `replay/`. SQLite snapshots transferred between hosts must be consistent database backups. Paper equity charts show the latest snapshots from the status API. Final trial results use the report recorded in the registry.
+The portal reads sources under `PORTAL_DATA_DIR` (default `/data`). Provide each live strategy's SQLite journal at `live/<id>/options.sqlite` (or the first layout's single journal at `options-live/options.sqlite`), discovery scan exports as `scans-*.jsonl`, and history replay exports under `replay/`. SQLite snapshots transferred between hosts must be consistent database backups. Paper equity charts show the latest snapshots from the status API. Final trial results use the report recorded in the registry.
 
 ### Watching a remote run
 

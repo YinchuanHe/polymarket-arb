@@ -15,6 +15,7 @@ than the trial's fails the trial: the strategy that produced the evidence change
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 from collections import defaultdict
@@ -188,6 +189,11 @@ def assess(trial: Trial, rows: Iterable[dict], through_ts: int,
     if window is not None:
         report["opened_in_window"] = window
     return report
+
+
+def digest(rows) -> str:
+    """SHA-256 of rows as sorted-key JSON lines: how recorded reports identify the evidence they assessed."""
+    return hashlib.sha256("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows).encode()).hexdigest()
 
 
 def next_tier(report: dict, trial: Trial, capital: float, loss_limit: float) -> dict:
