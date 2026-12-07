@@ -66,6 +66,21 @@ def account(tmp_path):
     journal.close()
 
 
+def test_a_first_tier_names_how_far_the_wallet_is_from_its_approved_capital(tmp_path):
+    journal, broker = Journal(tmp_path / "orders.db"), Broker()
+    broker.balance = units("1000.04185")
+    with pytest.raises(ValueError, match=r"holds \$1,000.04, more than the \$100.00 approved; move at least \$900.05 out"):
+        activate(journal, broker, report(), NOW, RECORD)
+    broker.balance = 0
+    with pytest.raises(ValueError, match=r"holds no USDC; fund it with up to \$100.00"):
+        activate(journal, broker, report(), NOW, RECORD)
+    broker.balance, broker.tokens = units(100), {"yes": units(1)}
+    with pytest.raises(ValueError, match="holds positions"):
+        activate(journal, broker, report(), NOW, RECORD)
+    assert journal.load() is None
+    journal.close()
+
+
 def test_buy_no_and_sell_no_with_price_limits_and_confirmed_wallet_deltas(account):
     journal, broker = account
     live = LiveOptions(journal, broker, Api())
