@@ -55,8 +55,8 @@
 
     <section data-page="trials" aria-label="Paper trials" hidden>
       <div class="summary">
-        <section class="panel metric"><small>Original trial elapsed</small><div class="value numeric" data-trial-elapsed>—</div><small data-trial-deadline></small></section>
-        <section class="panel metric"><small>Original trial net P&amp;L</small><div class="value numeric" data-trial-pnl>—</div><small data-trial-baseline></small></section>
+        <section class="panel metric"><small>Trial elapsed</small><div class="value numeric" data-trial-elapsed>—</div><small data-trial-deadline></small></section>
+        <section class="panel metric"><small>Trial net P&amp;L</small><div class="value numeric" data-trial-pnl>—</div><small data-trial-baseline></small></section>
         <section class="panel metric"><small>Paper feeds running</small><div class="value numeric" data-trial-count>—</div></section>
       </div>
       <div class="split">
@@ -64,7 +64,7 @@
           <div class="heading-row"><div><h2 data-trial-chart-title>Paper equity</h2><small>Recent snapshots from the selected run</small></div></div>
           <div class="controls block-gap">
             <label class="source">Service <select data-source aria-label="Paper service"><option value="original">paper-trials</option><option value="isolated">paper-validation</option></select></label>
-            <label class="source">Strategy <select data-run aria-label="Paper strategy"><option value="options">Options</option><option value="farm">Reward farm</option></select></label>
+            <label class="source">Strategy <select data-run aria-label="Paper strategy"></select></label>
             <label class="source">View <select data-trial-view aria-label="Paper data view"><option value="equity">Equity</option><option value="activity">Fills &amp; positions</option></select></label>
           </div>
           <div class="empty-curve" data-trial-empty><div>Awaiting paper equity data</div></div>
@@ -75,7 +75,10 @@
           </div>
         </section>
         <section class="panel section">
-          <div class="heading-row"><h2>Original trial · promotion</h2><span class="status" data-evidence-status>Waiting</span></div>
+          <div class="heading-row"><h2>Promotion</h2><span class="status" data-evidence-status>Waiting</span></div>
+          <div class="controls block-gap">
+            <label class="source">Trial <select data-trial aria-label="Trial"></select></label>
+          </div>
           <ul class="gate-list">
             <li class="gate"><span>Observation window</span><span class="status" data-trial-window>—</span></li>
             <li class="gate"><span>Trial version</span><span class="status" data-trial-version>—</span></li>
@@ -85,7 +88,9 @@
           <div class="limit"><span data-trial-cap></span><span data-trial-loss></span></div>
         </section>
       </div>
+      <section class="panel section service"><h2>Strategies</h2><div class="table-wrap" data-strategies></div></section>
       <section class="panel section service"><h2>Railway paper runs</h2><div class="table-wrap" data-paper-services></div></section>
+      <section class="panel section service"><h2>Registry changes</h2><div class="table-wrap" data-registry-log></div></section>
     </section>
 
     <section class="panel section" data-page="orders" hidden><h2>Live execution journal</h2><div class="table-wrap" data-order-list></div></section>

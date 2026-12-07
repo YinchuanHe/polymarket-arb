@@ -2,9 +2,9 @@
 
 A kind is a strategy implementation registered in KINDS: its parameter type, the paper runner that
 trades it, and the pmarb modules whose source decides its behaviour. Adding or changing a kind is a
-code change. Everything after that is a record change.
+code change. Everything after that is a registry change, which needs no deploy.
 
-A record is one JSON file in strategies/, named after its id:
+A record is one JSON file in the registry's strategies/ folder (pmarb/source.py), named after its id:
 
     {"id": "opt1", "kind": "options", "stage": "paper", "aliases": ["options"], "params": {...}, "note": "..."}
 
@@ -15,11 +15,12 @@ A record is one JSON file in strategies/, named after its id:
 - aliases are other status API names for the same run; "" is the API's default run.
 
 A strategy's version is a hash of its kind's modules and its params. Each equity snapshot carries the
-version that produced it. Retuning is a new record with a new id. Changing a kind's modules gives
-every record of that kind a new version; deploying anything else leaves versions unchanged.
+version that produced it. A record's params never change: retuning is a new record with a new id.
+Changing a kind's modules gives every record of that kind a new version; deploying anything else
+leaves versions unchanged. pmarb/pipeline.py has the commands that change the registry.
 
     python -m pmarb.registry list               # records, stages and versions
-    python -m pmarb.registry run [--cycles N]   # trade every paper-stage record and serve their status
+    python -m pmarb.registry run [--cycles N]   # trade every paper-stage record, following registry changes
     python -m pmarb.registry report             # summarise each record's paper log
 """
 
@@ -40,11 +41,12 @@ from typing import Callable
 
 from .api import Api
 from .paper import Paper
+from .promotion import Trial, next_tier
+from .source import DEFAULT, LOG, Snapshot, open_source
 from .strategy import Config
 from .taker import Taker, TakerConfig
 
 PACKAGE = Path(__file__).resolve().parent
-RECORDS = PACKAGE.parent / "strategies"
 STAGES = ("paper", "retired")
 FIXED = ("run", "strategy")  # config fields set from the record's id and kind, never from params
 FIELDS = {"id", "kind", "stage", "params", "aliases", "note"}
@@ -168,15 +170,14 @@ class Record:
         return KINDS[self.kind].paper(api, self.config, root / self.id, self.version, **deps)
 
 
-def load(directory: Path = RECORDS) -> list[Record]:
-    """Read and check every record in the directory. Ids and aliases must be unique."""
-    files = sorted(directory.glob("*.json"))
-    if not files:
-        raise ValueError(f"no strategy records in {directory}")
+def records_from(texts: dict[str, str]) -> list[Record]:
+    """Read and check records given as {file stem: JSON text}. Ids and aliases must be unique."""
+    if not texts:
+        raise ValueError("no strategy records")
     records, names = [], {}
-    for path in files:
+    for stem, text in sorted(texts.items()):
         try:
-            raw = json.loads(path.read_text())
+            raw = json.loads(text)
             if not isinstance(raw, dict) or set(raw) - FIELDS:
                 raise ValueError(f"fields must be among {sorted(FIELDS)}")
             aliases = raw.get("aliases", [])
@@ -184,28 +185,221 @@ def load(directory: Path = RECORDS) -> list[Record]:
                 raise ValueError("aliases must be a list")
             record = Record(raw.get("id"), raw.get("kind"), raw.get("stage"), raw.get("params"), tuple(aliases),
                             raw.get("note", ""))
-            if path.stem != record.id:
+            if stem != record.id:
                 raise ValueError(f"the file must be named {record.id}.json")
             for name in (record.id, *record.aliases):
                 if name in names:
                     raise ValueError(f"{name!r} is already used by {names[name]}")
                 names[name] = record.id
         except ValueError as error:
-            raise ValueError(f"{path.name}: {error}") from None
+            raise ValueError(f"{stem}.json: {error}") from None
         records.append(record)
     return records
 
 
-def run(traders: list, cycles: int | None) -> None:
-    """Poll every trader in turn, forever or for a fixed number of rounds."""
-    n = 0
-    while cycles is None or n < cycles:
-        t0 = time.time()
-        for trader in traders:
-            trader.step()
-        n += 1
-        if cycles is None or n < cycles:
-            time.sleep(max(0.0, min(t.cfg.poll_s for t in traders) - (time.time() - t0)))
+def load(directory: Path) -> list[Record]:
+    """Read and check every record in a directory of record files."""
+    files = sorted(Path(directory).glob("*.json"))
+    if not files:
+        raise ValueError(f"no strategy records in {directory}")
+    return records_from({path.stem: path.read_text() for path in files})
+
+
+def _objects(folder: dict[str, str], what: str) -> dict[str, dict]:
+    parsed = {}
+    for stem, text in folder.items():
+        try:
+            value = json.loads(text)
+        except ValueError as error:
+            raise ValueError(f"{what}/{stem}.json: {error}") from None
+        if not isinstance(value, dict):
+            raise ValueError(f"{what}/{stem}.json must hold an object")
+        parsed[stem] = value
+    return parsed
+
+
+@dataclass(frozen=True)
+class Registry:
+    """A checked registry snapshot: the records and everything recorded about them."""
+
+    commit: str
+    records: tuple[Record, ...]
+    trials: dict[str, Trial]
+    reports: dict[str, dict]
+    approvals: dict[str, dict]
+    log: tuple[dict, ...]
+
+    def record(self, name: str) -> Record | None:
+        """A record by id or alias."""
+        return next((r for r in self.records if name == r.id or name in r.aliases), None)
+
+    def view(self, log_rows: int = 50) -> dict:
+        return {
+            "commit": self.commit,
+            "records": [{**r.describe(), "aliases": list(r.aliases), "note": r.note} for r in self.records],
+            "trials": [dataclasses.asdict(t) for t in sorted(self.trials.values(), key=lambda t: t.start_ts)],
+            "reports": self.reports,
+            "approvals": self.approvals,
+            "log": list(self.log[-log_rows:]),
+        }
+
+
+def parse(snapshot: Snapshot) -> Registry:
+    """Check a whole registry snapshot. Any problem rejects all of it, so a service never runs half a change."""
+    records = records_from(snapshot.folder("strategies"))
+    ids = {r.id: r for r in records}
+    trials = {}
+    for stem, raw in _objects(snapshot.folder("trials"), "trials").items():
+        try:
+            trial = Trial(**raw)
+        except (TypeError, ValueError) as error:
+            raise ValueError(f"trials/{stem}.json: {error}") from None
+        record = ids.get(trial.run)
+        if trial.id != stem or not trial.service:
+            raise ValueError(f"trials/{stem}.json must have id {stem!r} and name its service")
+        if record is None or record.kind != trial.strategy:
+            raise ValueError(f"trials/{stem}.json observes {trial.run!r}, which is not a {trial.strategy} record")
+        trials[stem] = trial
+    reports = _objects(snapshot.folder("reports"), "reports")
+    for stem, report in reports.items():
+        if stem not in trials or report.get("trial") != dataclasses.asdict(trials[stem]):
+            raise ValueError(f"reports/{stem}.json must assess the trial manifest trials/{stem}.json as recorded")
+        if report.get("status") not in ("eligible", "failed", "incomplete"):
+            raise ValueError(f"reports/{stem}.json must record a finished assessment")
+    approvals = _objects(snapshot.folder("approvals"), "approvals")
+    for stem, approval in approvals.items():
+        trial, report = trials.get(stem), reports.get(stem)
+        if trial is None or (report or {}).get("status") != "eligible":
+            raise ValueError(f"approvals/{stem}.json must rest on an eligible report for trial {stem}")
+        try:
+            if any(type(approval.get(k)) not in (int, float) for k in ("capital_limit", "loss_limit")):
+                raise ValueError("capital_limit and loss_limit must be numbers")
+            expected = next_tier(report, trial, approval["capital_limit"], approval["loss_limit"])
+        except ValueError as error:
+            raise ValueError(f"approvals/{stem}.json: {error}") from None
+        expected.update(trial=stem, trial_start_ts=trial.start_ts)
+        if {k: approval.get(k) for k in expected} != expected:
+            raise ValueError(f"approvals/{stem}.json must name trial {stem}, its run, version, start and next tier")
+    log, last = [], 0
+    for n, line in enumerate(snapshot.files.get(LOG, "").splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            entry = json.loads(line)
+        except ValueError as error:
+            raise ValueError(f"{LOG} line {n}: {error}") from None
+        if (not isinstance(entry, dict) or type(entry.get("ts")) is not int or entry["ts"] < last
+                or not all(isinstance(entry.get(k), str) and entry[k] for k in ("action", "subject"))):
+            raise ValueError(f"{LOG} line {n} needs a ts no earlier than the line before, an action and a subject")
+        last = entry["ts"]
+        log.append(entry)
+    return Registry(snapshot.commit, tuple(records), trials, reports, approvals, tuple(log))
+
+
+class Service:
+    """The paper service: trades every paper-stage record of the newest valid registry snapshot.
+
+    It checks the source for a new commit every sync_every_s seconds. A snapshot that fails its checks is
+    ignored and the last good one keeps running; the last good snapshot is cached in <out>/registry.json
+    for restarts while the source is unreachable. A record's params are pinned to its state directory on
+    its first run (<out>/<id>/record.json): a record that comes back with other params is refused, since
+    a retune belongs under a new id.
+    """
+
+    def __init__(self, source, out: Path, api, sync_every_s: float = 300.0, clock=time.time, sleep=time.sleep, **deps):
+        self.source, self.out, self.api, self.sync_every_s = source, Path(out), api, sync_every_s
+        self.clock, self.sleep, self.deps = clock, sleep, deps
+        self.registry: Registry | None = None
+        self.runners: dict[str, object] = {}
+        self.refused: dict[str, str] = {}
+        self.error, self.synced_at, self.checked_at = "", None, None
+
+    @property
+    def cache(self) -> Path:
+        return self.out / "registry.json"
+
+    def sync(self) -> None:
+        """Run the source's newest snapshot if it is new and valid."""
+        self.checked_at = self.clock()
+        try:
+            commit = self.source.head()
+            if self.registry is None or commit != self.registry.commit:
+                snapshot = self.source.fetch(commit)
+                self.apply(parse(snapshot))
+                tmp = self.cache.with_suffix(".tmp")
+                tmp.write_text(snapshot.to_json())
+                tmp.replace(self.cache)
+            self.error, self.synced_at = "", self.clock()
+        except Exception as error:  # an unreachable or broken registry must not stop the strategies already running
+            self.error = f"{type(error).__name__}: {error}"
+            print(f"registry {self.source} not loaded: {self.error}", flush=True)
+            if self.registry is None and self.cache.exists():
+                try:
+                    self.apply(parse(Snapshot.from_json(self.cache.read_text())))
+                    print(f"running the cached registry at {self.registry.commit}", flush=True)
+                except Exception as cached:
+                    print(f"cached registry not loaded: {type(cached).__name__}: {cached}", flush=True)
+
+    def _pinned(self, record: Record) -> str:
+        """Why the record cannot run on its state directory, or "" if it can (pinning it on first use)."""
+        pin = self.out / record.id / "record.json"
+        mine = {"kind": record.kind, "params": record.params}
+        if pin.exists():
+            stored = json.loads(pin.read_text())
+            if stored != json.loads(json.dumps(mine)):
+                return "its params differ from those its state was started with; retune under a new id"
+            return ""
+        pin.parent.mkdir(parents=True, exist_ok=True)
+        pin.write_text(json.dumps(mine, indent=2, sort_keys=True) + "\n")
+        return ""
+
+    def apply(self, registry: Registry) -> None:
+        runners, refused = {}, {}
+        for record in registry.records:
+            if record.stage != "paper":
+                continue
+            current = self.runners.get(record.id)
+            if current is not None and current.version == record.version:
+                runners[record.id] = current
+                continue
+            reason = self._pinned(record)
+            if reason:
+                refused[record.id] = reason
+                print(f"strategy {record.id} refused: {reason}", flush=True)
+                continue
+            runners[record.id] = record.paper(self.api, self.out, **self.deps)
+        before = self.registry.commit if self.registry else "-"
+        for record in registry.records:
+            state = "running" if record.id in runners else "refused" if record.id in refused else record.stage
+            print(f"strategy {record.id} kind={record.kind} {state} version={record.version or '-'}", flush=True)
+        print(f"registry {before} -> {registry.commit}", flush=True)
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.registry, self.runners, self.refused = registry, runners, refused
+
+    def runs(self) -> dict:
+        return status_runs(list(self.registry.records), self.out) if self.registry else {}
+
+    def view(self) -> dict:
+        """What the service runs, for the status API's /registry."""
+        base = self.registry.view() if self.registry else {"commit": None, "records": [], "trials": [], "reports": {},
+                                                            "approvals": {}, "log": []}
+        return {"source": str(self.source), **base, "synced_at": self.synced_at, "error": self.error,
+                "running": sorted(self.runners), "refused": dict(self.refused)}
+
+    def run(self, cycles: int | None = None) -> None:
+        """Poll every running record in turn, forever or for a fixed number of rounds."""
+        n = 0
+        while cycles is None or n < cycles:
+            started = self.clock()
+            if self.checked_at is None or started - self.checked_at >= self.sync_every_s:
+                self.sync()
+            runners = list(self.runners.values())
+            for runner in runners:
+                runner.step()
+            n += 1
+            if cycles is None or n < cycles:
+                poll = min((r.cfg.poll_s for r in runners), default=min(60.0, self.sync_every_s))
+                self.sleep(max(0.0, poll - (self.clock() - started)))
 
 
 def report(out: Path, cfg) -> str:
@@ -246,40 +440,42 @@ def status_runs(records: list[Record], root: Path) -> dict:
 def main() -> None:
     p = argparse.ArgumentParser(description="Strategy records: list them, or run the paper-stage ones (no real orders)")
     p.add_argument("command", nargs="?", choices=("run", "list", "report"), default="run")
-    p.add_argument("--strategies", type=Path, default=RECORDS, help="directory of strategy records")
+    p.add_argument("--registry", default=os.environ.get("REGISTRY", DEFAULT),
+                   help=f"registry directory or github:OWNER/REPO#BRANCH (default $REGISTRY or {DEFAULT})")
     p.add_argument("--out", type=Path, default=Path("data/paper"), help="paper state root; each record uses <out>/<id>")
     p.add_argument("--cycles", type=int, help="stop after this many polls")
+    p.add_argument("--sync-every", type=float, default=300.0, help="seconds between checks for a new registry commit")
     p.add_argument("--report", action="store_true", help=argparse.SUPPRESS)  # the old pmarb.paper flag
     args = p.parse_args()
     try:
-        records = load(args.strategies)
-    except (OSError, ValueError) as error:
+        source = open_source(args.registry)
+    except ValueError as error:
         p.exit(1, f"{error}\n")
     command = "report" if args.report else args.command
-    if command == "list":
-        for r in records:
-            aliases = ", ".join(repr(a) for a in r.aliases)
-            print(f"{r.id:<12} {r.kind:<8} {r.stage:<8} {r.version or '-':<16}  {aliases}")
+    if command in ("list", "report"):
+        try:
+            registry = parse(source.fetch(source.head()))
+        except (OSError, ValueError) as error:
+            p.exit(1, f"{source}: {error}\n")
+        if command == "list":
+            print(f"registry {source} at {registry.commit}")
+            for r in registry.records:
+                aliases = ", ".join(repr(a) for a in r.aliases)
+                print(f"{r.id:<12} {r.kind:<8} {r.stage:<8} {r.version or '-':<16}  {aliases}")
+        else:
+            for r in registry.records:
+                if r.params is not None:
+                    print(f"\n{r.id} ({r.kind}, {r.stage})\n" + report(args.out / r.id, r.config))
         return
-    if command == "report":
-        for r in records:
-            if r.params is not None:
-                print(f"\n{r.id} ({r.kind}, {r.stage})\n" + report(args.out / r.id, r.config))
-        return
-    active = [r for r in records if r.stage == "paper"]
-    if not active:
-        p.exit(1, "no paper-stage records to run\n")
-    for r in records:
-        print(f"strategy {r.id} kind={r.kind} stage={r.stage} version={r.version or '-'}", flush=True)
+    service = Service(source, args.out, Api(), args.sync_every)
     token = os.environ.get("STATUS_TOKEN")
     if token:  # optional read-only view of every record; see pmarb/status.py
         from .status import serve
 
         port = int(os.environ.get("PORT", "8080"))
-        serve(None, None, token, port, runs=status_runs(records, args.out))
+        serve(None, None, token, port, runs=service.runs, registry=service.view)
         print(f"status endpoint listening on :{port}", flush=True)
-    api = Api()
-    run([r.paper(api, args.out) for r in active], args.cycles)
+    service.run(args.cycles)
 
 
 if __name__ == "__main__":

@@ -60,6 +60,14 @@ def test_rows_can_be_fetched_incrementally(server):
     assert get(server + "/nope", "s3cret")[0] == 404
 
 
+def test_rows_can_be_paged_oldest_first(server):
+    assert json.loads(get(server + "/equity?limit=1", "s3cret")[1]) == [{"ts": 2, "equity": 1001.5}]
+    assert json.loads(get(server + "/equity?limit=1&order=asc", "s3cret")[1]) == [{"ts": 1, "equity": 1000}]
+    assert json.loads(get(server + "/fills?since=0&order=asc", "s3cret")[1])[0]["ts"] == 1
+    assert get(server + "/fills?order=sideways", "s3cret")[0] == 400
+    assert get(server + "/registry", "s3cret")[0] == 404  # served only by a registry-backed service
+
+
 def test_a_second_run_is_served_under_its_name(tmp_path):
     main, farm = tmp_path / "main", tmp_path / "farm"
     for d, pnl in ((main, 1.0), (farm, 2.0)):

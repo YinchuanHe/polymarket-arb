@@ -10,7 +10,7 @@ See the [pipeline design and handoff](docs/PIPELINE.md) for module boundaries, p
 | --- | --- | --- |
 | Discovery | `pmarb.discovery`, `pmarb.markout` | Structural arbitrage candidates and a maker watchlist, plus trade-tape evidence for evaluating new ideas. |
 | Backtest | `pmarb.backtest`, `research/replay` | Historical fill simulations from prepared order-book blocks and forward paper results from Railway. |
-| Strategy | `pmarb.registry`, `pmarb.taker`, `pmarb.strategy` | [Strategy records](#strategy-records) choose what runs with which parameters. `pmarb.taker` makes option-implied entry and exit decisions; `pmarb.strategy` makes maker quotes, which `pmarb.paper` trades. |
+| Strategy | `pmarb.registry`, `pmarb.pipeline`, `pmarb.taker`, `pmarb.strategy` | [Strategy records](#strategy-records) in the `registry` branch choose what runs with which parameters, and `pmarb.pipeline` moves them through trials and approvals. `pmarb.taker` makes option-implied entry and exit decisions; `pmarb.strategy` makes maker quotes, which `pmarb.paper` trades. |
 | Orders | `pmarb.fills`, `pmarb.orders` | `pmarb.fills` applies simulated fills and quote changes. `pmarb.orders` submits, cancels and reconciles real orders through the configured broker. |
 
 Record each discovery hypothesis in [the trial log](research/TRIALS.md) and use the [research workflow](research/README.md) to prepare historical inputs. Review replay results before configuring a paper run. The discovery scanner produces research leads. The paper runner uses its configured strategies.
@@ -35,9 +35,20 @@ The Railway reader uses the deployed service's authenticated read-only status en
 
 ### Promoting a strategy
 
-Start a fresh observation window at each capital tier. The trial manifest records the strategy, run, deployed commit, starting equity, observation window, and maximum gap between snapshots. For a live trial, also record its current capital and the maximum permitted drawdown during the trial.
+Paper trials, their reports and approvals are registry changes, made with `pmarb.pipeline` (see [Strategy records](#strategy-records)):
 
-Use the complete `equity.jsonl` for the named run and verify the deployment stayed on the recorded version throughout the window. The Railway paper runner stores equity under `/data/paper/<run>/equity.jsonl`. The results endpoint returns at most 500 rows per request.
+```bash
+export STATUS_URL=https://<paper-trials origin> STATUS_TOKEN=<its token>
+python -m pmarb.pipeline trial-start opt1-w3 opt1 --hours 72 --scoring opened_in_window
+python -m pmarb.pipeline trial-score opt1-w3          # after the window ends
+python -m pmarb.pipeline approve opt1-w3 --capital 100 --loss-limit 20
+```
+
+`trial-start` opens the window at the service's latest poll and pins it to the strategy version the service reports. `trial-score` pages through the complete equity and fill logs, assesses them with `pmarb.promotion`, keeps the evidence under `data/trials/<trial>/` and records the report with the evidence digests. An equity row produced by another version fails the trial. `approve` records an operator's decision and is refused unless the recorded report is eligible. Only run it on the owner's explicit decision.
+
+The rest of this section is the assessment itself, which can also be run by hand on downloaded evidence. Start a fresh observation window at each capital tier. The trial manifest records the strategy, run, version, starting equity, observation window, and maximum gap between snapshots. For a live trial, also record its current capital and the maximum permitted drawdown during the trial.
+
+Use the complete `equity.jsonl` for the named run. The Railway paper runner stores equity under `/data/paper/<run>/equity.jsonl`. The results endpoint returns at most 500 rows per request; page with `order=asc`.
 
 ```bash
 python -m pmarb.promotion TRIAL.json EQUITY.jsonl
@@ -144,7 +155,7 @@ It polls over REST every 20 seconds, so it reacts slower than a live bot would. 
 
 ### Strategy records
 
-A strategy is a kind plus a record. The kind is code, registered in `pmarb/registry.py`: its parameter type, its paper runner, and the modules whose source decides its behaviour (`options`, `farm`, `spread`). The record is one JSON file in [`strategies/`](strategies/), named after its id:
+A strategy is a kind plus a record. The kind is code, registered in `pmarb/registry.py`: its parameter type, its paper runner, and the modules whose source decides its behaviour (`options`, `farm`, `spread`). The record is data: one JSON file in the `strategies/` folder of the [`registry` branch](https://github.com/YinchuanHe/polymarket-arb/tree/registry), named after its id:
 
 ```json
 {"id": "opt1", "kind": "options", "stage": "paper", "aliases": ["options"], "params": {"edge_in": 0.05, "...": "every parameter"}}
@@ -154,21 +165,32 @@ A strategy is a kind plus a record. The kind is code, registered in `pmarb/regis
 - `stage` is `paper` (the paper service trades it) or `retired` (its history is served; nothing trades).
 - `params` lists every parameter of the kind, so the record states exactly what runs and a changed default in code cannot alter it.
 
-A strategy's version is a hash of its kind's modules and its params, shown by `list` and `/status` and written into every equity snapshot. Retune by adding a record with a new id; retire by changing `stage`. Neither touches code. Changing a kind's modules gives every record of that kind a new version, which has to earn promotion again. Deploying changes to anything else, including other kinds, leaves the version unchanged. A test (`tests/test_registry.py`) checks that each kind's module list covers everything its code imports.
+A strategy's version is a hash of its kind's modules and its params, shown by `list` and `/status` and written into every equity snapshot. Changing a kind's modules gives every record of that kind a new version, which has to earn promotion again. Deploying changes to anything else, including other kinds, leaves the version unchanged. A test (`tests/test_registry.py`) checks that each kind's module list covers everything its code imports.
+
+The registry branch also holds trial manifests (`trials/`), recorded trial reports (`reports/`), approvals (`approvals/`) and `log.jsonl`, one line per change. It is kept apart from the code, so no change to it needs a deploy. The paper services check it every five minutes. They start records that become paper-stage and stop retired ones without a restart. A snapshot that fails any check is ignored, and the last good one keeps running. A record's params are pinned to its state directory on its first run, so a record that comes back with other params is refused: retune under a new id. Change the registry with `pmarb.pipeline`, which edits the branch in a temporary git worktree, checks the whole registry, logs the change and pushes one commit:
+
+```bash
+python -m pmarb.pipeline show                            # records, trials, reports, approvals, recent changes
+python -m pmarb.pipeline retune opt1 opt2 edge_in=0.06   # a new paper record from opt1's params
+python -m pmarb.pipeline stage opt2 retired              # stop paper trading it
+python -m pmarb.pipeline add RECORD.json                 # a new record, for example of a new kind
+```
+
+Add `--dry-run` to see the change without pushing it. `python -m pmarb.registry list --registry DIR` reads a local directory instead of the branch.
 
 `tests/test_options_replay.py` replays recorded venue inputs through `opt1` and checks the fills and equity against those produced by the commit named in the fixture. A deliberate change to the options decisions needs a regenerated fixture (`tests/options_replay.py`).
 
 ### Isolated Railway deployment
 
-The Docker image runs `pmarb.registry run`, which trades every paper-stage record in `strategies/` and stores results under `/data/paper/<id>`. Deploy the `trading-pipeline` branch to its own Railway service with a dedicated volume mounted at `/data`. Use a separate service and volume when evaluating changes alongside an active trial.
+The Docker image runs `pmarb.registry run`, which trades every paper-stage record in the registry (`$REGISTRY`, default `github:YinchuanHe/polymarket-arb#registry`) and stores results under `/data/paper/<id>`, with the last good registry snapshot in `/data/paper/registry.json`. Deploy the `trading-pipeline` branch to its own Railway service with a dedicated volume mounted at `/data`. Use a separate service and volume when evaluating changes alongside an active trial.
 
 ### Pipeline monitor
 
 The portal is a separate read-only service. Its dashboard and order journal show live execution. Trials contains both Railway paper runs and the original trial's promotion status. Missing feeds appear as unavailable or unconnected.
 
-Build with `portal/` as the Docker context. Set `PORTAL_PASSWORD` to a strong secret of at least 24 characters and sign in as `operator`. Set `PORTAL_ORIGINAL_URL` and `PORTAL_ISOLATED_URL` to the paper workers' private status origins, with their matching `PORTAL_ORIGINAL_TOKEN` and `PORTAL_ISOLATED_TOKEN` stored server-side. `PORTAL_TRIAL` accepts the trial manifest JSON with approved `capital_limit` and `loss_limit` fields. A recorded `venue_check` is optional.
+Build with `portal/` as the Docker context. Set `PORTAL_PASSWORD` to a strong secret of at least 24 characters and sign in as `operator`. Set `PORTAL_ORIGINAL_URL` and `PORTAL_ISOLATED_URL` to the paper workers' private status origins, with their matching `PORTAL_ORIGINAL_TOKEN` and `PORTAL_ISOLATED_TOKEN` stored server-side. Strategies, trials, trial reports, approvals and registry changes come from the paper services' `/registry`. Venue eligibility comes from the Hong Kong worker's latest heartbeat.
 
-The portal reads sources under `PORTAL_DATA_DIR` (default `/data`). Provide the live SQLite journal at `options-live/options.sqlite`, discovery scan exports as `scans-*.jsonl`, history replay exports under `replay/`, and an assessed promotion report at `trials/options-report.json` when available. SQLite snapshots transferred between hosts must be consistent database backups. Paper equity charts show the latest snapshots from the status API. Final trial results use the assessed full-window report.
+The portal reads sources under `PORTAL_DATA_DIR` (default `/data`). Provide the live SQLite journal at `options-live/options.sqlite`, discovery scan exports as `scans-*.jsonl`, and history replay exports under `replay/`. SQLite snapshots transferred between hosts must be consistent database backups. Paper equity charts show the latest snapshots from the status API. Final trial results use the report recorded in the registry.
 
 ### Watching a remote run
 
@@ -178,7 +200,7 @@ Set `STATUS_TOKEN` in the environment and the paper trader also serves a read-on
 curl -H "Authorization: Bearer $STATUS_TOKEN" https://your-host/status
 ```
 
-`/status` returns the strategy record and version, config, running commit, latest equity, positions, resting orders and each market's reward settings and estimated reward so far. `/fills?since=TS` and `/equity?since=TS` return logged rows after a timestamp. Add `run=` with a record's id or alias: `run=opt1` (alias `options`) for the option-implied strategy, `run=farm2` (alias `farm`) for the reward farm, `run=farm1` for its first version. With no `run` it shows the stopped spread strategy (`run2`). `/health` needs no token. Nothing can be changed through it; strategy changes are record changes.
+`/status` returns the strategy record and version, config, running commit, registry commit, latest equity, positions, resting orders and each market's reward settings and estimated reward so far. `/fills?since=TS` and `/equity?since=TS` return the newest 500 rows after a timestamp, or the oldest with `order=asc`. `/registry` returns the registry snapshot the service runs, which records are running or refused, and the last sync error. Add `run=` with a record's id or alias: `run=opt1` (alias `options`) for the option-implied strategy, `run=farm2` (alias `farm`) for the reward farm, `run=farm1` for its first version. With no `run` it shows the stopped spread strategy (`run2`). `/health` needs no token. Nothing can be changed through it; strategy changes are record changes.
 
 ## Real-money calibration (not running anywhere)
 

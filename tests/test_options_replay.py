@@ -6,6 +6,7 @@ see tests/options_replay.py.
 
 import json
 import lzma
+from pathlib import Path
 
 import pytest
 from options_replay import FIXTURE, VARIANTS, replay, rows
@@ -21,7 +22,7 @@ def recorded():
 
 @pytest.mark.parametrize("variant", sorted(VARIANTS))
 def test_options_decisions_match_the_recorded_version(recorded, variant, tmp_path):
-    opt1 = next(r for r in load() if r.id == "opt1")
+    opt1 = next(r for r in load(Path(__file__).parent / "data" / "registry" / "strategies") if r.id == "opt1")
     record = Record("opt1" if variant == "opt1" else f"opt1-{variant}", "options", "paper",
                     {**opt1.params, **VARIANTS[variant]})
     expected = recorded["expected"][variant]

@@ -41,7 +41,6 @@ class Sources:
             "isolated": ("paper-validation", self.env.get("PORTAL_ISOLATED_URL"), self.env.get("PORTAL_ISOLATED_TOKEN")),
         }
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
-        self.trial = json.loads(self.env.get("PORTAL_TRIAL", "null"))
 
     def paper_request(self, origin: str, token: str, route: str, run: str, **query):
         address = urlsplit(origin)
@@ -69,7 +68,8 @@ class Sources:
         try:
             snapshot = self.paper_request(url, token, "status", run)
             latest = snapshot["latest"]
-            result.update(version=snapshot.get("version"), latest=latest, started=snapshot.get("started"),
+            result.update(version=snapshot.get("version"), strategy=snapshot.get("strategy"),
+                          registry=snapshot.get("registry"), latest=latest, started=snapshot.get("started"),
                           status=status_for(latest["ts"], int(self.clock()), snapshot["halted"]) if latest else "waiting")
             if view == "equity":
                 result["equity"] = self.paper_request(url, token, "equity", run, limit=300)
@@ -80,22 +80,48 @@ class Sources:
             result["feed_warning"] = "Paper data could not be refreshed."
         return result
 
-    def trials(self, selected: str, run: str, view: str) -> dict:
-        with ThreadPoolExecutor(max_workers=3) as pool:
+    def registry(self, key: str) -> dict | None:
+        """The registry snapshot a paper service runs, or None when it cannot be read."""
+        service, url, token = self.paper[key]
+        if not url or not token:
+            return None
+        try:
+            view = self.paper_request(url, token, "registry", "")
+            return view if isinstance(view, dict) and isinstance(view.get("records"), list) else None
+        except (URLError, OSError, ValueError, KeyError, TypeError):
+            return None
+
+    def trials(self, selected: str, run: str | None, view: str, trial_id: str | None = None) -> dict:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            views = dict(zip(self.paper, pool.map(self.registry, self.paper)))
+            primary = views.get("original") or views.get("isolated") or {}
+            records = primary.get("records") or []
+            trials = primary.get("trials") or []
+            trial = next((t for t in trials if t.get("id") == trial_id), trials[-1] if trials else None)
+            names = {name: r["id"] for r in records for name in (r["id"], *(r.get("aliases") or []))}
+            run = names.get(run, run) if run is not None else trial["run"] if trial else "options"
             pending = [pool.submit(self.paper_run, key, run, view if selected == key else "summary") for key in self.paper]
-            original = pool.submit(self.paper_run, "original", "options", "summary") if run != "options" else None
+            trial_key = next((k for k, (service, *_) in self.paper.items() if trial and service == trial.get("service")), None)
+            observed = pool.submit(self.paper_run, trial_key, trial["run"], "summary") if trial_key and trial["run"] != run else None
             results = [job.result() for job in pending]
-            original_options = original.result() if original else results[0]
+            trial_run = observed.result() if observed else next((r for r in results if r["key"] == trial_key), None)
+        report = (primary.get("reports") or {}).get(trial["id"]) if trial else None
         evidence = None
-        if self.trial:
-            path = self.data / "trials" / "options-report.json"
-            if path.is_file():
-                report = json.loads(path.read_text())
-                trial = report.get("trial", {})
-                if (trial.get("start_ts") == self.trial["start_ts"] and trial.get("version") == self.trial["version"]
-                        and trial.get("run") == self.trial["run"]):
-                    evidence = {k: report.get(k) for k in ("status", "net_pnl", "max_drawdown", "reasons")}
-        return {"runs": results, "original": original_options, "trial": self.trial, "evidence": evidence, "now": int(self.clock())}
+        if report:
+            evidence = {k: report.get(k) for k in ("status", "net_pnl", "max_drawdown", "reasons")}
+            evidence["pnl"] = (report.get("opened_in_window") or {}).get("pnl", report.get("net_pnl"))
+        services = {key: {"service": self.paper[key][0], "commit": v.get("commit"), "error": v.get("error"),
+                          "running": v.get("running") or [], "refused": v.get("refused") or {}}
+                    for key, v in views.items() if v}
+        try:
+            worker = self.live().get("worker") or {}
+        except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
+            worker = {}
+        return {"runs": results, "run": run, "trial_run": trial_run, "trial": trial,
+                "trials": [t["id"] for t in trials], "evidence": evidence,
+                "approval": (primary.get("approvals") or {}).get(trial["id"]) if trial else None,
+                "records": records, "services": services, "log": (primary.get("log") or [])[-10:][::-1],
+                "venue": worker.get("preflight") if worker.get("fresh") else None, "now": int(self.clock())}
 
     def live(self, orders: bool = False) -> dict:
         worker = self.env.get("PORTAL_WORKER_ID")
