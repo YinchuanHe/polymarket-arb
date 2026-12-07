@@ -68,6 +68,12 @@ def units(value: float | str) -> int:
     return int(scaled)
 
 
+def dollars(amount: int, up: bool = False) -> str:
+    """Base units as dollars and cents, rounded up when up is set (an amount to move that must be enough)."""
+    cents = -(-amount // (UNIT // 100)) if up else round(amount / (UNIT // 100))
+    return f"${cents / 100:,.2f}"
+
+
 def sized(record: Record, capital: float, loss_limit: float) -> TakerConfig:
     """The record's params, with its money scaled from the paper capital it was tried with to the approved capital."""
     cfg = record.config
@@ -281,8 +287,15 @@ def activate(journal: Journal, broker, authorized: dict, now: int, record: Recor
     if code is None or record.stage != "live":
         raise ValueError(f"{record.id} is not a live record of a kind that can trade live")
     if current is None:
-        if not 0 < cash <= cap or broker.has_positions() or plan["tier"] != 1:
-            raise ValueError("start with a dedicated wallet holding only approved collateral")
+        if plan["tier"] != 1:
+            raise ValueError(f"a wallet without a live journal starts at tier 1, not tier {plan['tier']}")
+        if broker.has_positions():
+            raise ValueError("the wallet holds positions; a first tier starts from USDC alone")
+        if cash <= 0:
+            raise ValueError(f"the wallet holds no USDC; fund it with up to {dollars(cap)}")
+        if cash > cap:
+            raise ValueError(f"the wallet holds {dollars(cash)}, more than the {dollars(cap)} approved; "
+                             f"move at least {dollars(cash - cap, up=True)} out of it")
         current = {"wallet": broker.wallet, "run": f"{record.id}-live-{now}", "code": code,
                    "strategy": {"id": record.id, "kind": record.kind, "version": record.version,
                                 "params": record.params},
@@ -293,8 +306,13 @@ def activate(journal: Journal, broker, authorized: dict, now: int, record: Recor
                 or current["pending"] or current["halt"]):
             raise ValueError("the journal must match the wallet and running strategy with no unresolved orders")
         extra = cash - current["cash"]
-        if extra < 0 or current["funding"] + extra > cap:
-            raise ValueError("wallet funding is outside the approved limits")
+        if extra < 0:
+            raise ValueError(f"wallet funding is outside the approved limits: it holds {dollars(cash)}, "
+                             f"less than the journal's {dollars(current['cash'])}")
+        if current["funding"] + extra > cap:
+            raise ValueError(f"wallet funding is outside the approved limits: {dollars(current['funding'] + extra)} "
+                             f"funded, more than the {dollars(cap)} approved; move at least "
+                             f"{dollars(current['funding'] + extra - cap, up=True)} out of it")
         if any(broker.shares(pos["token"]) != pos["shares"] for pos in current["positions"].values()):
             raise ValueError("wallet positions differ from the live journal")
         current["funding"] += extra
