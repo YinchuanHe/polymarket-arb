@@ -94,7 +94,19 @@
 
     <section class="panel section" data-page="orders" hidden><h2>Live execution journal</h2><div class="table-wrap" data-order-list></div></section>
     <section data-page="discovery" hidden>
-      <section class="panel section"><h2>Structural arbitrage candidates</h2><p class="source" data-scan-time></p><div class="table-wrap" data-candidate-list></div></section>
+      <div class="summary">
+        <section class="panel metric"><small>Ideas in the pool</small><div class="value numeric" data-funnel-pool-count>—</div><small data-funnel-pool-states></small></section>
+        <section class="panel metric"><small>In backtest</small><div class="value numeric" data-funnel-backtest-count>—</div><small data-funnel-dropped-count></small></section>
+        <section class="panel metric"><small>In paper</small><div class="value numeric" data-funnel-paper-count>—</div><small>Runs are under Trials</small></section>
+      </div>
+      <section class="panel section">
+        <div class="heading-row"><h2>Idea pool</h2><span class="status" data-funnel-status>Waiting</span></div>
+        <p class="source" data-funnel-note></p><div class="table-wrap wrap-text" data-funnel-pool></div>
+      </section>
+      <section class="panel section service"><h2>In backtest</h2><div class="table-wrap wrap-text" data-funnel-backtest></div></section>
+      <section class="panel section service"><h2>In paper</h2><div class="table-wrap wrap-text" data-funnel-paper></div></section>
+      <section class="panel section service"><h2>Dropped</h2><div class="table-wrap wrap-text" data-funnel-dropped></div></section>
+      <section class="panel section service"><h2>Structural arbitrage candidates</h2><p class="source" data-scan-time></p><div class="table-wrap" data-candidate-list></div></section>
       <section class="panel section service"><h2>Maker watchlist</h2><div class="table-wrap" data-maker-list></div></section>
     </section>
     <section class="panel section" data-page="backtests" hidden><h2>Historical replay results</h2><div class="table-wrap" data-replay-list></div></section>

@@ -75,7 +75,8 @@ def make_handler(sources: Sources, password: str):
                         return self.api(400, {"error": "Invalid trial view."})
                     return self.api(200, sources.trials(selected, run, view, trial))
                 readers = {"/api/live": sources.live, "/api/orders": lambda: sources.live(orders=True),
-                           "/api/discovery": sources.discovery, "/api/backtests": sources.backtests}
+                           "/api/discovery": lambda: {**sources.discovery(), "funnel": sources.funnel()},
+                           "/api/backtests": sources.backtests}
                 if url.path in readers:
                     return self.api(200, readers[url.path]())
             except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):

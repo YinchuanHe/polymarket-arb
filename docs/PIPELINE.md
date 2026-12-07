@@ -37,7 +37,7 @@ Rollout of phases 1 to 3:
 | --- | --- | --- |
 | Dashboard | Real-money net P&L after fees, deployed capital, active strategies, equity, drawdown, execution health, and last fill | The worker's heartbeat summaries of each live strategy's SQLite journal (`live/<id>/options.sqlite`), or journals beneath `PORTAL_DATA_DIR` |
 | Orders & Fills | Live order intents, reconciliation, and confirmed fills | Same live journal |
-| Discovery | Latest structural candidates and maker watchlist | `scans-*.jsonl` |
+| Discovery | The idea funnel: the pool, what is in backtest, what is in paper and what was dropped. Below it, the latest structural candidates and maker watchlist | The funnel is [research/IDEAS.md](../research/IDEAS.md) on `trading-pipeline`, read from GitHub every five minutes (`PORTAL_IDEAS_URL`; empty turns it off), so a merged change to the pool needs no deploy. The scanner tables read `scans-*.jsonl` |
 | Backtests | Historical replay outputs | `replay/*.jsonl` |
 | Trials | Paper equity, simulated fills, positions, strategies, trials and their recorded reports, approvals and registry changes | The `paper-trials` private status API, including its `/registry`; venue eligibility from the worker heartbeat |
 

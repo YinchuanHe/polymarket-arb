@@ -257,7 +257,29 @@ function renderOrders(data) {
     "No live order activity is available.");
 }
 
+const funnelLabels = {available: "Up to date", stale: "Last good copy", unavailable: "Unavailable", unconfigured: "Not connected"};
+function renderFunnel(funnel) {
+  const stages = Object.fromEntries(funnel.stages.map((stage) => [stage.key, stage]));
+  const known = funnel.stages.length > 0;
+  const count = (key) => known ? String(stages[key]?.rows.length ?? 0) : "—";
+  const states = Object.entries(funnel.pool).sort((a, b) => b[1] - a[1]).map(([state, n]) => n + " " + state);
+  text("funnel-pool-count", count("pool"));
+  text("funnel-pool-states", states.join(" · "));
+  text("funnel-backtest-count", count("backtest"));
+  text("funnel-paper-count", count("paper"));
+  text("funnel-dropped-count", known ? count("dropped") + " dropped so far" : "");
+  setStatus("funnel-status", funnel.status === "available" ? "running" : funnel.status, funnelLabels[funnel.status]);
+  text("funnel-note", known ? "From research/IDEAS.md · read " + stamp(funnel.fetched)
+    : "The research notes could not be read.");
+  for (const key of ["pool", "backtest", "paper", "dropped"]) {
+    const stage = stages[key];
+    table("funnel-" + key, stage?.columns ?? ["Idea"], stage?.rows ?? [],
+      known ? "Nothing at this stage." : "The research notes could not be read.");
+  }
+}
+
 function renderDiscovery(data) {
+  renderFunnel(data.funnel);
   const scan = data.scan;
   const timestamp = scan?.ts ? Date.parse(scan.ts) / 1000 : null;
   text("scan-time", scan ? "Last scan " + stamp(timestamp) + " · " + scan.candidates + " candidates checked" : "Awaiting scan output");
