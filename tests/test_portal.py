@@ -235,27 +235,38 @@ def test_a_strategy_whose_runner_exited_is_reported_stopped_unless_it_halted(tmp
     assert validate(sent, "hk-options", 1150)["live"]["status"] == "stopped"
 
 
-def test_the_worker_offers_reactivation_only_when_just_the_live_code_changed(tmp_path, monkeypatch):
+def test_the_worker_offers_reactivation_when_only_the_live_code_changed_and_reconciliation_after_an_unknown_order(tmp_path, monkeypatch):
     from pmarb import worker_monitor
     from pmarb.registry import load
     from portal.telemetry import validate
 
     record = {r.id: r for r in load(Path(__file__).parent / "data" / "registry" / "strategies")}["opt1"]
     pin = {"id": "opt1", "kind": record.kind, "version": record.version, "params": record.params}
-    for name, version, code in (("opt1", record.version, "0" * 16), ("opt2", record.version, record.live_version),
-                                ("opt3", "1" * 16, "0" * 16)):  # live code changed; nothing changed; strategy changed
+    order = {"request": {"side": "BUY"}, "shares_before": 0, "wallet_cash": 1}
+    for name, version, code, halt, pending in (
+            ("opt1", record.version, "0" * 16, "", None),  # only the live code changed
+            ("opt2", record.version, record.live_version, "", None),  # nothing changed
+            ("opt3", "1" * 16, "0" * 16, "", None),  # the strategy changed
+            ("opt4", record.version, "0" * 16, worker_monitor.UNKNOWN, order),  # halted on an order of unknown outcome
+            ("opt5", record.version, record.live_version, "loss limit reached", None)):
         directory = tmp_path / "live" / name
         directory.mkdir(parents=True)
         journal = Journal(directory / "options.sqlite")
-        journal.save({"run": f"{name}-live-1", "positions": {}, "pending": None, "halt": "", "funding": 100_000_000,
+        journal.save({"run": f"{name}-live-1", "positions": {}, "pending": pending, "halt": halt, "funding": 100_000_000,
                       "peak": 100_000_000, "plan": {"tier": 1}, "code": code, "strategy": {**pin, "version": version}},
                      "equity", {"equity": 100.0, "ts": 1140, "version": code})
         journal.close()
     monkeypatch.setattr(worker_monitor, "preflight", lambda country: {"status": "eligible", "country": "HK"})
     sent = worker_monitor.snapshot(tmp_path, "hk-options", "HK", 1150)
-    assert [(s["name"], s["reactivate"]) for s in sent["live"]["strategies"]] == [
-        ("opt1", record.live_version), ("opt2", None), ("opt3", None)]
+    live = record.live_version
+    assert [(s["name"], s["reactivate"], s["reconcile"], s["halt"]) for s in sent["live"]["strategies"]] == [
+        ("opt1", live, None, None), ("opt2", None, None, None), ("opt3", None, None, None),
+        ("opt4", live, live, worker_monitor.UNKNOWN), ("opt5", None, None, "loss limit reached")]
     assert validate(sent, "hk-options", 1150)
+    sent["live"]["strategies"][4]["halt"] = "line\nbreak"
+    with pytest.raises(ValueError, match="invalid strategy summary"):
+        validate(sent, "hk-options", 1150)
+    sent["live"]["strategies"][4]["halt"] = None
     sent["live"]["strategies"][0]["reactivate"] = "<b>"
     with pytest.raises(ValueError, match="invalid strategy version"):
         validate(sent, "hk-options", 1150)

@@ -260,7 +260,10 @@ function renderLiveBooks() {
       const reactivate = signed && book.reactivate && book.status !== "halted"
         ? actionButton("Re-activate", () => operate({kind: "reactivate", strategy: book.name, version: book.reactivate}))
         : null;
-      const control = waiting ? waiting : book.status === "halted" ? ""
+      const reconcile = signed && book.reconcile && book.status === "halted"
+        ? actionButton("Reconcile", () => operate({kind: "reconcile", strategy: book.name, version: book.reconcile}))
+        : "";
+      const control = waiting ? waiting : book.status === "halted" ? reconcile
         : book.status === "stopped" ? reactivate ?? resume(book.paused ? "Resume" : "Start")
         : controls(reactivate, requested ? null : book.paused ? resume("Resume") : pauseButton(book.name));
       let name = book.name;
@@ -273,7 +276,7 @@ function renderLiveBooks() {
         name.addEventListener("click", () => setScope(liveScope === book.name ? "all" : book.name));
       }
       const trades = book.trades;
-      return [name, requested ? status("paused", "Pause requested") : status(book.status), book.tier ?? "—",
+      return [name, requested ? status("paused", "Pause requested") : titled(status(book.status), book.halt), book.tier ?? "—",
         money(funded(book)), money(book.latest?.equity), toned(book.pnl), tone(element("span", ratio(book.pnl, funded(book))), book.pnl),
         toned(rangePnl(book.name)), money(book.drawdown), trades ? trades.closed : "—",
         trades?.closed ? percent.format(trades.won / trades.closed).replace("+", "") : "—", stamp(book.last_fill), control];
@@ -525,8 +528,10 @@ let operatorState = null;
 const b64url = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer)))
   .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const fromB64url = (value) => Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-const actionLabels = {promote: "Promote", resume: "Resume", reactivate: "Re-activate", trial: "Start trial", score: "Score trial"};
-const waitingLabels = {promote: "Promoting…", resume: "Resuming…", reactivate: "Re-activating…", trial: "Opening trial…"};
+const actionLabels = {promote: "Promote", resume: "Resume", reactivate: "Re-activate", reconcile: "Reconcile", trial: "Start trial",
+  score: "Score trial"};
+const waitingLabels = {promote: "Promoting…", resume: "Resuming…", reactivate: "Re-activating…", reconcile: "Reconciling…",
+  trial: "Opening trial…"};
 
 function actionButton(label, run) {
   const button = element("button", label);
@@ -707,6 +712,11 @@ function renderActions() {
     ...state.results.map((item) => [stamp(item.at), actionLabels[item.kind], item.subject,
       item.status === "done" ? status("running", "Done") : status("failed"), item.detail]),
   ], "No operator actions yet.");
+}
+
+function titled(node, title) {
+  if (title) node.title = title;
+  return node;
 }
 
 function controls(...buttons) {

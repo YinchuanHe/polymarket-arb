@@ -13,6 +13,7 @@ from Crypto.PublicKey import ECC
 from Crypto.Signature import DSS
 
 from pmarb import operate
+from pmarb.live_options import UNKNOWN
 from pmarb.operate import Host, parse_action, run, score_due
 from pmarb.passkey import encode, fingerprint, verify
 from pmarb.pipeline import Checkout
@@ -38,7 +39,8 @@ def sign(text, key=KEY, origin="https://portal.example", rp="portal.example", fl
 
 def action(kind="promote", issued_at=NOW, nonce="n" * 24, **fields):
     defaults = {"promote": {"tier": 1, "capital": 100, "loss_limit": 20, "basis": "manual", "reason": "Three good days"},
-                "resume": {}, "reactivate": {"version": "b" * 16}, "trial": {"hours": 72, "max_drawdown": None}}[kind]
+                "resume": {}, "reactivate": {"version": "b" * 16}, "reconcile": {"version": "b" * 16},
+                "trial": {"hours": 72, "max_drawdown": None}}[kind]
     return json.dumps({"kind": kind, "strategy": "opt1", **defaults, **fields, "issued_at": issued_at, "nonce": nonce})
 
 
@@ -94,7 +96,7 @@ class FakeHost(Host):
         (self.state / "passkey.json").write_text(json.dumps(PASSKEY))
         (self.etc / "live.env").write_text("POLYMARKET_PRIVATE_KEY=redacted\n")
         self.clone, self.states, self.units, self.calls, self.view = clone, dict(states or {}), set(), [], None
-        self.refuse = ""
+        self.refuse = self.refuse_reconcile = ""
 
     def checkout(self):
         return Checkout(self.clone, clock=lambda: NOW)
@@ -124,6 +126,12 @@ class FakeHost(Host):
     def stop(self, strategy):
         self.calls.append(("stop", strategy))
         self.units.discard(strategy)
+
+    def reconcile(self, strategy):
+        self.calls.append(("reconcile", strategy))
+        if self.refuse_reconcile:
+            raise ValueError(self.refuse_reconcile)
+        self.states[strategy] = {**self.states[strategy], "halt": ""}
 
     def reactivate(self, strategy, version):
         self.calls.append(("reactivate", strategy, version))
@@ -209,6 +217,21 @@ def test_reactivate_carries_the_tier_onto_new_live_code_and_starts_it_and_never_
     halted = send(host, action("reactivate", nonce="x" * 24))
     assert "re-activating does not undo a halt" in halted["detail"] and host.calls[-1] == ("start", "opt1")
     assert "no live journal" in send(host, action("reactivate", strategy="opt2", nonce="y" * 24))["detail"]
+
+
+def test_reconcile_lifts_an_unknown_outcome_halt_carries_the_tier_onto_the_signed_code_and_starts_it(tmp_path, repo):
+    host = FakeHost(tmp_path, repo, {"opt1": {"plan": {"tier": 1}, "halt": UNKNOWN, "code": "a" * 16}})
+    host.refuse_reconcile = "the wallet changed since the order (cash -$1.00, 10 shares), so it stays halted"
+    kept = send(host, action("reconcile"))
+    assert kept["status"] == "failed" and "stays halted" in kept["detail"] and ("start", "opt1") not in host.calls
+    host.refuse_reconcile = ""
+    entry = send(host, action("reconcile", nonce="z" * 24))
+    assert entry["detail"] == ("Reconciled: the wallet shows no trace of the order, so it was not filled. "
+                               "Tier 1 runs on live version bbbbbbbbbbbbbbbb.")
+    assert host.calls[-4:] == [("stop", "opt1"), ("reconcile", "opt1"), ("reactivate", "opt1", "b" * 16), ("start", "opt1")]
+    host.states["opt1"]["halt"] = "loss limit reached"
+    refused = send(host, action("reconcile", nonce="q" * 24))
+    assert refused["detail"] == "opt1 is not halted on an order whose outcome is unknown"
 
 @pytest.mark.parametrize("change, message", [
     ({"assertion": "other key"}, "does not match the trusted passkey"),

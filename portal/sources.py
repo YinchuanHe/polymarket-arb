@@ -67,6 +67,11 @@ def plans(view: dict, strategies: list[dict], now: int) -> dict:
     return result
 
 
+def book_text(value: str, limit: int = 120) -> str:
+    """Journal text as the dashboard may show it: one printable line of at most limit characters."""
+    return "".join(c for c in " ".join(str(value).split()) if c.isprintable())[:limit]
+
+
 def book_position(position: dict) -> dict:
     """An open position as the dashboard shows it: the market, the side held, and its cost and last value."""
     target = position.get("target") or {}
@@ -380,7 +385,8 @@ class Sources:
                      "loss_limit": plan.get("loss_limit"), "cash": round(state.get("cash", 0) / UNIT, 6),
                      "unrealized": round(sum(p["value"] - p["cost"] for p in held), 6), "open": len(held),
                      "positions": held[:SHOWN_POSITIONS], "trades": trades(db),
-                     "since": json.loads(first[0])["ts"] if first else None, "recent": recent},
+                     "since": json.loads(first[0])["ts"] if first else None, "recent": recent,
+                     "halt": book_text(state.get("halt") or "") or None},
                     rows, activity)
         finally:
             db.close()
