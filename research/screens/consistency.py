@@ -1,8 +1,7 @@
 """Screen: on one coin, "reach X by D2" can never be worth less than "close above X on D1" when D1 is inside the window. Usage: consistency.py OUTDIR (run from the pipeline checkout)"""
 import sys, json, time
 from pmarb.api import Api
-from pmarb.strategy import TakerConfig
-from pmarb.taker import OptionMarkets
+from pmarb.taker import OptionMarkets, TakerConfig
 OUT = sys.argv[1]; api = Api(); m = OptionMarkets(api, TakerConfig()); m.discover()
 T = list(m.books.values()); print("targets", len(T), {k: sum(t.kind == k for t in T) for k in {t.kind for t in T}}, flush=True)
 books = api.books([x for t in T for x in (t.yes_token, t.no_token) if x]); now = time.time(); rows = []

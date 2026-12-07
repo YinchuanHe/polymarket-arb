@@ -5,7 +5,8 @@
     GET /fills?since=TS      fills logged after TS (newest 500 by default)
     GET /equity?since=TS     equity snapshots after TS (newest 500 by default)
 
-Add `run=farm` to any of the three to read the reward-farm strategy instead of the main one.
+Add `run=<strategy id or alias>` to any of the three to read that strategy, for example `run=opt1`
+or `run=options`. /status names the strategy record and its version when the run has one.
 
 Everything except /health needs `Authorization: Bearer <STATUS_TOKEN>`. There are
 no endpoints that change anything. The server only starts when STATUS_TOKEN is set.
@@ -32,7 +33,7 @@ def _rows(path: Path, since: int, limit: int) -> list[dict]:
     return [r for r in rows if r.get("ts", 0) > since][-limit:]
 
 
-def snapshot(out: Path, cfg) -> dict:
+def snapshot(out: Path, cfg, strategy: dict | None = None) -> dict:
     state_path = out / "state.json"
     state = json.loads(state_path.read_text()) if state_path.exists() else {"books": []}
     equity = _rows(out / "equity.jsonl", 0, 1)
@@ -43,18 +44,22 @@ def snapshot(out: Path, cfg) -> dict:
         for b in state["books"]
         if b["active"] or abs(b["pos"]) > 1e-9 or abs(b.get("cash") or 0) > 1e-9 or (b.get("reward") or 0) > 0
     ]
-    return {
+    view = {
         "version": os.environ.get("RAILWAY_GIT_COMMIT_SHA", "unknown")[:12],
-        "config": asdict(cfg),
+        "config": cfg if isinstance(cfg, dict) else asdict(cfg),
         "started": state.get("started"),
         "halted": state.get("halted", False),
         "latest": equity[0] if equity else None,
         "books": books,
     }
+    if strategy is not None:
+        view["strategy"] = strategy
+    return view
 
 
-def make_handler(out: Path, cfg, token: str, runs: dict | None = None):
-    runs = {"": (out, cfg), **(runs or {})}  # name -> (directory, config)
+def make_handler(out: Path | None, cfg, token: str, runs: dict | None = None):
+    # name -> (directory, config) or (directory, config, strategy description)
+    runs = {**({"": (out, cfg)} if out is not None else {}), **(runs or {})}
 
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code: int, body, content_type="application/json") -> None:
@@ -81,9 +86,9 @@ def make_handler(out: Path, cfg, token: str, runs: dict | None = None):
             name = query.get("run", [""])[0]
             if name not in runs:
                 return self._send(404, {"error": "unknown run"})
-            run_out, run_cfg = runs[name]
+            run_out, run_cfg, *strategy = runs[name]
             if url.path == "/status":
-                return self._send(200, snapshot(run_out, run_cfg))
+                return self._send(200, snapshot(run_out, run_cfg, *strategy))
             if url.path in ("/fills", "/equity"):
                 return self._send(200, _rows(run_out / f"{url.path[1:]}.jsonl", since, limit))
             self._send(404, {"error": "not found"})
@@ -94,8 +99,8 @@ def make_handler(out: Path, cfg, token: str, runs: dict | None = None):
     return Handler
 
 
-def serve(out: Path, cfg, token: str, port: int, host: str = "0.0.0.0", runs: dict | None = None) -> ThreadingHTTPServer:
-    """Start the status server on a daemon thread and return it."""
+def serve(out: Path | None, cfg, token: str, port: int, host: str = "0.0.0.0", runs: dict | None = None) -> ThreadingHTTPServer:
+    """Start the status server on a daemon thread and return it. Without `out`, runs must name every run served."""
     if not token:
         raise ValueError("refusing to serve status without a token")
     server = ThreadingHTTPServer((host, port), make_handler(out, cfg, token, runs))

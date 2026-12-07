@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import time
+from datetime import datetime
 from typing import Iterator
 
 import requests
@@ -122,3 +123,11 @@ def token_ids(market: dict) -> tuple[str, str] | None:
     except (TypeError, ValueError):
         return None
     return (ids[0], ids[1]) if len(ids) == 2 else None
+
+
+def _when(stamp: str) -> datetime:
+    """Parse Gamma's two timestamp styles: 2026-12-01T01:00:00Z and 2026-12-01 01:00:00+00."""
+    stamp = stamp.strip().replace(" ", "T").replace("Z", "+00:00")
+    if stamp[-3] in "+-":  # "+00" -> "+00:00"
+        stamp += ":00"
+    return datetime.fromisoformat(stamp)

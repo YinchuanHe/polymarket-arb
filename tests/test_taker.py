@@ -198,3 +198,14 @@ def test_bets_that_all_win_the_same_way_are_capped(tmp_path):
     api.book["ay"] = {"bids": [(0.90, 500.0)], "asks": [(0.92, 500.0)], "ts": 0}  # now rich: the model says sell, and holding YES it exits
     t.cycle()
     assert [x["via"] for x in fills(tmp_path)] == ["take", "exit"]
+
+
+def test_a_no_position_is_bought_back_when_the_ask_falls_to_fair_value():
+    from pmarb.taker import TakeOrder, Target, take_order
+
+    t = Target(slug="a", question="A?", condition_id="a", yes_token="ay", asset="bitcoin", kind="above", strike=1.0,
+               start=0, end=NOW + DAY, pos=-30.0)
+    def decide(ask):  # halted, so only an exit can come back
+        return take_order(t, TakerConfig(), 0.40, NOW, 0.36, 100.0, ask, 20.0, True, 0.0, {True: 0.0, False: 0.0})
+    assert decide(0.39) == TakeOrder(20.0, 0.39, "exit")  # capped at the size showing
+    assert decide(0.41) is None
