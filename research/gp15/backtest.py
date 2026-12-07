@@ -57,15 +57,19 @@ def report(name, markets, picks, bar_up):
             continue
         won = m["up"] == side
         rows.append((m["start"] // 86400, won - price - fee(m, price), won, bar_up[m["start"]] == side, price,
-                     other if other is not None else np.nan, (won - before - fee(m, before)) if before else np.nan))
+                     other if other is not None else np.nan, (won - before - fee(m, before)) if before else np.nan,
+                     price + fee(m, price), price + 0.05 * price * (1 - price)))
     print(f"\n{name}: {len(rows) + unfilled} signals, {unfilled} with no buy of that side in seconds {FIRST} to {LAST}")
     if len(rows) < 20:
         return print("  too few bets")
     a = np.array(rows, float)
     mean, t, first, second = clustered(a[:, 1], a[:, 0])
     print(f"  {len(a)} bets: won {a[:, 2].mean():.2%} on Polymarket's outcome, {a[:, 3].mean():.2%} on the Binance bar")
-    print(f"  price paid {a[:, 4].mean():.3f} (the other side cost {np.nanmean(a[:, 5]):.3f} at the same time), "
-          f"so with the fee {(a[:, 4] + 0.05 * a[:, 4] * (1 - a[:, 4])).mean():.2%} of bets must win")
+    print(f"  price paid {a[:, 4].mean():.3f} (the other side cost {np.nanmean(a[:, 5]):.3f} at the same time); with the fee charged "
+          f"then {a[:, 7].mean():.2%} of bets must win, with the fee since 2026-11-20 (rate 0.05) {a[:, 8].mean():.2%}")
+    late = a[:, 0] >= 20778  # 2026-11-21, the first whole day at the 0.05 rate
+    print(f"  the same bets at the 0.05 rate: {(a[:, 2] - a[:, 8]).mean():+.4f} a share; the {late.sum()} bets since the rate changed: "
+          f"{a[late, 1].mean() if late.any() else float('nan'):+.4f}")
     print(f"  profit a share {mean:+.4f} (t {t:+.1f} by day); first half {first:+.4f}, second half {second:+.4f}")
     ref = a[np.isfinite(a[:, 6]), 6]
     print(f"  at the last price before the start (not tradable): {ref.mean():+.4f} a share on {len(ref)} bets")
