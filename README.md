@@ -46,6 +46,14 @@ python -m pmarb.pipeline approve opt1-w3 --capital 100 --loss-limit 20
 
 `trial-start` opens the window at the service's latest poll and pins it to the strategy version the service reports. `trial-score` pages through the complete equity and fill logs, assesses them with `pmarb.promotion`, keeps the evidence under `data/trials/<trial>/` and records the report with the evidence digests. An equity row produced by another version fails the trial. `approve` records an operator's decision and is refused unless the recorded report is eligible. Only run it on the owner's explicit decision.
 
+The owner can also promote a strategy by hand, without a qualifying trial, when their own judgement is the evidence. It is the next tier only, with no cap on its size, and the reason is kept in the registry beside the approval:
+
+```bash
+python -m pmarb.pipeline promote opt1 --capital 100 --loss-limit 20 --reason "Why it is promoted without a trial"
+```
+
+It writes `approvals/opt1-manual-<tier>.json`, which lets the record go live like any approval. Activating it on the worker needs `--manual` as well as the restated limits, and the record must have the version there that the owner promoted.
+
 A live strategy's next tier rests on a trial of its running tier, read from its own journal on the worker instead of a paper service:
 
 ```bash
@@ -84,7 +92,7 @@ python -m pmarb.promotion TRIAL.json EQUITY.jsonl --capital 100 --loss-limit 20
 
 A strategy goes live in four steps, each a separate decision:
 
-1. `python -m pmarb.pipeline approve TRIAL --capital 100 --loss-limit 20` records the owner's approval of a qualifying trial in the registry.
+1. `python -m pmarb.pipeline approve TRIAL --capital 100 --loss-limit 20` records the owner's approval of a qualifying trial in the registry, or `promote ID ... --reason` the owner's promotion without one.
 2. `python -m pmarb.pipeline stage ID live` moves the record to stage `live`. The registry refuses a live record without an approval of one of its trials. The paper service keeps paper trading it.
 3. `activate` on the execution host funds the tier. It reads the registry and restates the approved limits, which is the confirmation an approval on the public registry branch needs before it releases money. A first tier also checks the trial's evidence against the digests in the recorded report, re-assesses it, and requires the record to have, with the host's code, the version the trial observed.
 4. `run`, or starting the worker's unit, trades it.
@@ -92,6 +100,7 @@ A strategy goes live in four steps, each a separate decision:
 ```bash
 pip install -r requirements.txt -r requirements-live.txt
 PMARB_LIVE=yes python -m pmarb.live_options activate opt1 opt1-w3 --capital 100 --loss-limit 20 --evidence data/trials/opt1-w3
+PMARB_LIVE=yes python -m pmarb.live_options activate opt1 opt1-manual-1 --capital 100 --loss-limit 20 --manual
 PMARB_LIVE=yes python -m pmarb.live_options run opt1
 python -m pmarb.live_options status opt1
 python -m pmarb.live_options equity opt1 > live-equity.jsonl
@@ -102,7 +111,7 @@ When eligible, use a dedicated, funded Polymarket Deposit Wallet per strategy an
 
 The capital cap limits funding and open purchase cost. The loss budget sets a cash floor against total loss of held shares. A drawdown to the loss limit halts further orders on the next observed valuation. The runner reserves fees, records each intent before submitting it, and advances only after settlement and matching wallet balances. A lost submission acknowledgement leaves the runner halted with the intent in its SQLite journal for manual reconciliation.
 
-While running, the runner reads the registry every five minutes and trades only while the newest valid snapshot has the record at stage `live` with the params it was activated with. Otherwise it pauses: it settles an order already sent, sends nothing new and holds its positions. Moving the record back to `live` resumes it within the activated tier. A registry change can pause or resume a tier but never enlarge it, because the limits and params are pinned in the journal at activation. A `STOP` file in the strategy's directory halts it for good. The journal also pins the strategy's live version, its version plus the live execution modules, so a code change that alters it stops the runner until fresh evidence and a new activation.
+While running, the runner reads the registry every five minutes and trades only while the newest valid snapshot has the record at stage `live` with the params it was activated with. Otherwise it pauses: it settles an order already sent, sends nothing new and holds its positions. Moving the record back to `live` resumes it within the activated tier. A registry change can pause or resume a tier but never enlarge it, because the limits and params are pinned in the journal at activation. A `PAUSE` file in the strategy's directory pauses it the same way until the file is removed: the portal's Pause button and `worker.py pause ID` write it, and only `worker.py resume ID` removes it. A `STOP` file in the strategy's directory halts it for good. The journal also pins the strategy's live version, its version plus the live execution modules, so a code change that alters it stops the runner until fresh evidence and a new activation.
 
 For a higher tier, the trial is an observation window in the strategy's own live journal ([Promoting a strategy](#promoting-a-strategy)), recorded in the registry with `tier`, `current_capital` and `max_drawdown`, and approved as before. Stop the runner, fund the wallet up to the new capital and call `activate` again without `--evidence`. Activation checks that the journal's own rows are the ones whose digest the registry's report recorded, assesses them again and carries forward cash and positions.
 
@@ -194,7 +203,7 @@ The Docker image runs `pmarb.registry run`, which paper-trades every paper- and 
 
 ### Pipeline monitor
 
-The portal is a separate read-only service. Its dashboard and order journal show live execution. Trials contains both Railway paper runs and the original trial's promotion status. Missing feeds appear as unavailable or unconnected.
+The portal is a separate service, read-only except for pausing a live strategy. Its dashboard and order journal show live execution. Each live strategy on the dashboard has a Pause button: the portal hands the pause to the worker in its answer to the next heartbeat, within about a minute, and the worker's confirmation shows as the strategy's status. The portal cannot resume a strategy; `deploy/hk-worker/azure/worker.py resume ID` does, from the operator's machine. Trials contains both Railway paper runs and the original trial's promotion status. Missing feeds appear as unavailable or unconnected.
 
 Build with `portal/` as the Docker context. Set `PORTAL_PASSWORD` to a strong secret of at least 24 characters and sign in as `operator`. Set `PORTAL_ORIGINAL_URL` to the paper service's private status origin, with its `PORTAL_ORIGINAL_TOKEN` stored server-side. Strategies, trials, trial reports, approvals and registry changes come from the paper service's `/registry`. Venue eligibility comes from the Hong Kong worker's latest heartbeat.
 

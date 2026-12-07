@@ -164,6 +164,8 @@ class Sources:
         if not orders:
             result["orders"] = []
         result["worker"] = {k: snapshot[k] for k in ("worker", "sent_at", "preflight", "fresh")}
+        result["pause_requests"] = {r["strategy"]: r["requested_at"]
+                                    for r in telemetry.pending(self.data / "worker-telemetry.sqlite", worker)}
         return result
 
     def journals(self) -> list[tuple[str, Path]]:

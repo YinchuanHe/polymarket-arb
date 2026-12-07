@@ -111,3 +111,6 @@ body { margin:0; }
 @media(max-width:560px){#poly-monitor {grid-template-columns:minmax(0,1fr);}}
 #poly-monitor .wrap-text table { min-width:620px; }
 #poly-monitor .wrap-text td { max-width:60ch; overflow-wrap:break-word; }
+#poly-monitor button.action { border:1px solid var(--stroke); border-radius:6px; padding:3px 10px; color:var(--ink); background:var(--paper); cursor:pointer; }
+#poly-monitor button.action:hover { border-color:var(--warn); color:var(--warn); }
+#poly-monitor button.action:disabled { opacity:.5; cursor:default; }

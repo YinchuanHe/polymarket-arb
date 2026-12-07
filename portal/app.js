@@ -12,7 +12,7 @@ const statusLabels = {
   unconfigured: "Feed not connected", unavailable: "Unavailable", waiting: "Awaiting data",
   running: "Running", halted: "Halted", stale: "Stale", reconciling: "Reconciling", eligible: "Eligible",
   failed: "Failed", incomplete: "Incomplete", pending: "Pending", submitted: "Submitted",
-  empty: "Unfilled", settled: "Settled",
+  empty: "Unfilled", settled: "Settled", paused: "Paused",
 };
 const usd = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
 const axisUsd = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD", maximumFractionDigits: 0});
@@ -37,7 +37,7 @@ function status(value, label) {
   const node = element("span", label ?? statusLabels[value] ?? value ?? "—");
   node.className = "status";
   if (["running", "eligible", "settled"].includes(value)) node.classList.add("ready");
-  if (["stale", "halted", "reconciling", "unavailable", "blocked", "failed"].includes(value)) {
+  if (["stale", "halted", "reconciling", "unavailable", "blocked", "failed", "paused"].includes(value)) {
     node.classList.add("waiting");
   }
   return node;
@@ -152,9 +152,34 @@ function renderLive(data) {
   setStatus("worker-eligibility", check?.status === "mismatch" ? "blocked" : check?.status || "waiting",
     check ? checks[check.status] + (check.country ? " · " + check.country : "") : "Unverified");
   chart("live", data.equity, current ? "Awaiting live equity snapshots" : "Live journal feed is not connected");
-  table("live-strategies", ["Strategy", "Status", "Net P&L", "Exposure", "Drawdown", "Last fill"],
-    data.strategies.map((run) => [run.name, status(run.status), signed(run.pnl), money(run.exposure),
-      money(run.drawdown), stamp(run.last_fill)]), "No live strategy data is connected.");
+  const asked = data.pause_requests ?? {};
+  table("live-strategies", ["Strategy", "Status", "Net P&L", "Exposure", "Drawdown", "Last fill", ""],
+    data.strategies.map((run) => {
+      const requested = !run.paused && Object.hasOwn(asked, run.name);
+      return [run.name, requested ? status("paused", "Pause requested") : status(run.status), signed(run.pnl),
+        money(run.exposure), money(run.drawdown), stamp(run.last_fill),
+        run.paused || requested || run.status === "halted" ? "" : pauseButton(run.name)];
+    }),
+    "No live strategy data is connected.");
+}
+
+function pauseButton(name) {
+  const button = element("button", "Pause");
+  button.className = "action";
+  button.addEventListener("click", async () => {
+    if (!confirm("Pause " + name + "? It stops sending new orders and keeps its positions. Resume it from the operator's machine.")) return;
+    button.disabled = true;
+    try {
+      const response = await fetch("/api/pause", {method: "POST", body: JSON.stringify({strategy: name}),
+        headers: {"Content-Type": "application/json", "X-Portal-Action": "pause"}});
+      if (!response.ok) throw new Error("pause refused");
+      refresh("live");
+    } catch (error) {
+      button.disabled = false;
+      text("message", "The pause could not be sent. Try again, or pause from the operator's machine.");
+    }
+  });
+  return button;
 }
 
 function fill(key, items, value) {

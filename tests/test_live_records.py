@@ -209,3 +209,88 @@ def test_a_paused_strategy_settles_what_it_sent_and_sends_nothing_new(approved, 
     (tmp_path / "STOP").touch()
     assert cycle(live, Fixed(""), tmp_path / "STOP", now) == (None, "")
     assert journal.load()["halt"] == "STOP file"
+
+
+def promoted(root: Path, tier: int, capital: float, loss: float, **changes) -> str:
+    """An owner's manual promotion of opt1, as `pipeline promote` writes it."""
+    opt1 = registry_at(root).record("opt1")
+    name = f"opt1-manual-{tier}"
+    write(root, f"approvals/{name}.json", {
+        "strategy": "options", "qualified_run": "opt1", "qualified_version": opt1.version, "tier": tier,
+        "capital_limit": capital, "loss_limit": loss, "manual": True, "reason": "the owner's judgement",
+        "approved_at": START, **changes})
+    return name
+
+
+@pytest.fixture
+def manual(tmp_path):
+    """opt1 promoted by hand to tier 1 at $100 and a $20 loss limit, with no trial, and staged live."""
+    root = tmp_path / "registry"
+    shutil.copytree(FIXTURE, root)
+    promoted(root, 1, 100, 20)
+    write(root, "strategies/opt1.json", {**read(root, "strategies/opt1.json"), "stage": "live"})
+    return root
+
+
+def test_a_manual_promotion_is_activated_only_when_the_operator_confirms_it_on_the_host(manual, tmp_path):
+    with pytest.raises(ValueError, match="rests on no trial; confirm it with --manual"):
+        authorize(registry_at(manual), "opt1", "opt1-manual-1", 100, 20, None, START)
+    with pytest.raises(ValueError, match="restate exactly those"):
+        authorize(registry_at(manual), "opt1", "opt1-manual-1", 100, 25, None, START, manual=True)
+    with pytest.raises(ValueError, match="has no evidence to check"):
+        authorize(registry_at(manual), "opt1", "opt1-manual-1", 100, 20, None, START, tmp_path, manual=True)
+    decision, record = authorize(registry_at(manual), "opt1", "opt1-manual-1", 100, 20, None, START, manual=True)
+    assert decision["plan"]["manual"] is True and decision["plan"]["reason"] == "the owner's judgement"
+    journal, broker = Journal(tmp_path / "opt1.sqlite"), Broker()
+    state = activate(journal, broker, decision, START, record)
+    assert (state["plan"]["tier"], state["plan"]["capital_limit"], state["code"]) == (1, 100, record.live_version)
+    assert LiveOptions(journal, broker, Api()).cfg == sized(record, 100, 20)
+
+    promoted(manual, 2, 250, 40)  # the next tier, by hand too, once the first is running
+    with pytest.raises(ValueError, match="no manual promotion opt1-w3"):
+        authorize(registry_at(manual), "opt1", "opt1-w3", 250, 40, journal.load(), START, manual=True)
+    decision, record = authorize(registry_at(manual), "opt1", "opt1-manual-2", 250, 40, journal.load(), START, manual=True)
+    broker.balance = units(250)
+    assert activate(journal, broker, decision, START + 60, record)["plan"]["tier"] == 2
+
+
+def test_a_manual_promotion_must_be_the_next_tier_of_the_version_the_owner_promoted(manual, monkeypatch):
+    promoted(manual, 2, 250, 40)
+    with pytest.raises(ValueError, match="is tier 2, but opt1 has no active tier"):
+        authorize(registry_at(manual), "opt1", "opt1-manual-2", 250, 40, None, START, manual=True)
+    monkeypatch.setattr(registry_module, "fingerprint", lambda modules: "edited code")
+    with pytest.raises(ValueError, match="but opt1-manual-1 promoted version"):
+        authorize(registry_at(manual), "opt1", "opt1-manual-1", 100, 20, None, START, manual=True)
+
+
+@pytest.mark.parametrize("tier, changes, message", [
+    (1, {"reason": "  "}, "must give the owner's reason"),
+    (1, {"loss_limit": 150}, "positive loss limit no greater than its capital"),
+    (1, {"qualified_run": "farm2", "strategy": "farm"}, "must be named farm2-manual-<tier>"),
+    (1, {"extra": 1}, "must have exactly the fields"),
+    (2, {}, "approves tier 2 of opt1 without an approved tier 1"),
+])
+def test_the_registry_accepts_a_manual_promotion_only_with_a_reason_and_as_the_next_tier(tmp_path, tier, changes, message):
+    root = tmp_path / "registry"
+    shutil.copytree(FIXTURE, root)
+    promoted(root, tier, 100, 20, **changes)
+    with pytest.raises(ValueError, match=message):
+        registry_at(root)
+
+
+def test_a_pause_file_holds_a_strategy_until_it_is_removed(approved, tmp_path):
+    from pmarb.live_options import pause_mark, write_pause
+
+    root, evidence, now = approved
+    journal, broker, _ = activated(root, evidence, now, tmp_path / "opt1.sqlite")
+    live = LiveOptions(journal, broker, Api())
+    live.poll, live.reconcile = Mock(return_value={"ts": now}), Mock(return_value=True)
+    pause = tmp_path / "PAUSE"
+    write_pause(pause, "portal", now, requested_at=now - 5)
+    assert cycle(live, Fixed(""), tmp_path / "STOP", now, pause) == (None, "paused by the portal")
+    assert live.reconcile.called and not live.poll.called
+    assert write_pause(pause, "operator", now + 60)["since"] == now  # a later pause keeps when the first began
+    pause.write_text("not json")
+    assert cycle(live, Fixed(""), tmp_path / "STOP", now, pause) == (None, "paused by the operator")
+    pause.unlink()
+    assert pause_mark(pause) is None and cycle(live, Fixed(""), tmp_path / "STOP", now, pause) == ({"ts": now}, "")

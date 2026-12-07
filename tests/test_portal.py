@@ -163,8 +163,8 @@ def test_worker_snapshot_is_write_only_and_stale_heartbeats_are_rejected(tmp_pat
     try:
         assert requests.post(route, json=payload, timeout=2).status_code == 401
         assert requests.post(route, json={**payload, "wallet": "private"}, headers=monitor, timeout=2).status_code == 400
-        assert requests.post(route, json=payload, headers=monitor, timeout=2).json() == {"accepted": True}
-        assert requests.post(route, json=payload, headers=monitor, timeout=2).json() == {"accepted": False}
+        assert requests.post(route, json=payload, headers=monitor, timeout=2).json() == {"accepted": True, "pause": []}
+        assert requests.post(route, json=payload, headers=monitor, timeout=2).json() == {"accepted": False, "pause": []}
         assert requests.get(origin + "/api/live", headers=monitor, timeout=2).status_code == 401
         live = requests.get(origin + "/api/live", auth=("operator", "portal-password"), timeout=2).json()
         assert live["worker"]["preflight"] == {"status": "eligible", "country": "HK"}
@@ -245,3 +245,63 @@ def test_the_heartbeat_may_carry_each_strategys_code_version():
         row["latest"]["version"] = bad
         with pytest.raises(ValueError, match="invalid strategy version"):
             validate(payload, "hk-options", 1000)
+
+
+def test_a_pause_asked_on_the_portal_reaches_the_worker_and_only_ever_pauses(tmp_path, monkeypatch):
+    from pmarb import worker_monitor
+
+    token = "a-unique-monitoring-token-longer-than-24"
+    clock = [1100]
+    worker_data = tmp_path / "worker"
+    (worker_data / "live" / "opt1").mkdir(parents=True)
+    journal = Journal(worker_data / "live" / "opt1" / "options.sqlite")
+    journal.save({"run": "opt1-live-1", "positions": {}, "pending": None, "halt": "", "funding": 100_000_000,
+                  "peak": 100_000_000, "plan": {"tier": 1}}, "equity", {"equity": 100.0, "ts": 1090, "version": "c" * 16})
+    journal.close()
+    monkeypatch.setattr(worker_monitor, "preflight", lambda country: {"status": "eligible", "country": "HK"})
+    sources = Sources(tmp_path / "portal", {"PORTAL_WORKER_ID": "hk-options", "PORTAL_WORKER_TOKEN": token},
+                      clock=lambda: clock[0])
+    (tmp_path / "portal").mkdir()
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(sources, "portal-password"))
+    thread = Thread(target=server.serve_forever)
+    thread.start()
+    origin = f"http://127.0.0.1:{server.server_port}"
+    operator = ("operator", "portal-password")
+    action = {"X-Portal-Action": "pause", "Sec-Fetch-Site": "same-origin"}
+
+    def heartbeat():
+        sent = worker_monitor.snapshot(worker_data, "hk-options", "HK", clock[0])
+        answer = requests.post(origin + "/api/worker-telemetry", json=sent, timeout=2,
+                               headers={"Authorization": "Bearer " + token}).json()
+        return sent, answer, worker_monitor.apply_pauses(worker_data, answer["pause"], clock[0])
+
+    try:
+        heartbeat()
+        pause = lambda name, **headers: requests.post(origin + "/api/pause", json={"strategy": name}, auth=operator,
+                                                      headers={**action, **headers}, timeout=2)
+        assert requests.post(origin + "/api/pause", json={"strategy": "opt1"}, headers=action, timeout=2).status_code == 401
+        assert requests.post(origin + "/api/pause", json={"strategy": "opt1"}, auth=operator, timeout=2).status_code == 403
+        assert pause("opt1", **{"Sec-Fetch-Site": "cross-site"}).status_code == 403
+        assert pause("opt1", **{"Sec-Fetch-Site": "same-origin", "Origin": "https://elsewhere.example"}).status_code == 403
+        assert pause("opt9").status_code == 400  # the worker reports no such strategy
+        assert pause("opt1").json() == {"strategy": "opt1", "requested_at": 1100}
+        assert requests.get(origin + "/api/live", auth=operator, timeout=2).json()["pause_requests"] == {"opt1": 1100}
+
+        clock[0] = 1130
+        _, answer, paused = heartbeat()  # the next heartbeat carries the request and the monitor applies it
+        assert answer["pause"] == [{"strategy": "opt1", "requested_at": 1100}] and paused == ["opt1"]
+        assert json.loads((worker_data / "live" / "opt1" / "PAUSE").read_text()) == {
+            "by": "portal", "requested_at": 1100, "since": 1130}
+        clock[0] = 1160
+        sent, answer, paused = heartbeat()  # it reports the pause, so the request is done
+        assert sent["live"]["strategies"][0]["status"] == "paused" and sent["live"]["status"] == "paused"
+        assert sent["live"]["strategies"][0]["paused"] == {"by": "portal", "requested_at": 1100, "since": 1130}
+        assert answer["pause"] == [] and paused == []
+        live = requests.get(origin + "/api/live", auth=operator, timeout=2).json()
+        assert live["pause_requests"] == {} and live["strategies"][0]["status"] == "paused"
+        assert worker_monitor.apply_pauses(worker_data, [{"strategy": "../x", "requested_at": 1},
+                                                         {"strategy": "opt2", "requested_at": 1}], 1170) == []
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()

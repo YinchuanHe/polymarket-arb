@@ -1,4 +1,9 @@
-"""Bounded execution snapshots received from the independently hosted worker."""
+"""Bounded execution snapshots received from the independently hosted worker, and the pauses asked of it.
+
+A pause asked on the portal is stored here and sent to the worker in the answer to each heartbeat until a
+heartbeat shows that strategy paused by that request. The portal can only ask for pauses: resuming is done
+on the operator's machine.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +17,7 @@ MAX_BYTES = 96_000
 PATH = "/api/worker-telemetry"
 FRESH_SECONDS = 120
 STRATEGY = re.compile(r"Options|[a-z0-9][a-z0-9-]{0,39}")  # a registry record id, or the first layout's single journal
-LIVE_STATES = {"unconfigured", "waiting", "running", "halted", "stale", "reconciling"}
+LIVE_STATES = {"unconfigured", "waiting", "running", "halted", "stale", "reconciling", "paused"}
 
 
 def validate(payload: dict, worker: str, now: int) -> dict:
@@ -63,7 +68,14 @@ def validate(payload: dict, worker: str, now: int) -> dict:
         number(row["price"])
         number(row["shares"])
     for row in live["strategies"]:
-        keys(row, "name run status pnl exposure drawdown last_fill latest tier")
+        keys(row, "name run status pnl exposure drawdown last_fill latest tier" + (" paused" if "paused" in row else ""))
+        pause = row.get("paused")
+        if pause is not None:
+            keys(pause, "by requested_at since")
+            if pause["by"] not in {"portal", "operator"}:
+                raise ValueError("invalid pause")
+            stamp(pause["requested_at"], nullable=True)
+            stamp(pause["since"])
         if (not isinstance(row["name"], str) or not STRATEGY.fullmatch(row["name"]) or row["status"] not in LIVE_STATES or not isinstance(row["run"], str)
                 or not re.fullmatch("[A-Za-z0-9_-]{1,100}", row["run"]) or type(row["tier"]) is not int
                 or not 1 <= row["tier"] <= 100):
@@ -90,6 +102,32 @@ def save(path, payload: dict) -> bool:
             (payload["worker"], payload["sent_at"], json.dumps(payload, allow_nan=False)),
         )
         return bool(result.rowcount)
+
+
+def request_pause(path, worker: str, strategy: str, now: int) -> int:
+    """Ask the worker to pause a strategy. A request it has not applied yet keeps its time; returns that time."""
+    with closing(sqlite3.connect(path, timeout=2)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS pause (worker TEXT, strategy TEXT, requested_at INTEGER, "
+                   "applied_at INTEGER, PRIMARY KEY (worker, strategy))")
+        db.execute("INSERT INTO pause VALUES (?, ?, ?, NULL) ON CONFLICT(worker, strategy) DO UPDATE "
+                   "SET requested_at=excluded.requested_at, applied_at=NULL WHERE applied_at IS NOT NULL",
+                   (worker, strategy, now))
+        return db.execute("SELECT requested_at FROM pause WHERE worker = ? AND strategy = ?", (worker, strategy)).fetchone()[0]
+
+
+def pending(path, worker: str, applied_by: dict | None = None) -> list[dict]:
+    """The pauses the worker has not applied yet, oldest first. With a validated heartbeat, first marks those it shows applied."""
+    with closing(sqlite3.connect(path, timeout=2)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS pause (worker TEXT, strategy TEXT, requested_at INTEGER, "
+                   "applied_at INTEGER, PRIMARY KEY (worker, strategy))")
+        for row in (applied_by or {}).get("live", {}).get("strategies", []):
+            at = (row.get("paused") or {}).get("requested_at")
+            if at is not None:
+                db.execute("UPDATE pause SET applied_at = ? WHERE worker = ? AND strategy = ? AND requested_at = ? "
+                           "AND applied_at IS NULL", (applied_by["sent_at"], worker, row["name"], at))
+        rows = db.execute("SELECT strategy, requested_at FROM pause WHERE worker = ? AND applied_at IS NULL "
+                          "ORDER BY requested_at", (worker,)).fetchall()
+    return [{"strategy": strategy, "requested_at": at} for strategy, at in rows]
 
 
 def read(path, worker: str, now: int):
