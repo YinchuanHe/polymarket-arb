@@ -265,10 +265,22 @@ class OptionsSdkBroker(SdkBroker):
         raise RuntimeError("the exchange did not give a definitive order outcome")
 
     def settled_shares(self, receipt: dict, request) -> int | None:
-        """Return the total confirmed trade size, or None while it is unresolved."""
+        """Return the total confirmed trade size, or None while it is unresolved.
+
+        The exchange forgets an order some minutes after it fills, but its trades remain and name it."""
+        from polymarket.errors import RequestRejectedError
+
         trade_ids = receipt.get("trade_ids")
         if not trade_ids:
-            order = self.client.get_order(order_id=receipt["order_id"])
+            try:
+                order = self.client.get_order(order_id=receipt["order_id"])
+            except RequestRejectedError as error:
+                if error.status != 404:
+                    raise
+                found = self.recover(request)
+                if found and found["order_id"] != receipt["order_id"]:
+                    raise ValueError("trade settlement does not match the submitted order") from None
+                return self.settled_shares(found, request) if found else None
             status = order.status.lower().removeprefix("order_status_")
             if status not in {"matched", "canceled", "cancelled", "unmatched", "expired"}:
                 return None

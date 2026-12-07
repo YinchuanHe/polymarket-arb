@@ -415,6 +415,31 @@ def test_a_v2_markets_shares_are_their_own_asset_type_and_a_lost_order_is_found_
         broker.recover(request)
 
 
+def test_a_filled_order_the_exchange_has_forgotten_is_settled_from_its_trades():
+    pytest.importorskip("polymarket")
+    from decimal import Decimal
+    from polymarket.errors import RequestRejectedError
+    from pmarb.orders import OptionsSdkBroker
+
+    broker = OptionsSdkBroker.__new__(OptionsSdkBroker)
+    broker.client = Mock()
+    request = OrderRequest("market", "yes", "BUY", 0.385, units(2), units(4), NOW)
+    fill = Mock(id="t1", taker_order_id="0xb5", side="BUY", trader_side="TAKER", asset_id="yes", status="CONFIRMED",
+                size=Decimal("5.142858"), matched_at=datetime.fromtimestamp(NOW + 1, timezone.utc))
+    trades = []
+    broker.client.list_account_trades.side_effect = lambda **query: Mock(iter_items=Mock(return_value=list(trades)))
+    broker.client.get_order.side_effect = RequestRejectedError("Order 0xb5 not found", status=404)  # what stopped opt1
+    receipt = {"order_id": "0xb5", "status": "matched", "trade_ids": []}
+    assert broker.settled_shares(receipt, request) is None  # its trades are not visible yet
+    trades.append(fill)
+    assert broker.settled_shares(receipt, request) == 5_142_858
+    with pytest.raises(ValueError, match="does not match the submitted order"):
+        broker.settled_shares({**receipt, "order_id": "0xother"}, request)
+    broker.client.get_order.side_effect = RequestRejectedError("upstream timeout", status=502)
+    with pytest.raises(RequestRejectedError):
+        broker.settled_shares(receipt, request)
+
+
 def test_a_buy_must_clear_the_exchanges_minimum_after_the_fee_estimate(account):
     journal, broker = account
     live = LiveOptions(journal, broker, Api(), clock=lambda: NOW)
