@@ -47,6 +47,7 @@ Status is one of: unscreened, screening, to backtest, dropped (with the reason),
 | 26 | GPU rental markets against the GPU perpetuals on the same index | The B200 perpetual pays longs 249% a year, so it trades far below its index; the monthly market prices a fall too. Are the two consistent | unscreened |
 | 27 | Weekly AI-lab market-share markets against the public ranking | Small steady winners in tech trade them; the ranking is public every day | unscreened |
 | 28 | Taker reward pools on newly listed pre-IPO perpetuals | $3,000 a day for seven days on the last listing. Worth it only if the pool is large against the volume | unscreened: measure on the next listing |
+| 32 | Kronos, an open model pre-trained on candlesticks, to call the next 5- and 15-minute Bitcoin bar (a post, 2026-12-08, quoting a win rate above 90%) | The 90% is not a win rate: the paper (arXiv 2508.02739) reports a rank correlation with returns 93% higher than the next model's, and such correlations are a few hundredths. It reads the same candles as trials 23 to 26, which reached 54% right against a price of 0.52. The model and weights are public, so it can be run on the markets of trial 26 as it is | waiting: the run was stopped by this session's permission check (downloading and running the public weights); the owner's go-ahead or a run on the owner's machine |
 
 ## In backtest
 
@@ -60,6 +61,7 @@ Status is one of: unscreened, screening, to backtest, dropped (with the reason),
 | Strategy | Run | Since | Note |
 |---|---|---|---|
 | Option-implied value on crypto targets (trial 15) | `paper-trader / opt1` | 2026-12-01 | Decision 2026-12-09 |
+| The options rule sized by a loss budget, without and with a 20% stop (trial 28) | `paper-trials / risk1`, `stop1` | Not started: the operator adds the records | Criteria in `opt_stops/PAPER.txt`. The backtest found no stop that beats `opt1`'s exit |
 
 ## Dropped at the screen or parked
 
