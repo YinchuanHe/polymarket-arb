@@ -56,7 +56,7 @@ def main():
           f"{np.median([r['ready'] for r in rows]) - 1:.2f}s after (90th percentile {np.percentile([r['ready'] for r in rows], 90) - 1:.2f}s); "
           f"a book read took a median {np.median([b[1] - b[0] for r in rows for b in r['books']]):.2f}s")
 
-    signalled, old_rule = [], []
+    signalled, old_rule, old_slip = [], [], []
     for r in rows:
         m = markets[r["start"]]
         won_up, chance, rate = float(m["up"]), r["chance"], r["rate"]
@@ -66,6 +66,9 @@ def main():
         side = max(edges, key=lambda k: -9 if np.isnan(edges[k]) else edges[k])
         if not np.isnan(edges[side]) and edges[side] >= MARGIN:
             old_rule.append((won_up if side == "up" else 1 - won_up) - (chance if side == "up" else 1 - chance) + edges[side])
+            later = ask_at(r["books"], r["ready"] + 0.5)
+            if later[0 if side == "up" else 2]:
+                old_slip.append(cost(later[0 if side == "up" else 2], rate) - cost(test_up if side == "up" else test_down, rate))
         # the live rule: the first book after the chance is ready
         up, up_size, down, down_size = ask_at(r["books"], r["ready"])
         edges = {"up": chance - cost(up, rate) if up else -9, "down": (1 - chance) - cost(down, rate) if down else -9}
@@ -82,6 +85,9 @@ def main():
 
     print(f"\nTrial 27's own rule on these markets (price from the trade history): {len(old_rule)} bets"
           + (f", profit a share {spread(old_rule)[0]:+.4f} (standard error {spread(old_rule)[1]:.4f})" if len(old_rule) > 1 else ""))
+    if len(old_slip) > 1:
+        print(f"  on those bets the live cost 0.5s after the chance was ready, minus the test's cost: {spread(old_slip)[0]:+.4f} ({spread(old_slip)[1]:.4f}). "
+              "Added 2026-12-08 after the first look: bets picked on the live ask make the slip below look too good, bets picked on the test's price make this one look too bad; the truth is between")
     print(f"Live rule: {len(signalled)} bets signalled at the first book after the chance was ready "
           f"({len(signalled) / max(len(rows), 1):.0%} of checkpoints); the ask taken held a median ${np.median([b['dollars'] for b in signalled]) if signalled else 0:.0f}")
     if len(signalled) < 2:
