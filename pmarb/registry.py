@@ -9,9 +9,11 @@ A record is one JSON file in the registry's strategies/ folder (pmarb/source.py)
     {"id": "opt1", "kind": "options", "stage": "paper", "aliases": ["options"], "params": {...}, "note": "..."}
 
 - id names the strategy everywhere: its state directory, the status API and trial manifests.
-- stage is "paper" (traded by the paper service), "live" (also traded with real money by the execution
-  host, within a tier activated there; see pmarb/live_options.py) or "retired" (its history is served,
-  nothing trades). A live record needs an approval in the registry, and its kind needs a live runner.
+- stage is "paper" (traded by the paper service), "live" (traded with real money by the execution host,
+  within a tier activated there; see pmarb/live_options.py) or "retired" (nothing trades it). A live record
+  needs an approval in the registry, and its kind needs a live runner. The paper service stops trading a
+  record when it goes live, and the execution host closes its open paper trials (pmarb/operate.py); the
+  paper history of a live or retired record is still served.
 - params lists every parameter of the kind, so a record states exactly what it runs and a changed
   default in code cannot alter it. Retired records may leave them out.
 - aliases are other status API names for the same run; "" is the API's default run.
@@ -22,7 +24,7 @@ Changing a kind's modules gives every record of that kind a new version; deployi
 leaves versions unchanged. pmarb/pipeline.py has the commands that change the registry.
 
     python -m pmarb.registry list               # records, stages and versions
-    python -m pmarb.registry run [--cycles N]   # paper-trade paper- and live-stage records, following changes
+    python -m pmarb.registry run [--cycles N]   # paper-trade paper-stage records, following changes
     python -m pmarb.registry report             # summarise each record's paper log
 """
 
@@ -50,7 +52,8 @@ from .taker import Taker, TakerConfig
 
 PACKAGE = Path(__file__).resolve().parent
 STAGES = ("paper", "live", "retired")
-TRADED = ("paper", "live")  # stages the paper service trades
+TRADED = ("paper", "live")  # stages a record trades in: on paper, or with real money
+PAPER = "paper"  # the only stage the paper service trades
 FIXED = ("run", "strategy")  # config fields set from the record's id and kind, never from params
 FIELDS = {"id", "kind", "stage", "params", "aliases", "note"}
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
@@ -180,8 +183,8 @@ class Record:
 
     def paper(self, api: Api, root: Path, **deps):
         """The paper runner for this record, keeping its state in root/<id>."""
-        if self.stage not in TRADED:
-            raise ValueError(f"{self.id} is {self.stage}, so nothing trades it")
+        if self.stage != PAPER:
+            raise ValueError(f"{self.id} is {self.stage}, so the paper service does not trade it")
         return KINDS[self.kind].paper(api, self.config, root / self.id, self.version, **deps)
 
 
@@ -349,7 +352,7 @@ def parse(snapshot: Snapshot) -> Registry:
 
 
 class Service:
-    """The paper service: paper-trades every paper- and live-stage record of the newest valid registry snapshot.
+    """The paper service: paper-trades every paper-stage record of the newest valid registry snapshot.
 
     It checks the source for a new commit every sync_every_s seconds. A snapshot that fails its checks is
     ignored and the last good one keeps running; the last good snapshot is cached in <out>/registry.json
@@ -408,7 +411,7 @@ class Service:
     def apply(self, registry: Registry) -> None:
         runners, refused = {}, {}
         for record in registry.records:
-            if record.stage not in TRADED:
+            if record.stage != PAPER:
                 continue
             current = self.runners.get(record.id)
             if current is not None and current.version == record.version:
@@ -490,7 +493,7 @@ def status_runs(records: list[Record], root: Path) -> dict:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Strategy records: list them, or paper-trade the paper- and live-stage ones (no real orders)")
+    p = argparse.ArgumentParser(description="Strategy records: list them, or paper-trade the paper-stage ones (no real orders)")
     p.add_argument("command", nargs="?", choices=("run", "list", "report"), default="run")
     p.add_argument("--registry", default=os.environ.get("REGISTRY", DEFAULT),
                    help=f"registry directory or github:OWNER/REPO#BRANCH (default $REGISTRY or {DEFAULT})")

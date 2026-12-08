@@ -199,7 +199,7 @@ Add `--dry-run` to see the change without pushing it. `python -m pmarb.registry 
 
 ### Railway deployment
 
-The Docker image runs `pmarb.registry run`, which paper-trades every paper- and live-stage record in the registry (`$REGISTRY`, default `github:YinchuanHe/polymarket-arb#registry`) and stores results under `/data/paper/<id>`, with the last good registry snapshot in `/data/paper/registry.json`. The `paper-trials` service builds it from the GitHub `paper-trader` branch; fast-forward that branch to `trading-pipeline` to deploy. A deploy that changes a kind's modules gives its records new versions and fails their open trials, so check `python -m pmarb.pipeline show` first.
+The Docker image runs `pmarb.registry run`, which paper-trades every paper-stage record in the registry (`$REGISTRY`, default `github:YinchuanHe/polymarket-arb#registry`) and stores results under `/data/paper/<id>`, with the last good registry snapshot in `/data/paper/registry.json`. The `paper-trials` service builds it from the GitHub `paper-trader` branch; fast-forward that branch to `trading-pipeline` to deploy. A deploy that changes a kind's modules gives its records new versions and fails their open trials, so check `python -m pmarb.pipeline show` first.
 
 ### Pipeline monitor
 

@@ -131,6 +131,17 @@ def test_registry_changes_start_and_stop_strategies_without_a_restart(service, t
     assert service.runners["opt2"].version != opt1.version and "farm2" in service.runs()
 
 
+def test_a_record_that_goes_live_leaves_the_paper_service_and_its_history_stays_served(service, tree):
+    service.sync()
+    write(tree, "approvals/opt1-manual-1.json", {
+        "strategy": "options", "qualified_run": "opt1", "qualified_version": service.runners["opt1"].version, "tier": 1,
+        "capital_limit": 100, "loss_limit": 20, "manual": True, "reason": "Three good days", "approved_at": 1000})
+    write(tree, "strategies/opt1.json", {**read(tree, "strategies/opt1.json"), "stage": "live"})
+    service.sync()
+    assert sorted(service.runners) == ["farm2"] and not service.refused and not service.error
+    assert {"opt1", "options"} <= set(service.runs())
+
+
 def test_a_record_whose_params_change_in_place_is_refused(service, tree):
     service.sync()
     changed = read(tree, "strategies/opt1.json")

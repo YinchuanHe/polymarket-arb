@@ -16,7 +16,7 @@ from pmarb import operate
 from pmarb.live_options import HALTED
 from pmarb.operate import Host, parse_action, run, score_due
 from pmarb.passkey import encode, fingerprint, verify
-from pmarb.pipeline import Checkout
+from pmarb.pipeline import Checkout, promote, stage
 from pmarb.worker_monitor import Operator, operator_state
 from test_pipeline import FakeStatus, open_trial, opened, paper, remote_registry, repo, service_view  # noqa: F401
 
@@ -283,6 +283,25 @@ def test_ended_trials_are_scored_once_and_a_repeated_failure_is_reported_once(tm
     host.view = status
     scored = score_due(host, 300_600)
     assert scored[0]["detail"] == "Eligible: P&L +1.00, max drawdown 0.00" and score_due(host, 300_900) == []
+
+
+def test_a_paper_trial_of_a_strategy_that_went_live_is_closed_once_instead_of_scored(tmp_path, repo, paper):
+    status, opt1 = paper
+    open_trial(repo, opt1)  # opt1-w3 on paper-trials, until 269_200
+    host = FakeHost(tmp_path, repo)
+    host.view = status
+    assert score_due(host, 100_000) == []  # still a paper record: its trial runs on
+    with opened(repo) as c:
+        promote(c, "opt1", 100, 20, "Three good days", 100_000)
+    with opened(repo) as c:
+        stage(c, "opt1", "live")
+    closed = score_due(host, 100_300)  # opt1-w2 is open in the fixture too, until 2026
+    assert [(e["subject"], e["detail"]) for e in closed] == [
+        (trial, "Closed: opt1 went live, so its paper trial ends here") for trial in ("opt1-w3", "opt1-w2")]
+    reg = remote_registry(repo)
+    assert reg.reports["opt1-w3"]["status"] == "incomplete" and reg.log[-1]["action"] == "trial.close"
+    assert reg.reports["opt1-w3"]["reasons"] == ["opt1 went live, so the paper service stopped trading it"]
+    assert score_due(host, 100_600) == [] and score_due(host, 300_000) == []  # closed once, never scored after
 
 
 def test_a_trial_opens_on_the_paper_service_and_resume_lifts_a_pause(tmp_path, repo):

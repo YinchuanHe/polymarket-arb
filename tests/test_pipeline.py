@@ -398,6 +398,8 @@ def test_the_owner_promotes_by_hand_one_tier_at_a_time_with_a_reason(repo):
         "capital_limit": 100, "loss_limit": 20, "manual": True, "reason": "Three good days before the pipeline existed",
         "approved_at": 2_000_000_000}
     assert reg.record("opt1").stage == "live" and reg.log[-2]["action"] == "approval.manual"
+    with opened(repo) as c, pytest.raises(ValueError, match="a live record's trials observe its journal"):
+        trial_start(c, FakeStatus(service_view(reg)), "opt1-w9", "opt1", "paper-trials", 72, "equity", 300, 2_000_000_000)
     for capital, reason, message in ((100, "more", r"tier 2 needs more capital than tier 1's \$100"),
                                      (250, " ", "give the reason")):
         with opened(repo) as c, pytest.raises(ValueError, match=message):

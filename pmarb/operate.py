@@ -41,8 +41,8 @@ from pathlib import Path
 
 from .live_options import PAUSE, Journal, export, units
 from .passkey import verify
-from .pipeline import (LIVE_SERVICE, Checkout, Status, approve, git, live_trial_score, live_trial_start, promote,
-                       stage, trial_score, trial_start)
+from .pipeline import (LIVE_SERVICE, Checkout, Status, approve, close_trial, git, live_trial_score, live_trial_start,
+                       promote, stage, trial_score, trial_start)
 from .registry import NAME, TRADED, Record, Registry, parse
 from .source import DEFAULT, open_source
 
@@ -430,15 +430,22 @@ def run(host: Host, raw: bytes, now: int) -> dict | None:
 
 
 def score_due(host: Host, now: int) -> list[dict]:
-    """Score each trial whose window ended more than two minutes ago and has no report, keeping its evidence."""
+    """Score each trial whose window ended more than two minutes ago and has no report, keeping its evidence.
+
+    A paper trial of a record that went live is closed instead, as incomplete: the paper service no longer
+    trades the record, so its evidence stops there."""
     registry = host.registry()
     entries = []
     for trial in sorted(registry.trials.values(), key=lambda t: t.end_ts):
-        if trial.id in registry.reports or now < trial.end_ts + GRACE:
+        record = registry.record(trial.run)
+        went_live = not trial.tier and record is not None and record.stage == "live" and now < trial.end_ts
+        if trial.id in registry.reports or (now < trial.end_ts + GRACE and not went_live):
             continue
         try:
             with host.checkout() as checkout:
-                if trial.tier:
+                if went_live:
+                    close_trial(checkout, trial.id, f"{trial.run} went live, so the paper service stopped trading it", now)
+                elif trial.tier:
                     if trial.service != LIVE_SERVICE:
                         raise ValueError(f"it observes {trial.service}, whose journal this worker does not hold")
                     report, _ = live_trial_score(checkout, host.export(trial.run, now), trial.id, now, host.trials)
@@ -446,11 +453,14 @@ def score_due(host: Host, now: int) -> list[dict]:
                     if trial.service != PAPER_SERVICE:
                         raise ValueError(f"it observes {trial.service}, which this worker does not read")
                     report, _ = trial_score(checkout, host.status(), trial.id, now, host.trials)
-            if report["status"] == "pending":
+            if went_live:
+                entry = result("", "score", trial.id, "done", f"Closed: {trial.run} went live, so its paper trial ends here", now)
+            elif report["status"] == "pending":
                 continue
-            pnl = (report.get("opened_in_window") or {}).get("pnl", report["net_pnl"])
-            detail = f"{report['status'].capitalize()}: P&L {pnl:+.2f}, max drawdown {report['max_drawdown']:.2f}"
-            entry = result("", "score", trial.id, "done", detail + "".join(f"; {r}" for r in report["reasons"]), now)
+            else:
+                pnl = (report.get("opened_in_window") or {}).get("pnl", report["net_pnl"])
+                detail = f"{report['status'].capitalize()}: P&L {pnl:+.2f}, max drawdown {report['max_drawdown']:.2f}"
+                entry = result("", "score", trial.id, "done", detail + "".join(f"; {r}" for r in report["reasons"]), now)
         except Exception as error:  # reported, and tried again at the next round
             entry = result("", "score", trial.id, "failed", f"Could not score: {error}", now)
         last = next((r for r in reversed(host.results()) if r["kind"] == "score" and r["subject"] == trial.id), None)
