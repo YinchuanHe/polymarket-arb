@@ -1,6 +1,6 @@
 # Research
 
-One-off studies behind the strategy decisions. Ideas not yet tested wait in the [discovery backlog](IDEAS.md). Each script reads public data only: no credentials, no orders. Outputs from the runs on 2026-12-01 are in `reports/2026-12-01/`.
+One-off studies behind the strategy decisions. Ideas not yet tested wait in the [discovery backlog](IDEAS.md). A study that should run on paper follows [From a discovery to a paper trial](../docs/NEW_STRATEGY.md): plan first, then the report, record files and paper criteria in the same PR. Each script reads public data only: no credentials, no orders. Outputs from the runs on 2026-12-01 are in `reports/2026-12-01/`.
 
 ```bash
 pip install -r requirements.txt -r requirements-research.txt
