@@ -32,7 +32,7 @@ Screening many ideas means some will look good by luck. Two things keep that out
 
 The portal's Discovery page shows the four tables below (pool, in backtest, in paper, dropped), read from this file on `trading-pipeline` every five minutes. It finds them by their headings and takes the pool's state from the word before the colon in Status, so keep both.
 
-Status is one of: unscreened, screening, to backtest, dropped (with the reason), waiting (with what for). Round 1 was screened on 2026-12-05 (`reports/2026-12-05/screen-round-1.txt`), round 2 on 2026-12-07 (`reports/2026-12-07/screen-round-2.txt`). Scripts are in `screens/`.
+Status is one of: unscreened, screening, to backtest, dropped (with the reason), waiting (with what for). Round 1 was screened on 2026-12-05 (`reports/2026-12-05/screen-round-1.txt`), round 2 on 2026-12-07 (`reports/2026-12-07/screen-round-2.txt`). Idea 29 was screened alone on 2026-12-08. Scripts are in `screens/`.
 
 | # | Idea | Screen | Status |
 |---|---|---|---|
@@ -82,4 +82,5 @@ Temperature bins moved back to the pool as idea 17 after the leaderboard sweep.
 | 20. Taker and maker fee rebates | Both start at $200,000 of weighted volume in 30 days |
 | 21. Buying the winner after the deciding minute | 2,068 daily crypto markets: decided within a minute; 54 close ones in six weeks |
 | 22. Funding carry on share perpetuals, hedged with the shares | Trial 22: +10.8% a year while held (t 1.4), second half +1.7%. About 5% a year on the capital. Perpetual liquidity rewards need 1% of a tier's maker volume |
+| 29. Resting buy orders on both sides of 5-minute Bitcoin "up or down" markets, so the pair costs under $1 (the owner's question, 2026-12-08) | 900 markets in 75 hours, $13M a day (round 1 read $1k: a 24-hour volume on a market that lives five minutes). Both orders fill in 67% of markets at a 0.45 bid, +10c; in the rest only the loser fills, −45c. −8.0c a market (t −9.3), every level from 0.10 to 0.49 negative in both halves. A bid fills after the price has passed it: that side then wins 40%, not 45%. `reports/2026-12-08/updown-both-sides.txt` |
 | 18. Bundles bought below the product of their legs (from a post, 2026-12-05) | Bundles have no book: a market maker quotes each one in 400 ms. 550 leaderboard accounts lost $1.14M on $13.6M of them. 1.3% of buys were 2c under the product, and those lost 1.2c a share (t −0.3). The quoters' side made +0.1% on $12.6M. Trial 20, `reports/2026-12-05/bundles.txt` |

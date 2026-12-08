@@ -1,0 +1,64 @@
+Screen, 2026-12-08: resting buy orders on both sides of 5-minute Bitcoin "up or down" markets.
+A screen is not a result: it decides whether a backtest is worth a day. Asked by the owner, who had seen accounts
+whose Up and Down fills add to less than $1.
+Scripts: research/screens/updown_pull.py, updown_report.py. Public taker trade tape of the last 900 closed markets.
+Not tested before: trial 1 bought both sides at the ask, trial 11 quoted complete sets in multi-outcome events on
+May to July books, and trial 18 saw only the taker fills of one account in these markets.
+The round 1 census put these markets at $1k a day because it read the 24-hour volume of a market that lives
+five minutes. They trade about $13M a day.
+
+900 markets over 75 hours; Up won 49.6%; 1,436,680 taker trades; listed volume $12,992,768 a day
+Up price in the minute before the start, 5% / median / 95%: [0.45, 0.499, 0.55]
+
+1. THE RULE: one share bid on each side, held to resolution. Cents a market, before any rebate. 'Both' locks in 1 - 2 x bid.
+   from the start              bid 0.49 through | both 76.6%  winner only  0.0%  loser only 23.4% | a market  -9.96c (se 0.72, t -13.8)  halves -8.99c / -10.92c | with the whole rebate -9.52c
+   from the start              bid 0.47 through | both 71.9%  winner only  0.0%  loser only 28.1% | a market  -8.90c (se 0.79, t -11.2)  halves -8.02c / -9.78c | with the whole rebate -8.47c
+   from the start              bid 0.45 through | both 67.2%  winner only  0.0%  loser only 32.8% | a market  -8.03c (se 0.86, t  -9.3)  halves -7.48c / -8.58c | with the whole rebate -7.61c
+   from the start              bid 0.40 through | both 55.9%  winner only  0.0%  loser only 44.1% | a market  -6.47c (se 0.99, t  -6.5)  halves -5.60c / -7.33c | with the whole rebate -6.09c
+   from the start              bid 0.35 through | both 44.9%  winner only  0.0%  loser only 55.1% | a market  -5.82c (se 1.08, t  -5.4)  halves -5.24c / -6.40c | with the whole rebate -5.49c
+   from the start              bid 0.30 through | both 35.1%  winner only  0.0%  loser only 64.9% | a market  -5.42c (se 1.11, t  -4.9)  halves -4.64c / -6.20c | with the whole rebate -5.14c
+   from the start              bid 0.20 through | both 18.4%  winner only  0.0%  loser only 81.6% | a market  -5.24c (se 1.03, t  -5.1)  halves -5.07c / -5.42c | with the whole rebate -5.05c
+   from the start              bid 0.10 through | both  7.6%  winner only  0.0%  loser only 92.4% | a market  -3.20c (se 0.79, t  -4.0)  halves -4.60c / -1.80c | with the whole rebate -3.10c
+   from the start              bid 0.45 touch   | both 69.0%  winner only  0.0%  loser only 31.0% | a market  -7.05c (se 0.85, t  -8.3)  halves -6.87c / -7.23c | with the whole rebate -6.63c
+   from the start              bid 0.40 touch   | both 57.9%  winner only  0.0%  loser only 42.1% | a market  -5.27c (se 0.99, t  -5.3)  halves -4.53c / -6.00c | with the whole rebate -4.89c
+   from the start              bid 0.30 touch   | both 36.8%  winner only  0.0%  loser only 63.2% | a market  -4.26c (se 1.13, t  -3.8)  halves -3.40c / -5.11c | with the whole rebate -3.97c
+   resting since listing       bid 0.45 through | both 70.8%  winner only  0.0%  loser only 29.2% | a market  -6.07c (se 0.83, t  -7.3)  halves -5.28c / -6.87c | with the whole rebate -5.65c
+   resting since listing       bid 0.40 through | both 56.9%  winner only  0.0%  loser only 43.1% | a market  -5.87c (se 0.99, t  -5.9)  halves -4.93c / -6.80c | with the whole rebate -5.49c
+   resting since listing       bid 0.30 through | both 35.1%  winner only  0.0%  loser only 64.9% | a market  -5.42c (se 1.11, t  -4.9)  halves -4.64c / -6.20c | with the whole rebate -5.14c
+   cancelled a minute early    bid 0.45 through | both 66.1%  winner only  0.7%  loser only 33.2% | a market  -7.97c (se 0.88, t  -9.1)  halves -7.74c / -8.20c | with the whole rebate -7.56c
+   cancelled a minute early    bid 0.40 through | both 54.1%  winner only  1.0%  loser only 44.9% | a market  -6.53c (se 1.02, t  -6.4)  halves -5.78c / -7.29c | with the whole rebate -6.16c
+   cancelled a minute early    bid 0.30 through | both 29.9%  winner only  3.9%  loser only 66.2% | a market  -5.19c (se 1.17, t  -4.4)  halves -5.02c / -5.36c | with the whole rebate -4.92c
+   cancelled at half time      bid 0.45 through | both 57.7%  winner only  6.3%  loser only 36.0% | a market  -6.95c (se 1.02, t  -6.8)  halves -7.34c / -6.56c | with the whole rebate -6.56c
+   cancelled at half time      bid 0.40 through | both 40.9%  winner only 10.7%  loser only 48.4% | a market  -4.80c (se 1.20, t  -4.0)  halves -5.20c / -4.40c | with the whole rebate -4.46c
+   cancelled at half time      bid 0.30 through | both 10.9%  winner only 18.0%  loser only 66.1% | a market  -2.88c (se 1.35, t  -2.1)  halves -2.33c / -3.42c | with the whole rebate -2.66c
+
+2. WHY: the first print below a resting bid, the price soon after, and how often that side then won
+   bid 0.45: 1506 fills, median second 7, first print 0.416, 5 to 15 seconds later 0.412, won 0.402
+   bid 0.40: 1403 fills, median second 22, first print 0.372, 5 to 15 seconds later 0.369, won 0.359
+   bid 0.30: 1216 fills, median second 65, first print 0.278, 5 to 15 seconds later 0.268, won 0.260
+   bid 0.20: 1066 fills, median second 113, first print 0.179, 5 to 15 seconds later 0.170, won 0.156
+
+3. IS THE TAPE CALIBRATED: taker trades in the window by the price paid for the side bought, weighted by shares, errors by market
+   0.02-0.10: paid 0.049  won 0.030  taker's edge before the fee -1.94c (se 0.56)  shares 2,718,521
+   0.10-0.20: paid 0.151  won 0.116  taker's edge before the fee -3.48c (se 1.15)  shares 2,175,334
+   0.20-0.30: paid 0.250  won 0.235  taker's edge before the fee -1.50c (se 1.54)  shares 2,354,336
+   0.30-0.40: paid 0.349  won 0.362  taker's edge before the fee +1.26c (se 1.41)  shares 2,813,267
+   0.40-0.50: paid 0.448  won 0.444  taker's edge before the fee -0.35c (se 1.02)  shares 3,157,483
+   0.50-0.60: paid 0.548  won 0.543  taker's edge before the fee -0.49c (se 1.04)  shares 3,349,476
+   0.60-0.70: paid 0.647  won 0.633  taker's edge before the fee -1.42c (se 1.27)  shares 2,863,621
+   0.70-0.80: paid 0.748  won 0.748  taker's edge before the fee +0.05c (se 1.42)  shares 2,280,672
+   0.80-0.90: paid 0.849  won 0.867  taker's edge before the fee +1.81c (se 1.20)  shares 2,760,978
+   0.90-0.98: paid 0.945  won 0.963  taker's edge before the fee +1.74c (se 0.59)  shares 3,835,653
+
+Verdict: DROPPED at the screen. Every bid level loses, t -4 to -14, both halves, under either fill rule.
+   The pair does add to less than $1 whenever both orders fill (67% of markets at a 0.45 bid, +10c each). In the
+   other 33% only the losing side fills, and it always fills, because the loser's price passes every bid on its
+   way to zero: -45c each. 0.67 x 10 - 0.33 x 45 = -8c a market.
+   Break-even needs the winning side to fill in 82% of markets at 0.45 (bid / (1 - bid)); it filled in 67%.
+   A bid is filled when the price has already gone through it: the first print below a 0.45 bid averages 0.416
+   and that side then wins 40% of the time. The tape itself is calibrated (section 3), so there is no
+   overreaction to collect. The maker rebate is at most 0.25c a share and does not change the sign.
+   The accounts that show pairs under $1 requote around a live Bitcoin price many times a second; their
+   one-sided fills are in the same history as ordinary losing positions.
+   Seen in passing, not tested: takers buying at 0.90-0.98 made +1.7c a share before a 0.26c fee (se 0.59), one
+   cell of ten in 75 hours. Trial 5 found nothing at 0.95 and above across the site.
