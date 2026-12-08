@@ -1,0 +1,57 @@
+Paper trial of the mid-window kind: mid1
+Written 2026-12-08, before the record has run. The criteria below are not moved afterwards.
+
+What runs
+  One record of kind midwin (pmarb/midwindow.py) on paper-trials, with $1,000 of paper cash. In every 5-minute
+  Bitcoin market, at 60, 120, 180 and 240 seconds in, trial 27's model gives the chance of Up from Binance
+  prices to the second. Where the chance beats the ask of a side plus the fee by 3 cents at the first read of
+  the book, $5 of that side is bought on paper at the ask shown half a second after the chance was ready, and
+  held to resolution. About 350 bets a day are expected. No orders are sent.
+  The loss budget is $500 and not the usual $200: 350 even-money bets a day at $5 swing about $80 a day by
+  luck alone, so a $200 budget would be reached by chance in one week about one time in three.
+
+Why it runs
+  Trial 27's backtest made 0.84c a share at today's fee, all of it from being about a second ahead of the book.
+  The live shadow run (PLAN_LIVE.txt) found the ask half a second after the signal 0.46c a share above what the
+  backtest paid, and 0.87c above after a full second, on 152 bets from a research machine. What is not known:
+  that slip on thousands of bets from the machine the pipeline runs on, and whether the bets make money.
+
+Window
+  168 hours, scored on positions opened in the window, 300-second maximum gap (Start trial on the portal, or
+  pipeline trial-start mid1-w1 mid1 --hours 168).
+
+mid1 passes when all of these hold
+  1. pmarb.promotion qualifies the window: complete, no gap, one version, no halt, and a profit after fees on
+     the positions opened in it.
+  2. At least 1,500 bets were filled in the window. Fewer is no verdict: a second window, not a pass.
+  3. Slip of 0.5c a share or less. Slip is what the paper bets cost (ask and fee) minus what trial 27 would have
+     paid for the same bets (the first taker buy of that side stamped 2 to 10 seconds after the checkpoint,
+     and fee), averaged over the bets where both exist. This is PLAN_LIVE.txt's measure and line. It is computed
+     from the fill log and the public trade history after the window ends.
+  4. The second arrived in time at nine checkpoints in ten or more (late and blind together under 10% of the
+     checkpoints in the equity log).
+
+What follows
+  All four hold           The case for a real-money test at the smallest size is made. It needs a change of its
+                          own first: a runner that sends a real order within half a second of the signal from
+                          the execution host. Only real orders show whether the ask that is read can be had.
+                          That change, and every dollar after it, is the owner's decision.
+  3 fails                 The price is not there for us at half a second from this machine. Retired, unless the
+                          asks logged with each bet show the slip under 0.5c at the delay a real order from the
+                          execution host would have, measured there first; then a new record at that delay.
+  Only 1 fails, on profit One more window of 168 hours on the same record. The two windows together must show a
+                          profit, with 3 holding in both. Otherwise retired. No third window.
+  A halt or a gap         The run is checked and the window run again. A halt at the $500 budget counts as a
+                          failure of 1 if the slip in 3 was above 0.5c, and as bad luck to be re-run once if not.
+
+Reported with the result, not criteria
+  The slip at each tenth of a second from the asks logged with every bet; how long a read of the book took;
+  how soon after the second closed the chance was ready; profit by checkpoint and by side; the size showing at
+  the ask taken; trial 27's own rule on the same markets.
+
+What a pass does not show
+  One week holds about 2,400 bets. The gain looked for is about 0.4c on a share costing about 54c, and one bet
+  swings 50c, so a week's profit is above zero about two times in three if the gain is real and one time in two
+  if it is not. Criterion 1 is the pipeline's rule and is kept, but the evidence in this trial is criterion 3:
+  slip is measured to a tenth of a cent in a week. A pass is a lead that has kept its timing on our machine, not
+  a proven profit. The paper runner reads a price and fills itself at it; a real order can find the ask gone.
