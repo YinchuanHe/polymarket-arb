@@ -52,12 +52,12 @@ def mixes(rule, cands, growth, back):
     return np.array([weights(rule, score, t, back) @ cands for t in range(len(growth))])
 
 
-def run(mix, moves):
-    """$1,000 following `mix` (rows of shares, cash last) through `moves`, paying for every coin trade."""
+def run(mix, moves, rate=TRADE_COST):
+    """$1,000 following `mix` (rows of shares, cash last) through `moves`, paying `rate` on every coin trade."""
     money, held, cost, path = 1000.0, np.zeros(mix.shape[1]), 0.0, [1000.0]
     held[-1] = 1.0
     for want, move in zip(mix, moves):
-        paid = TRADE_COST * money * np.abs(want[:-1] - held[:-1]).sum()
+        paid = rate * money * np.abs(want[:-1] - held[:-1]).sum()
         cost += paid
         money -= paid
         grown = want * move
@@ -67,12 +67,15 @@ def run(mix, moves):
     return np.array(path), cost
 
 
-def months(path):
-    """Log growth in each calendar month."""
-    stamp = (np.arange(FIRST, LAST + 1, DAY)).astype("datetime64[s]").astype("datetime64[M]")
-    ends = np.r_[np.flatnonzero(stamp[1:] != stamp[:-1]), len(path) - 1]
-    marks = np.log(path[np.r_[0, ends]])
-    return np.diff(marks)
+def marks(path, first, unit):
+    """Places in a daily path where a calendar month ("M") or year ("Y") begins, and the last place."""
+    stamp = (first + DAY * np.arange(len(path))).astype("datetime64[s]").astype(f"datetime64[{unit}]")
+    return np.unique(np.r_[0, np.flatnonzero(stamp[1:] != stamp[:-1]) + 1, len(path) - 1]), stamp
+
+
+def months(path, first=FIRST):
+    """Log growth in each calendar month of a daily path that starts at `first`."""
+    return np.diff(np.log(path[marks(path, first, "M")[0]]))
 
 
 def describe(label, path, cost, base=None):
