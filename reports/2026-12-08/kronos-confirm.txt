@@ -32,7 +32,7 @@ What was found
 
 Decision
   Dropped. The post's "win rate above 90%" does not exist on these markets: the model calls the next bar 50 to
-  51% of the time, on 5- and 15-minute Bitcoin, over 16 months of markets.
+  51% of the time, over twelve months of 15-minute Bitcoin markets and four of 5-minute ones.
   Not tested, and not planned: fine-tuning Kronos on our own bars (the paper's own claim is for the model as
   published), the larger Kronos-base, and longer horizons than one bar.
 
