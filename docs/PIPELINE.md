@@ -42,6 +42,8 @@ Trial 28 tested the stop before the kind was written ([plan](../research/opt_sto
 | `risk1` | none | $10 | $160 | The candidate |
 | `stop1` | 20% under the entry, 26% gap allowance | $21.74 | $348 | Measures the gap on real books; promoted only if it beats `risk1` |
 
+Both records enter only markets that end within seven days (`max_hours_left` 168). The owner chose this on 2026-12-08 because the live `opt1` sits in month-end positions and trades nothing else meanwhile. Trial 29 ([plan](../research/opt_horizon/PLAN.txt), [report](../reports/2026-12-08/opt-horizon.txt)) found the seven-day limit a lead that missed its rule narrowly, and found limits of one and three days worse: entries one to three days out are the weakest part of the signal.
+
 To start the paper run, which is the operator's: fast-forward `paper-trader` to a commit that has the kind and deploy the same commit to the Hong Kong worker, then `python -m pmarb.pipeline add research/opt_stops/risk1.json` and the same for `stop1.json`, then start a 168-hour trial of each. Add the records only after both deploys. Code that does not know the kind rejects every registry snapshot that holds such a record and stays on its last good one: the paper service would not start the new records, and the worker would keep trading `opt1` but would not see later registry changes or be able to carry out portal actions. Deploying the kind leaves `opt1` at paper version `a05294e23488eb42` and its live version unchanged; a test checks that the options kind's modules do not include `risk.py`.
 
 ### What live execution would need

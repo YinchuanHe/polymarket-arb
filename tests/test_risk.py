@@ -132,6 +132,18 @@ def test_entries_need_room_in_the_risk_budget_and_stop_at_two_a_market():
     assert decide(target(pos=2 * cfg.stake_usd / 0.52), 0.70, 0.50, 0.52, cost=2 * cfg.stake_usd) is None  # not a third
 
 
+def test_a_limit_on_hours_left_keeps_entries_to_markets_that_end_soon():
+    week = RiskConfig(**{**STOP, "max_hours_left": 168.0})
+    near, far = target(), dataclasses.replace(target(), end=NOW + 8 * DAY)
+    assert decide(near, 0.70, 0.50, 0.52, cfg=week) is not None
+    assert decide(dataclasses.replace(target(), end=NOW + 7 * DAY), 0.70, 0.50, 0.52, cfg=week) is not None  # seven days is inside
+    assert decide(far, 0.70, 0.50, 0.52, cfg=week) is None and decide(far, 0.30, 0.50, 0.52, cfg=week) is None
+    assert decide(far, 0.70, 0.50, 0.52) is not None  # 0 is no limit
+    held = dataclasses.replace(far, pos=40.0)  # a position in a far market is still sold at fair value and at its stop
+    assert decide(held, 0.45, 0.50, 0.52, cost=16.0, cfg=week) == TakeOrder(-40.0, 0.50, "exit")
+    assert decide(held, 0.60, 0.18, 0.20, cost=16.0, cfg=week) == TakeOrder(-40.0, 0.18, "stop")  # entry 0.40, stop 0.20
+
+
 def test_the_risk_budget_counts_open_risk_and_losses_already_taken():
     cfg = RiskConfig(**STOP)  # $1,000, loss budget $200, of which $160 for open risk and losses; a dollar staked risks 60 cents
     assert math.isclose(risk_room(cfg, 1000.0, []), 160)
@@ -182,3 +194,4 @@ def test_the_proposed_records_are_valid_and_differ_only_in_the_stop():
     assert {k for k in a.params if a.params[k] != b.params[k]} == {"stop_frac", "gap_frac"}
     assert a.config.risk_per_dollar == 1 and math.isclose(b.config.risk_per_dollar, 0.46)  # trial 28's P20 and its gap
     assert math.isclose(a.config.stake_usd, 10) and math.isclose(b.config.stake_usd, 10 / 0.46)
+    assert a.config.max_hours_left == b.config.max_hours_left == 168  # entries within seven days of the end, the owner's choice

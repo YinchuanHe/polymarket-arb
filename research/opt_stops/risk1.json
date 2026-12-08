@@ -9,6 +9,7 @@
     "edge_in": 0.05,
     "gap_frac": 0.0,
     "max_entries": 2,
+    "max_hours_left": 168.0,
     "min_hours_left": 1.0,
     "poll_s": 20.0,
     "price_band": [
@@ -22,5 +23,5 @@
     "stop_frac": 1.0,
     "stop_loss": 200.0
   },
-  "note": "The options rule sized by a loss budget: no stop, no cap on one direction. Trial 28's candidate."
+  "note": "The options rule sized by a loss budget: no stop, no cap on one direction, entries only in markets that end within seven days (the owner's choice of 2026-12-08; trial 29 found that limit a lead, short of its rule)."
 }

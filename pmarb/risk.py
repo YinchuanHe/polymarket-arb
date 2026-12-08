@@ -14,6 +14,9 @@ out at fair value or better. What differs is how much is bought, and that a posi
   counts every position as lost to its floor at once, which is what one move of the coin does to a book that
   leans one way.
 
+- `max_hours_left` keeps entries to markets that end within that many hours, so money is not tied up in a
+  market a month from its end. It limits entries only: a position is held and sold as before.
+
 - The stop is off at `stop_frac` 1. Below 1, a position is sold when the best bid for the token held is at or
   below its average entry price less `stop_frac` of it, and the best ask is below the entry price. The second
   condition keeps a pulled bid from triggering a sale by itself: while nobody offers the token below what was
@@ -59,6 +62,7 @@ class RiskConfig:
     edge_in: float = 0.05  # fair value minus price minus fee needed to enter
     price_band: tuple[float, float] = (0.03, 0.97)
     min_hours_left: float = 1.0
+    max_hours_left: float = 0.0  # enter only markets that end within this many hours; 0 is no limit
     reentry_s: int = 1800  # wait this long before adding to the same market
     stop_cooldown_s: int = 86400  # after a stop, leave the market alone this long
     chain_every_s: int = 300
@@ -119,6 +123,7 @@ def risk_order(target: Target, cfg: RiskConfig, fair: float, now: int,
     stake = cfg.stake_usd
     if (not target.active or halted or now - target.last_entry < cfg.reentry_s
             or (target.end - now) / 3600 < cfg.min_hours_left
+            or cfg.max_hours_left > 0 and (target.end - now) / 3600 > cfg.max_hours_left
             or not cfg.price_band[0] <= mid <= cfg.price_band[1]
             or room < cfg.risk_usd - 1e-9
             or cost > (cfg.max_entries - 1) * stake + 1e-9):

@@ -9,6 +9,7 @@
     "edge_in": 0.05,
     "gap_frac": 0.26,
     "max_entries": 2,
+    "max_hours_left": 168.0,
     "min_hours_left": 1.0,
     "poll_s": 20.0,
     "price_band": [
