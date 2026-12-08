@@ -1,2 +1,4 @@
 requests>=2.28
+# Binance's per-second stream, for the mid-window paper kind (pmarb/midwindow.py). Imported only when that kind runs.
+websocket-client>=1.6
 pytest>=8.0
