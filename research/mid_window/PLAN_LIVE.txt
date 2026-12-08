@@ -1,0 +1,43 @@
+Live shadow run for trial 27: is the price the test assumed there when our signal is ready?
+Plan written 2026-12-08, before any live book was recorded. No orders are sent and no money is used.
+
+Why
+  Trial 27 passed its bar (+1.27c a share, t 3.8), but the gain depends on timing finer than the history shows.
+  The model's last Binance second closes one second after the checkpoint. The cost was the first taker buy
+  stamped 2 to 10 seconds after the checkpoint, and stamps are block times, about a second after the match. So
+  the test's fills begin at about the moment its data ends. With data one second older the gain was +0.25c (t 0.8).
+  Trade stamps are whole seconds and vary; a live clock is not.
+
+What is recorded (live_shadow.py)
+  For every 5-minute Bitcoin market while it runs, at 60, 120, 180 and 240 seconds in:
+  - the Binance second that closes one second after the checkpoint, read as soon as it is served, and the chance
+    of Up from trial 27's model (same inputs and settings, refitted on every market to 2026-12-06);
+  - when that chance was ready, to the hundredth of a second;
+  - Polymarket's order book for both sides, several times a second from before the signal to three seconds after:
+    best ask and its size.
+  Afterwards (live_score.py): the outcome, and the Data API trades around each checkpoint.
+
+Rule (fixed here)
+  A bet is signalled when the chance beats the cost of a side (ask plus fee) by 3 cents or more at the first
+  book read after the chance is ready. It is filled at the ask 0.5 seconds after the chance is ready: an order
+  takes about 0.15 seconds to reach the book from here, and 0.5 leaves room for what cannot be measured without
+  sending one. Fills at 0.15, 1 and 2 seconds are printed beside it. One share, held to the end.
+
+What decides
+  Slip = cost at the fill minus the cost trial 27 would have used for the same side (first taker buy stamped
+  2 to 10 seconds after the checkpoint), on the signalled bets where both exist. Profit over a few hundred bets
+  is too noisy to read (one bet swings about 50c); slip is not.
+  - At least 150 signalled bets.
+  - Mean slip of 0.5c or less, and shadow profit not below zero by 2 standard errors: the idea goes to a paper
+    trial. The paper strategy is written and offered; opening the trial is the owner's.
+  - Mean slip of 1.0c or more: the gain is not there for us. Dropped.
+  - Between: run on to 500 bets, then decide by the same lines with the midpoint 0.75c as the cut.
+  Also printed: profit by trial 27's own rule on these new markets, the dollars resting at the ask we would have
+  taken, and how long the chance took to be ready.
+
+Limits
+  This measures prices, not fills: whether an order of ours would have been matched at the ask is not known
+  until one is sent. The run is from a cloud machine through a proxy; a tuned program would be faster, an
+  ordinary one about the same.
+
+Tries: one rule, one fill delay.

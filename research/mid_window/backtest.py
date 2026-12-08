@@ -36,8 +36,8 @@ def auc(score, up):
 
 
 class Seconds:
-    def __init__(self, path):
-        data = np.load(path)
+    def __init__(self, path=None, data=None):
+        data = np.load(path) if data is None else data
         self.t0, self.close = int(data["t0"]), data["close"]
         step = np.diff(np.log(self.close), prepend=np.log(self.close[0]))
         total = lambda a: np.concatenate([[0.0], np.cumsum(a)])  # noqa: E731

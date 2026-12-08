@@ -1,0 +1,55 @@
+Live shadow run for trial 27: buying during the window of 5-minute Bitcoin markets (idea 31, the owner's)
+2026-12-08. Plan: research/mid_window/PLAN_LIVE.txt, committed before any live book was recorded.
+No orders were sent and no money was used.
+Decision by the plan's lines: TO A PAPER TRIAL, narrowly. The price was there half a second after our signal
+to within 0.46c a share (the line was 0.5c). It was not there one second after.
+
+Why it was run
+  Trial 27 made +1.27c a share on 23,540 bets, and lost four fifths of it when its data was one second older.
+  The trade history is stamped in whole seconds, about a second late, so it could not say whether the price the
+  test paid would still be on the book when a program of ours had its signal. A live clock can.
+
+What was done
+  research/mid_window/live_shadow.py ran from 01:35 to 12:00 UTC on 125 five-minute Bitcoin markets. At 60,
+  120, 180 and 240 seconds into each it took Binance's per-second stream, computed trial 27's chance of Up (the
+  same model, refitted on every market to 2026-12-06) and read Polymarket's order book about seven times a
+  second. A bet is signalled where the chance beats the ask plus fee by 3 cents at the first book after the
+  chance is ready, and counted as filled at the ask half a second after. Slip = that cost minus the cost trial
+  27 would have used for the same bet (the first taker buy stamped 2 to 10 seconds after the checkpoint).
+
+What was found
+  1. Speed. The Binance second arrived a median 0.06 seconds after it closed and the chance was ready at 0.07
+     (nine in ten within 0.12). One read of the book took 0.14 seconds.
+  2. 152 bets were signalled at 495 checkpoints (31%). Filled at the ask after:
+       0.15 seconds   cost 0.538   slip -0.02c (s.e. 0.34)   profit a share -2.5c (s.e. 3.7)
+       0.5 seconds    cost 0.543   slip +0.46c (s.e. 0.37)   profit a share -3.0c (s.e. 3.7)
+       1 second       cost 0.547   slip +0.87c (s.e. 0.35)   profit a share -3.4c (s.e. 3.7)
+       2 seconds      cost 0.549   slip +1.37c (s.e. 0.53)   profit a share -3.9c (s.e. 3.7)
+     Each tenth of a second costs about a tenth of a cent. Trial 27's gain at today's fee was 0.84c a share
+     (s.e. about 0.3c), so half a second leaves roughly 0.4c of it and one second leaves none.
+  3. Profit says nothing yet. 152 bets won 51.3% at a cost of 0.543; one bet swings 50c, so the standard error
+     is 3.7c against an expected gain under 1c. By checkpoint at 0.5 seconds: 60s +3.2c (47 bets), 120s -16.4c
+     (46), 180s +0.9c (36), 240s +5.4c (23). Forty-odd bets a checkpoint are too few to read.
+  4. The ask taken held a median of $113, so bets of $20 to $50 fit.
+  5. Trial 27's own rule on these markets, at its own prices from the trade history: 157 bets, +0.2c a share
+     (s.e. 3.7). On those 157 the live ask half a second after the signal was 1.80c (s.e. 0.36) above the test's
+     cost. This second figure was added after the first look at the data. Bets picked on the live ask make the
+     slip in 2 look too good and bets picked on the test's price make this one look too bad; the truth is
+     between 0.46c and 1.80c, which spans "about half the gain is left" to "none is".
+
+Decision
+  By the plan: at least 150 bets, slip of 0.5c or less at half a second (0.46c), shadow profit not below zero by
+  two standard errors (-3.0c against 3.7c). The idea goes to a paper trial, the first direction to get there
+  by a bar written before its data.
+  What the paper trial has to settle, since this run could not:
+  - whether an order sent at the signal is really matched at that ask (this run read prices and sent nothing);
+  - the slip to a tenth of a cent, on thousands of bets, from the machine that would trade;
+  - profit: at about 330 bets a day a gain of 0.4c a share needs some weeks to show against the noise.
+  The paper strategy needs a new kind in the pipeline (a program that listens to Binance and acts within half a
+  second; the present paper runner looks every 20 seconds). That is the next piece of work. Opening the trial
+  is the owner's.
+
+Limits
+  Ten and a half hours of one day. Prices, not fills. From a cloud machine through a proxy.
+
+Files: research/mid_window/PLAN_LIVE.txt, live_shadow.py, live_score.py.
