@@ -1,0 +1,38 @@
+Trial 27. Buying during the window of 5-minute Bitcoin markets, when a model's chance exceeds the price
+Plan written 2026-12-08, before any trade later than two minutes into a 5-minute market was pulled.
+
+Why
+  Trials 23 to 26 bet only in the first seconds of a market. The owner pointed out that the price of Up and Down
+  moves through the window and a model of the final outcome could buy at any time. That was never tested.
+
+Data
+  Binance BTCUSDT one-second bars (research/first_seconds/pull_seconds.py). The 5-minute Bitcoin markets of
+  2026-08-09 to 2026-12-06 with their outcomes (already pulled). For the markets of the last 50 days, the taker
+  trades around each checkpoint, pulled now (research/gp15/pull_opens.py with ranges).
+
+Checkpoints: 60, 120, 180 and 240 seconds after the start.
+
+Inputs at a checkpoint, all known one second after it (build.py)
+  The price against the mean of the 60 seconds before the start (the value the market settles against), raw and
+  in units of the move expected over the time left; returns over 5, 15, 60, 300 and 900 seconds; volatility over
+  60, 900 and 3,600 seconds; the share of volume that was taker buying over 15, 60 and 300 seconds; last minute's
+  volume against the hour's; hour of day. No Polymarket price goes in: the model is our view, the price is theirs.
+
+Model and rule (fixed here)
+  One boosted-tree model a checkpoint, the settings of trial 26, fitted on the markets of the first 70 days and
+  applied to the last 50. Cost of a side = the price of the first taker buy of that side from 2 to 10 seconds
+  after the checkpoint, plus the market's fee. Bet the side whose predicted chance exceeds its cost by the most,
+  when that margin is 3 cents or more. One share a bet, held to resolution. A market can be bet at each checkpoint.
+
+Pass
+  All checkpoints together: mean profit a share above zero with t of 3 or more clustered by UTC day, above zero
+  in both halves of the test days. Each checkpoint is printed on its own, with margins of 0 and 5 cents, the same
+  bets at the fee rate of 0.05, and how well the Polymarket price at the checkpoint and the model each call the outcome.
+
+What a pass would and would not mean
+  As in trial 26: the data is read to the second and the price is one somebody got within ten seconds. A pass goes
+  to a paper run at the live book with real delay.
+
+Not covered: selling before the end, 15-minute markets, other coins.
+
+Tries: 4 checkpoints, one rule.
