@@ -49,8 +49,8 @@ Decision
   run did. Only real orders show that.
   The paper strategy is a new kind in the pipeline, pmarb/midwindow.py (a program that listens to Binance and
   acts within half a second; the other paper runners look every 20 seconds), with the record
-  research/mid_window/mid1.json and the criteria in research/mid_window/PAPER.txt. Opening the trial is the
-  owner's.
+  research/mid_window/mid1.json and the criteria in research/mid_window/PAPER.txt. The operator agent opens the
+  trial (a paper trial moves no money; the owner's decision of 2026-12-08).
 
 Limits
   Ten and a half hours of one day. Prices, not fills. From a cloud machine through a proxy.
