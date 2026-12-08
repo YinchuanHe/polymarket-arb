@@ -1,0 +1,33 @@
+Trial 35. Trial 34's one positive rule again, on years and coins it did not see (idea 35)
+Plan written 2026-12-08, after trial 34 was read and before any price below was pulled.
+
+Why
+  Trial 34's primary rule failed. One secondary rule was positive in all three sets: L30, all the money in the
+  mix that grew most over the last 30 days. On four coins it turned $1,000 into $7,796 over 2022 to 2026 (+3.5% a
+  month against the equal split, t +2.2, both halves above zero). It was one of 12 cells, and a look afterwards
+  showed most of it came from 2023 (+671%, mostly SOL) and that it falls to +0.7% a month at a cost of 0.5% a
+  trade. In plain words the rule holds whichever coin rose most in the last month, and cash when all fell.
+  That is worth one confirmation on prices it has not seen, with nothing changed.
+
+Rule, unchanged
+  L30 from trial 34: candidates are all splits in steps of 10%, scored before costs; each day all the money
+  follows the candidate with the largest growth over the last 30 days; 0.1% of every dollar of coin traded.
+
+Prices
+  Binance daily bars (the 00:00 UTC open), pulled now.
+  A (primary): BTC + ETH + BNB + cash, 2018-01-01 to 2021-12-31. The four years before trial 34. SOL was not
+     listed until 2020 and is left out.
+  B: XRP + DOGE + ADA + LTC + cash, 2022-01-01 to 2026-12-07. Coins trial 34 did not use, over the same years.
+     Coins move together, so B is a weak second look and not an independent one.
+
+Pass
+  A: the rule's growth minus the equal split's over calendar months above zero with t of 2 or more and above zero
+  in both halves; and t of 3 or more over A's months and trial 34's four-coin months together (108 months).
+  Printed beside it: $1,000 at the end, the average month, the worst fall, each calendar year, holding BTC, and
+  the same rule at 0.25% and 0.5% a trade (an exchange open to a US resident may charge that at this size).
+
+What follows
+  A pass goes to the owner as a candidate for a paper record, with the cost on the exchange they would use
+  checked first. A fail drops the idea.
+
+Tries: 2 cells, one primary. With trial 34: 14 cells on coins.
