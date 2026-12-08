@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import time
 from dataclasses import dataclass
@@ -208,10 +209,29 @@ class OptionsSdkBroker(SdkBroker):
         return self.client.get_balance_allowance(asset_type="COLLATERAL").balance
 
     def shares(self, token: str) -> int:
-        return self.client.get_balance_allowance(asset_type="CONDITIONAL", asset_id=token).balance
+        """A Polymarket V2 market's shares are a separate asset type on the exchange; the order library tells them
+        apart by the token id, and so does this."""
+        from polymarket._internal.protocol import is_v2_position_id
+
+        kind = "CONDITIONAL-V2" if is_v2_position_id(token) else "CONDITIONAL"
+        return self.client.get_balance_allowance(asset_type=kind, asset_id=token).balance
+
+    def recover(self, request) -> dict:
+        """The receipt of an order whose posting gave no definitive answer, rebuilt from the account's trades in its
+        token since it was journaled; empty if it made none. One order settles on the wallet at a time and a market
+        belongs to one book, so those trades are the order's own."""
+        trades = [trade for trade in self.client.list_account_trades(asset_id=request.token).iter_items()
+                  if trade.trader_side == "TAKER" and trade.side == request.side
+                  and trade.matched_at.timestamp() >= request.ts - 1]  # a second for the exchange's clock
+        orders = {trade.taker_order_id for trade in trades}
+        if len(orders) > 1:
+            raise ValueError("trades of more than one order followed the journaled order")
+        return {"order_id": orders.pop(), "trade_ids": [trade.id for trade in trades]} if trades else {}
 
     def submit(self, order) -> dict | None:
-        """A clean rejection returns None. A posting error leaves the journal pending."""
+        """A clean rejection returns None, with the reason printed. The exchange's 400 says the order itself is
+        invalid, so it was not placed; the journal still checks the wallet did not change. Any other posting error
+        leaves the journal pending."""
         from decimal import Decimal
 
         from polymarket.errors import InsufficientLiquidityError, RequestRejectedError, UserInputError
@@ -225,8 +245,8 @@ class OptionsSdkBroker(SdkBroker):
             parameters = {"shares": amount, "min_price": limit}
         try:
             signed = self.client.create_market_order(**common, **parameters)
-        except (InsufficientLiquidityError, UserInputError):
-            return None
+        except (InsufficientLiquidityError, UserInputError) as error:
+            return rejected(order, error)
         if (signed.order_type != "FAK" or signed.side != order.side or str(signed.token_id) != order.token
                 or not 0 < signed.maker_amount <= order.amount or signed.taker_amount <= 0):
             raise ValueError("the signed order does not match the approved request")
@@ -235,22 +255,32 @@ class OptionsSdkBroker(SdkBroker):
         try:
             result = self.client.post_order(signed)
         except RequestRejectedError as error:
-            no_match = ((error.code or "").lower() in {"fak_not_filled", "unmatched"}
-                        or str(error).lower().startswith("no orders found to match with fak order"))
-            if error.status == 400 and no_match:
-                return None
+            if error.status == 400:
+                return rejected(order, error)
             raise
         if result.ok:
             return result.model_dump(mode="json")
         if result.code in {"fak_not_filled", "unmatched", "market_not_ready", "post_only_mode", "not_enough_balance"}:
-            return None
+            return rejected(order, result.code)
         raise RuntimeError("the exchange did not give a definitive order outcome")
 
     def settled_shares(self, receipt: dict, request) -> int | None:
-        """Return the total confirmed trade size, or None while it is unresolved."""
+        """Return the total confirmed trade size, or None while it is unresolved.
+
+        The exchange forgets an order some minutes after it fills, but its trades remain and name it."""
+        from polymarket.errors import RequestRejectedError
+
         trade_ids = receipt.get("trade_ids")
         if not trade_ids:
-            order = self.client.get_order(order_id=receipt["order_id"])
+            try:
+                order = self.client.get_order(order_id=receipt["order_id"])
+            except RequestRejectedError as error:
+                if error.status != 404:
+                    raise
+                found = self.recover(request)
+                if found and found["order_id"] != receipt["order_id"]:
+                    raise ValueError("trade settlement does not match the submitted order") from None
+                return self.settled_shares(found, request) if found else None
             status = order.status.lower().removeprefix("order_status_")
             if status not in {"matched", "canceled", "cancelled", "unmatched", "expired"}:
                 return None
@@ -298,6 +328,13 @@ def direct_options_eligibility(expected_country: str | None = None) -> dict:
         if expected_country and expected_country != country:
             return {"status": "mismatch", "country": country}
         return {"status": "eligible", "country": country}
+
+
+def rejected(order, reason) -> None:
+    """Print why an order was not placed, and return the clean rejection."""
+    print(json.dumps({"ts": int(time.time()), "rejected": order.side, "token": str(order.token)[-12:],
+                      "amount": order.amount / 1_000_000, "reason": str(reason)[:200]}), flush=True)
+    return None
 
 
 def make_options_broker() -> OptionsSdkBroker:

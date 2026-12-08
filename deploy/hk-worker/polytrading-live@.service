@@ -1,15 +1,25 @@
-# One instance per live strategy: polytrading-live@<record id>. Each has its own wallet credentials in
-# /etc/polytrading/live-<id>.env and its own journal in /var/lib/polytrading/live/<id>/.
+# One instance per live strategy: polytrading-live@<record id>. All share the wallet whose session key is in
+# /etc/polytrading/live.env; each keeps its own book in its journal in /var/lib/polytrading/live/<id>/.
 # Start an instance only after its tier was activated on this host (worker.py activate).
+# A runner that exits on an error, such as a network timeout, is started again a minute later, however often that
+# happens, and settles what it sent before trading. A halt (status 3) is the owner's to clear, so it is not restarted.
+# Starting a strategy enables its instance, so it also starts again after the host reboots.
 [Unit]
 Description=PolyTrading live strategy %i
 Wants=network-online.target
 After=network-online.target
+StartLimitIntervalSec=0
 
 [Service]
 User=polytrading
 WorkingDirectory=/opt/polytrading
 Environment=PMARB_EXECUTION_COUNTRY=HK PMARB_LIVE=yes
-EnvironmentFile=/etc/polytrading/live-%i.env
+EnvironmentFile=/etc/polytrading/live.env
 ExecStartPre=/opt/polytrading/.venv/bin/python -m pmarb.worker_monitor preflight
 ExecStart=/opt/polytrading/.venv/bin/python -m pmarb.live_options --root /var/lib/polytrading/live run %i
+Restart=on-failure
+RestartSec=60
+RestartPreventExitStatus=3
+
+[Install]
+WantedBy=multi-user.target

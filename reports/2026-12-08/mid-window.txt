@@ -1,0 +1,116 @@
+Trial 27. Buying during the window of 5-minute Bitcoin markets (idea 31, the owner's)
+2026-12-08. Plan: research/mid_window/PLAN.txt, committed before the checkpoint trades were pulled.
+Verdict by the plan's bar: PASS. Not yet a result about money: two checks made afterwards show the whole gain
+depends on buying at about the moment of the last Binance price the model saw.
+
+Why it was run
+  Trials 23 to 26 bet only in the first seconds of a market. The owner pointed out that the price of Up and Down
+  moves all through the window, so a model of the outcome can buy at any time. That had not been tested.
+
+What was done
+  For the 14,109 five-minute markets of the last 49 days: at 60, 120, 180 and 240 seconds in, a model on Binance
+  prices to the second (no Polymarket price among its inputs) gives the chance of Up. Where that chance beats the
+  cost of a side by 3 cents or more, buy one share and hold to the end. Cost = the first taker buy of that side
+  stamped 2 to 10 seconds after the checkpoint, plus the fee.
+
+What was found
+  1. All checkpoints together: 23,540 bets (479 a day), won 46.7% at a cost of 0.454: +1.27c a share, t 3.8 by
+     day, halves +1.46c and +1.07c. Since the fee went up (2026-11-21): +1.06c. Every bet at today's rate: +0.84c.
+       60 seconds in    7,509 bets   +0.57c (t 1.1)
+       120 seconds in   7,053 bets   +0.40c (t 0.7)
+       180 seconds in   5,616 bets   +1.96c (t 3.7)
+       240 seconds in   3,362 bets   +3.52c (t 4.4), halves +3.48c and +3.57c
+     This is the first of 27 trials to clear the bar that was written before the data.
+  2. The model is not more accurate than the price. Calling the outcome (0.5 a coin, 1.0 perfect): price 0.756,
+     0.847, 0.919, 0.979 at the four checkpoints; model 0.756, 0.845, 0.918, 0.982. A share of each side costs
+     1.009 to 1.013 before fees. So the gain is not from seeing further; it has to come from seeing sooner.
+  3. Check A, research/mid_window/delay_check.py (made after the result, not in the plan). The same bets, but the
+     model sees Binance data that ends some seconds before the checkpoint:
+       data as in the plan    +1.27c (t 3.8)
+       1 second older         +0.25c (t 0.8)
+       2 seconds older        +0.15c (t 0.5)
+       3 seconds older        -0.10c (t -0.3)
+       4 seconds older        -0.39c (t -1.2)
+       6 seconds older        -0.83c (t -3.0)
+       30 seconds older       -1.25c (t -6.1)
+     One second takes away four fifths of the gain. From six seconds on the same rule loses, clearly: a model
+     with older data than the market is the one being picked off.
+  4. Check B, research/mid_window/stamp_lag.py (also afterwards). The time on a Data API trade is the time of
+     its Polygon block (20 of 20 trades checked against the chain), which is after the match. Watching three
+     live markets: a price change is stamped a median 0.3 seconds after it is first seen on the order-book
+     service, where a stamp with no delay would read about -0.5. So trades are stamped about one second late,
+     and one in ten more than two seconds late (173 matched changes; the tails are mismatches of the method).
+     The cost used in the test, "stamped 2 to 10 seconds after", was therefore matched from about 1 second after
+     the checkpoint, and the model's last Binance second also closes 1 second after it (corrected 2026-12-08: an
+     earlier wording here put the buy a second after the data).
+
+What this means
+  The test's buys begin at about the moment its Binance data ends, and the gain does not outlast the next second:
+  buying about a second later leaves +0.25c, which cannot be told from zero, and three or more loses. This is a race:
+  the people selling to us in that second are the ones who have not yet moved their quotes, and the people who
+  win it now are programs built for speed. Whether the prices in this test are still there a few tenths of a
+  second after the data, which is the best we can do, cannot be read from history. It can be measured live, for free.
+
+Next
+  A live shadow run (no orders, no money): at each checkpoint take Binance's price, compute the model's chance,
+  and read the real ask from Polymarket's book at the moment the signal is ready and one and two seconds later.
+  Compare those asks with the price this test assumed. If the ask at our real delay is within half a cent of it,
+  the idea goes to a paper trial; if it is a cent or more worse, the gain is gone and the idea is dropped.
+
+Counted tries: 4 checkpoints, one rule (the plan's). Checks A and B are not trials and change no verdict.
+
+======================================================================
+Output of research/mid_window/backtest.py
+======================================================================
+fitted on 20159 markets before 2026-10-18T21:25:00, tested on 14109 over 49 days
+
+60 seconds in: calling the outcome (0.5 a coin, 1.0 perfect): Polymarket's price 0.756, the model 0.756, the price against the starting mean alone 0.758; right side called: price 68.7%, model 69.1%; a share of each side costs 1.010 before fees; the price is a median 0.17 away from 0.50
+  margin 0.00: 12266 bets (250 a day), won 47.69% at a cost of 0.474: profit a share +0.0034 (t +0.9 by day), halves +0.0081 -0.0015
+  margin 0.03: 7509 bets (153 a day), won 46.25% at a cost of 0.457: profit a share +0.0057 (t +1.1 by day), halves +0.0064 +0.0049
+  margin 0.05: 5052 bets (103 a day), won 45.23% at a cost of 0.446: profit a share +0.0066 (t +1.0 by day), halves +0.0102 +0.0028
+
+120 seconds in: calling the outcome (0.5 a coin, 1.0 perfect): Polymarket's price 0.847, the model 0.845, the price against the starting mean alone 0.847; right side called: price 76.4%, model 76.3%; a share of each side costs 1.009 before fees; the price is a median 0.27 away from 0.50
+  margin 0.00: 12173 bets (248 a day), won 45.03% at a cost of 0.448: profit a share +0.0019 (t +0.5 by day), halves +0.0117 -0.0080
+  margin 0.03: 7053 bets (144 a day), won 44.58% at a cost of 0.442: profit a share +0.0040 (t +0.7 by day), halves +0.0113 -0.0036
+  margin 0.05: 4726 bets (96 a day), won 43.86% at a cost of 0.432: profit a share +0.0066 (t +1.0 by day), halves +0.0086 +0.0045
+
+180 seconds in: calling the outcome (0.5 a coin, 1.0 perfect): Polymarket's price 0.919, the model 0.918, the price against the starting mean alone 0.918; right side called: price 83.6%, model 83.4%; a share of each side costs 1.010 before fees; the price is a median 0.38 away from 0.50
+  margin 0.00: 10574 bets (215 a day), won 45.03% at a cost of 0.443: profit a share +0.0078 (t +2.1 by day), halves +0.0061 +0.0095
+  margin 0.03: 5616 bets (114 a day), won 45.42% at a cost of 0.435: profit a share +0.0196 (t +3.7 by day), halves +0.0174 +0.0220
+  margin 0.05: 3845 bets (78 a day), won 44.58% at a cost of 0.429: profit a share +0.0164 (t +2.2 by day), halves +0.0111 +0.0223
+
+240 seconds in: calling the outcome (0.5 a coin, 1.0 perfect): Polymarket's price 0.979, the model 0.982, the price against the starting mean alone 0.982; right side called: price 91.9%, model 92.7%; a share of each side costs 1.013 before fees; the price is a median 0.49 away from 0.50
+  margin 0.00: 5898 bets (120 a day), won 57.58% at a cost of 0.557: profit a share +0.0191 (t +3.6 by day), halves +0.0184 +0.0199
+  margin 0.03: 3362 bets (68 a day), won 54.37% at a cost of 0.508: profit a share +0.0352 (t +4.4 by day), halves +0.0348 +0.0357
+  margin 0.05: 2578 bets (53 a day), won 53.10% at a cost of 0.491: profit a share +0.0396 (t +4.1 by day), halves +0.0395 +0.0398
+
+All checkpoints together:
+  margin 0.00: 40911 bets (833 a day), won 47.64% at a cost of 0.470: profit a share +0.0064 (t +2.8 by day), halves +0.0102 +0.0025
+  margin 0.03: 23540 bets (479 a day), won 46.71% at a cost of 0.454: profit a share +0.0127 (t +3.8 by day), halves +0.0146 +0.0107
+    since 2026-11-21: +0.0106 on 7106 bets; every bet at the 0.05 rate: +0.0084 on 21804 bets
+  margin 0.05: 16201 bets (330 a day), won 45.93% at a cost of 0.445: profit a share +0.0142 (t +3.4 by day), halves +0.0147 +0.0136
+Verdict at a margin of 0.03: PASS
+
+======================================================================
+Output of research/mid_window/delay_check.py
+======================================================================
+Profit a share at a margin of 0.03 when the model's data ends DELAY seconds before the checkpoint (t by day in brackets):
+ delay                 60s in                120s in                180s in                240s in                    all
+    0s +0.0057 (+1.1) n=7509  +0.0040 (+0.7) n=7053  +0.0196 (+3.7) n=5616  +0.0352 (+4.4) n=3362  +0.0127 (+3.8) n=23540
+    1s +0.0010 (+0.2) n=7667  +0.0028 (+0.6) n=6905  -0.0007 (-0.1) n=5548  +0.0103 (+1.4) n=3404  +0.0025 (+0.8) n=23524
+    2s +0.0027 (+0.5) n=7788  -0.0014 (-0.3) n=7181  +0.0008 (+0.1) n=5599  +0.0060 (+0.8) n=3521  +0.0015 (+0.5) n=24089
+    3s -0.0023 (-0.5) n=8075  -0.0057 (-1.1) n=7428  +0.0004 (+0.1) n=5905  +0.0093 (+1.5) n=3658  -0.0010 (-0.3) n=25066
+    4s -0.0070 (-1.4) n=8160  -0.0076 (-1.5) n=7617  -0.0022 (-0.4) n=6128  +0.0072 (+1.2) n=3769  -0.0039 (-1.2) n=25674
+    6s -0.0094 (-2.2) n=8633  -0.0096 (-2.2) n=8075  -0.0084 (-1.9) n=6425  -0.0029 (-0.5) n=4055  -0.0083 (-3.0) n=27188
+   10s -0.0099 (-2.0) n=9303  -0.0031 (-0.7) n=8816  -0.0091 (-2.4) n=7126  -0.0217 (-3.8) n=4520  -0.0095 (-3.4) n=29765
+   15s -0.0143 (-3.1) n=9832  -0.0034 (-0.8) n=9437  -0.0170 (-4.1) n=7638  -0.0149 (-2.9) n=4865  -0.0118 (-4.5) n=31772
+   30s -0.0104 (-2.3) n=11016 -0.0139 (-4.5) n=10828 -0.0115 (-3.5) n=9120  -0.0160 (-3.1) n=5436  -0.0125 (-6.1) n=36400
+
+======================================================================
+Output of research/mid_window/stamp_lag.py, 2026-12-08 00:55 to 01:21 UTC
+======================================================================
+market 1796691300: 733 Up-token trades stamped, 199 price changes seen live, 61 matched one to one; local clock is -0.01s from the server's
+market 1796691900: 505 Up-token trades stamped, 120 price changes seen live, 40 matched one to one; local clock is -0.00s from the server's
+market 1796692500: 762 Up-token trades stamped, 279 price changes seen live, 72 matched one to one; local clock is +0.00s from the server's
+stamp minus time seen, seconds: median +0.3, 10th to 90th percentile -3.9 to +2.9, share later than 2s 10%, n 173
+(a stamp is a whole second and the poll sees a change up to 0.3s late, so about -0.5s is what no delay looks like)

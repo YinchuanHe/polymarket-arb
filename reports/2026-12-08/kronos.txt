@@ -1,0 +1,47 @@
+Trial 30. Kronos, a model pre-trained on candlesticks, betting 5- and 15-minute Bitcoin markets (idea 32)
+2026-12-08. Plan: research/kronos/PLAN.txt, committed before any output of the model was read except one
+timing run. Verdict by the plan's bar: FAIL. One of the four cells is positive without being proven, and is
+re-tested on other markets as trial 31 (research/kronos/PLAN_CONFIRM.txt).
+
+Why it was run
+  A post the owner sent says Kronos predicts candlesticks with a win rate above 90%. The paper behind it
+  (arXiv 2508.02739) reports a rank correlation with returns 93% above the next model's, which is a different
+  thing. The model and its weights are public, so it was run on our markets as published.
+
+What was done
+  Kronos-small with the README's settings, nothing fitted or tuned by us. For each market: the 400 Binance bars
+  that end at its start go in, 16 sampled versions of the next bar come out. s = the share of the 16 whose bar
+  closes above its own open. 34,276 five-minute and 11,435 fifteen-minute Bitcoin markets, 2026-08-09 to
+  2026-12-06, all later than the paper. The first 30 days set the cut-offs on s and the other 90 were bet:
+  rule A buys only where Kronos is most one-sided (12 of 16 or more for Up, 5 of 16 or fewer for Down, three
+  markets in ten), rule B buys every market by the median. Cost = the first taker buy of that side 2 to 10
+  seconds after the start, plus the fee. It ran on this session's CPU at about a quarter of a second a market;
+  no GPU was needed.
+
+What was found
+  1. The 90% is not there. The side Kronos favours matched the next Binance bar:
+       5-minute    50.7% of 22,187 markets    (most one-sided: 50.7% of 7,652)
+       15-minute   50.4% of 7,443 markets     (most one-sided: 51.4% of 2,744)
+     Its view and the next bar's direction have a correlation of 0.01. Trials 23 to 26 reached 55 to 58% on the
+     same bars with ordinary features, so on the next single bar Kronos is the weaker tool.
+  2. 5-minute markets: both rules lose.
+       rule A   7,620 bets (86 a day), won 50.6% at 0.508: -0.60c a share (t -1.1), halves -0.08c and -1.12c
+       rule B   22,127 bets, won 50.5% at 0.504: -0.30c (t -0.9)
+  3. 15-minute markets: rule B loses (-0.21c, t -0.3). Rule A is positive:
+       rule A   2,597 bets (29 a day), won 53.2% at 0.506: +2.14c a share (t 2.2), halves +3.01c and +1.35c
+     At the fee charged since 2026-11-20 the same bets make +1.32c (t 1.3).
+  4. The bar asked for a t of 3. Four cells were tried and one reached 2.2: luck alone gives that about one
+     time in twenty. The 5-minute markets, with three times the bets, show nothing, and on 15-minute markets
+     the same bets matched the Binance bar only 51.4% of the time. So this reads as probably luck, but it is
+     not shown to be luck.
+
+Decision
+  Failed by the plan. Not dropped yet: there are 240 days of earlier 15-minute Bitcoin markets and 30 days
+  inside trial 30's own period that it never scored, about 26,000 markets against 8,555. Trial 31 runs rule A
+  on them with the cut-offs fixed as numbers (12 of 16 paths or more for Up, 5 of 16 or fewer for Down), every
+  bet charged today's fee. Its plan was committed before those markets were pulled.
+
+Added the same day: trial 31 failed. On 7,712 bets in the unscored markets the rule lost 1.40c a share
+(t -2.4). See kronos-confirm.txt.
+
+Files: research/kronos/PLAN.txt, predict.py, backtest.py. Tries counted: 4 (2 series x 2 rules).

@@ -9,9 +9,11 @@ A record is one JSON file in the registry's strategies/ folder (pmarb/source.py)
     {"id": "opt1", "kind": "options", "stage": "paper", "aliases": ["options"], "params": {...}, "note": "..."}
 
 - id names the strategy everywhere: its state directory, the status API and trial manifests.
-- stage is "paper" (traded by the paper service), "live" (also traded with real money by the execution
-  host, within a tier activated there; see pmarb/live_options.py) or "retired" (its history is served,
-  nothing trades). A live record needs an approval in the registry, and its kind needs a live runner.
+- stage is "paper" (traded by the paper service), "live" (traded with real money by the execution host,
+  within a tier activated there; see pmarb/live_options.py) or "retired" (nothing trades it). A live record
+  needs an approval in the registry, and its kind needs a live runner. The paper service stops trading a
+  record when it goes live, and the execution host closes its open paper trials (pmarb/operate.py); the
+  paper history of a live or retired record is still served.
 - params lists every parameter of the kind, so a record states exactly what it runs and a changed
   default in code cannot alter it. Retired records may leave them out.
 - aliases are other status API names for the same run; "" is the API's default run.
@@ -22,7 +24,7 @@ Changing a kind's modules gives every record of that kind a new version; deployi
 leaves versions unchanged. pmarb/pipeline.py has the commands that change the registry.
 
     python -m pmarb.registry list               # records, stages and versions
-    python -m pmarb.registry run [--cycles N]   # paper-trade paper- and live-stage records, following changes
+    python -m pmarb.registry run [--cycles N]   # paper-trade paper-stage records, following changes
     python -m pmarb.registry report             # summarise each record's paper log
 """
 
@@ -45,12 +47,15 @@ from .api import Api
 from .paper import Paper
 from .promotion import Trial, next_tier
 from .source import DEFAULT, LOG, Snapshot, open_source
+from .midwindow import MidConfig, MidWindow
+from .risk import RiskConfig, RiskTaker
 from .strategy import Config
 from .taker import Taker, TakerConfig
 
 PACKAGE = Path(__file__).resolve().parent
 STAGES = ("paper", "live", "retired")
-TRADED = ("paper", "live")  # stages the paper service trades
+TRADED = ("paper", "live")  # stages a record trades in: on paper, or with real money
+PAPER = "paper"  # the only stage the paper service trades
 FIXED = ("run", "strategy")  # config fields set from the record's id and kind, never from params
 FIELDS = {"id", "kind", "stage", "params", "aliases", "note"}
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
@@ -72,10 +77,22 @@ def _options(api: Api, cfg: TakerConfig, out: Path, version: str, **deps) -> Tak
     return Taker(api, cfg, out, version=version, **deps)
 
 
+def _risk(api: Api, cfg: RiskConfig, out: Path, version: str, **deps) -> RiskTaker:
+    return RiskTaker(api, cfg, out, version=version, **deps)
+
+
+def _midwin(api: Api, cfg: MidConfig, out: Path, version: str, **deps) -> MidWindow:
+    return MidWindow(api, cfg, out, version=version, **deps)
+
+
 MAKER = ("api.py", "fills.py", "markout.py", "paper.py", "strategy.py")
 KINDS = {
     "options": Kind(TakerConfig, ("api.py", "fair.py", "fills.py", "taker.py"), _options,
                     ("live_options.py", "orders.py", "promotion.py")),
+    # The options rule sized by a loss budget, with an optional stop. Paper only: it has no live runner yet (docs/PIPELINE.md).
+    "optrisk": Kind(RiskConfig, ("api.py", "fair.py", "fills.py", "risk.py", "taker.py"), _risk),
+    # Mid-window bets on 5-minute Bitcoin markets from Binance seconds (trial 27). Paper only. Its models are data, and part of the version.
+    "midwin": Kind(MidConfig, ("api.py", "fills.py", "midwindow.py", "midwindow_model.json"), _midwin),
     "farm": Kind(Config, MAKER, _maker),
     "spread": Kind(Config, MAKER, _maker),
 }
@@ -180,8 +197,8 @@ class Record:
 
     def paper(self, api: Api, root: Path, **deps):
         """The paper runner for this record, keeping its state in root/<id>."""
-        if self.stage not in TRADED:
-            raise ValueError(f"{self.id} is {self.stage}, so nothing trades it")
+        if self.stage != PAPER:
+            raise ValueError(f"{self.id} is {self.stage}, so the paper service does not trade it")
         return KINDS[self.kind].paper(api, self.config, root / self.id, self.version, **deps)
 
 
@@ -259,6 +276,31 @@ class Registry:
         }
 
 
+MANUAL = ("strategy", "qualified_run", "qualified_version", "tier", "capital_limit", "loss_limit", "manual", "reason",
+          "approved_at")
+
+
+def manual_approval(stem: str, approval: dict, ids: dict, trials: dict) -> None:
+    """An owner's promotion without a trial (pipeline promote): named <record>-manual-<tier>, with a reason."""
+    where = f"approvals/{stem}.json"
+    if set(approval) != set(MANUAL):
+        raise ValueError(f"{where} must have exactly the fields {', '.join(MANUAL)}")
+    record = ids.get(approval["qualified_run"])
+    if record is None or record.kind != approval["strategy"]:
+        raise ValueError(f"{where} promotes {approval['qualified_run']!r}, which is not a {approval['strategy']} record")
+    tier = approval["tier"]
+    if type(tier) is not int or tier < 1 or stem != f"{record.id}-manual-{tier}" or stem in trials:
+        raise ValueError(f"{where} must be named {record.id}-manual-<tier> for a tier of 1 or more, and not be a trial")
+    capital, loss = approval["capital_limit"], approval["loss_limit"]
+    if any(type(v) not in (int, float) or not math.isfinite(v) for v in (capital, loss)) or not 0 < loss <= capital:
+        raise ValueError(f"{where} needs a positive loss limit no greater than its capital")
+    reason, version = approval["reason"], approval["qualified_version"]
+    if not isinstance(reason, str) or not reason.strip() or len(reason) > 1000:
+        raise ValueError(f"{where} must give the owner's reason")
+    if not isinstance(version, str) or not version or type(approval["approved_at"]) is not int:
+        raise ValueError(f"{where} must name the promoted version and when it was approved")
+
+
 def parse(snapshot: Snapshot) -> Registry:
     """Check a whole registry snapshot. Any problem rejects all of it, so a service never runs half a change."""
     records = records_from(snapshot.folder("strategies"))
@@ -283,6 +325,9 @@ def parse(snapshot: Snapshot) -> Registry:
             raise ValueError(f"reports/{stem}.json must record a finished assessment")
     approvals = _objects(snapshot.folder("approvals"), "approvals")
     for stem, approval in approvals.items():
+        if approval.get("manual") is True:
+            manual_approval(stem, approval, ids, trials)
+            continue
         trial, report = trials.get(stem), reports.get(stem)
         if trial is None or (report or {}).get("status") != "eligible":
             raise ValueError(f"approvals/{stem}.json must rest on an eligible report for trial {stem}")
@@ -295,10 +340,15 @@ def parse(snapshot: Snapshot) -> Registry:
         expected.update(trial=stem, trial_start_ts=trial.start_ts)
         if {k: approval.get(k) for k in expected} != expected:
             raise ValueError(f"approvals/{stem}.json must name trial {stem}, its run, version, start and next tier")
+    for stem, approval in approvals.items():  # one tier at a time: each tier above the first follows an approved one
+        if approval["tier"] > 1 and not any(a["qualified_run"] == approval["qualified_run"]
+                                            and a["tier"] == approval["tier"] - 1 for a in approvals.values()):
+            raise ValueError(f"approvals/{stem}.json approves tier {approval['tier']} of {approval['qualified_run']} "
+                             f"without an approved tier {approval['tier'] - 1}")
     approved = {a["qualified_run"] for a in approvals.values()}
     for record in records:
         if record.stage == "live" and record.id not in approved:
-            raise ValueError(f"strategies/{record.id}.json is live without an approval of a trial of {record.id}")
+            raise ValueError(f"strategies/{record.id}.json is live without an approval of {record.id}")
     log, last = [], 0
     for n, line in enumerate(snapshot.files.get(LOG, "").splitlines(), 1):
         if not line.strip():
@@ -316,7 +366,7 @@ def parse(snapshot: Snapshot) -> Registry:
 
 
 class Service:
-    """The paper service: paper-trades every paper- and live-stage record of the newest valid registry snapshot.
+    """The paper service: paper-trades every paper-stage record of the newest valid registry snapshot.
 
     It checks the source for a new commit every sync_every_s seconds. A snapshot that fails its checks is
     ignored and the last good one keeps running; the last good snapshot is cached in <out>/registry.json
@@ -375,7 +425,7 @@ class Service:
     def apply(self, registry: Registry) -> None:
         runners, refused = {}, {}
         for record in registry.records:
-            if record.stage not in TRADED:
+            if record.stage != PAPER:
                 continue
             current = self.runners.get(record.id)
             if current is not None and current.version == record.version:
@@ -457,7 +507,7 @@ def status_runs(records: list[Record], root: Path) -> dict:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Strategy records: list them, or paper-trade the paper- and live-stage ones (no real orders)")
+    p = argparse.ArgumentParser(description="Strategy records: list them, or paper-trade the paper-stage ones (no real orders)")
     p.add_argument("command", nargs="?", choices=("run", "list", "report"), default="run")
     p.add_argument("--registry", default=os.environ.get("REGISTRY", DEFAULT),
                    help=f"registry directory or github:OWNER/REPO#BRANCH (default $REGISTRY or {DEFAULT})")

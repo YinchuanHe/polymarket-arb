@@ -1,0 +1,48 @@
+Trial 23. Betting 15-minute Bitcoin "Up or Down" markets on the direction a model of technical features predicts
+Plan written 2026-12-07, before any model signal was set against a Polymarket price or outcome.
+
+Source
+  A video (sent by the owner) mines formulas of 31 technical features with genetic programming, backtests them on
+  Binance 15-minute bars, and bets the top and bottom 3% of the formula's value on Polymarket's 15-minute Bitcoin
+  markets: $5 a bet, +$4.75 on a win, -$5 on a loss. That payoff is a purchase at 0.50 with the taker fee.
+
+What the screen found (bars before 2025 only, research/gp15/screen.py; 547 markets for costs, opens_report.py)
+  - The direction of the next Binance bar is predictable from these features: single range-position features win
+    57 to 59% of their 3% tails out of sample, boosted trees on all 31 win 60.8% of 6,298 bets in 2023-2024.
+    It is a reversal in sign only: after a large bar the next bar's mean return is not the other way.
+    So almost any reversal formula passes the video's backtest. The search method is not the question.
+  - On Polymarket the fee is 0.05 * p * (1 - p) a share, and one share of each side bought by takers in the first
+    seconds costs 1.025 to 1.028 together: 51.3 to 51.4% of bets must win if the signal's side costs the same as the
+    other. But the price at the start is not 0.50: the first trade is a median 4 to 5 cents away from it.
+  The question is therefore whether the side the model picks can be bought near 0.50, or whether the opening price
+  already carries the reversal. The video's fixed payoff assumes the first.
+
+Data
+  Every 15-minute Bitcoin market that started in the 120 days to 2026-12-07 and has resolved (pull_opens.py, taker
+  trades from 60 seconds before the start to 120 seconds after it, each market's own fee rate). Binance 15-minute
+  bars to the same date. The 547 markets of the screen are among them; the screen looked at their costs only.
+
+Signal (fixed here)
+  Primary: the screen's boosted-tree model (same settings, seed 1) fitted once on the two years of BTC bars that end
+  where the first market of the data starts. A bet on Up when its prediction is above the 97th percentile of its
+  predictions on the fitting data, on Down when below the 3rd. Features use bars closed at or before the market's start.
+  Secondary A: the same model with the 90th and 10th percentiles (three times the bets, for power).
+  Secondary B: one feature, pos16, bet against: Down above its 97th percentile on the fitting data, Up below its 3rd.
+
+Entry and payoff
+  The price of the first taker buy of the bet's side from 2 to 30 seconds after the start: a price somebody did get.
+  No such trade, no bet (counted). Cost a share = price + fee. Worth 1 if Polymarket resolved to the bet's side.
+  Profit a share = worth - cost. One share a bet.
+
+Pass
+  Primary mean profit a share above zero with t of 3 or more, clustered by UTC day, and above zero in both halves
+  of the days. Anything else is a fail. The secondaries are reported and do not change the verdict.
+
+Also reported
+  - The hit rate of the same bets on Polymarket's outcome and on the Binance bar's direction (the two differ: the
+    market settles on a 60-second average of a Chainlink price at each end).
+  - The mean price paid for the model's side against the other side at the same moment.
+  - Profit at the last trade price before the start, as a reference nobody could trade at.
+  - Dollars traded by takers in seconds 2 to 30, as the size that is there.
+
+Tries: 3 rules, one data set.

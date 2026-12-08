@@ -1,0 +1,42 @@
+Trial 24. The genetic search itself, on 15-minute Bitcoin "Up or Down" markets
+Plan written 2026-12-07, before any mined formula was set against a Polymarket price or outcome.
+
+Why
+  Trial 23 tested the video's inputs with boosted trees and inferred that a mined formula would fare the same.
+  That was an inference. A formula is selected on profit over drawdown, not on accuracy, and may bet at other
+  moments than the trees do. This trial runs the search.
+
+Data (already used by trial 23, which looked at three fixed rules on it)
+  The 11,511 resolved markets of the 120 days to 2026-12-07 with their taker trades around the start, and Binance
+  15-minute bars of BTC, ETH, SOL and BNB. The 31 features of research/gp15/features.py.
+
+The search, as the video describes it (research/gp15/gp.py)
+  Formulas are trees over the 31 features, constants, + - * / (protected), sin, cos, tanh, abs and negation; at most
+  40 nodes. Population 1,000, 40 generations, tournaments of 5, crossover 0.6, mutation 0.85 (a node, a subtree or
+  a new tree), 5 elites.
+  Score of a formula on a stretch of bars: bet Up above the 97th percentile of its values and Down below the 3rd,
+  $5 a bet, +$4.75 on a win and -$5 on a loss by the Binance bar; net profit over maximum drawdown, less 0.05 a node.
+  Mining window: the 365 days before the switch. First 70% trains (BTC), next 15% validates, last 15% tests.
+  A formula is kept when its validation score is above zero on at least 3 of the 4 coins, BTC among them, and its
+  BTC test score is above zero. Of the 200 best by training score that are kept, the one with the best BTC
+  validation score trades. None kept: no bets for that period.
+  Life cycle: a new formula every 50 days, mined on data up to the switch (the video mines 10 days earlier).
+  The 120 days give three periods: days 0-50, 50-100 and 100-120.
+  The percentile cut-offs for betting come from the whole mining window.
+
+Variant A (primary): the video's search, 10 seeds, each a full run of the three periods
+  Every bet of every seed is bought as in trial 23: the first taker buy of that side from 2 to 30 seconds after the
+  start, plus the market's fee; worth 1 if Polymarket resolved that way. Profit a share = worth - cost.
+  Pass: mean profit a share over all seeds' bets above zero, t of 3 or more clustered by UTC day, above zero in
+  both halves of the days. Reported beside it: how many of the 10 seeds end above zero, the hit rate on the Binance
+  bar and on Polymarket's outcome, the price paid, and the profit the video's own accounting would show for the
+  same bets (+$4.75 / -$5 on the Binance bar).
+
+Variant B (secondary): the same search aimed at the real target, 5 seeds
+  Score = profit over drawdown of one-share bets at the real entry price and fee on Polymarket's real outcome.
+  Mined on the markets of the first 70 days (first 70% train, next 15% validate, last 15% test; BTC only, as
+  there are no other coins' markets in the data), traded on the last 50 days. This is the search with nothing
+  wrong in its backtest, but on 70 days it has about 400 bets to learn from and 300 to be judged on, so it can
+  show a large effect and cannot rule out a small one. Reported, does not change the verdict.
+
+Tries: 2 variants, 15 runs.

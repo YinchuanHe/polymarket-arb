@@ -23,34 +23,51 @@
   <main>
     <header class="header">
       <div><h1 id="screen-title">Live strategy performance</h1><p class="source">Shanghai time · USD</p></div>
-      <span class="status">Read-only monitor</span>
+      <div class="header-tools" data-operator></div>
     </header>
     <p class="source view-note" data-message aria-live="polite">Loading live data…</p>
 
     <section data-page="live" aria-label="Live strategy performance">
-      <div class="summary">
-        <section class="panel metric"><small>Net P&amp;L after fees</small><div class="value numeric" data-live-pnl>—</div></section>
-        <section class="panel metric"><small>Deployed capital</small><div class="value numeric" data-live-capital>—</div></section>
-        <section class="panel metric"><small>Active live strategies</small><div class="value numeric" data-live-count>—</div></section>
+      <div class="toolbar">
+        <div class="segmented" role="group" aria-label="Strategy" data-live-scope hidden></div>
+        <div class="segmented" role="group" aria-label="Time range" data-live-range>
+          <button type="button" data-range="1h">1H</button>
+          <button type="button" data-range="24h">24H</button>
+          <button type="button" data-range="7d">7D</button>
+          <button type="button" data-range="30d">30D</button>
+          <button type="button" data-range="all">All</button>
+        </div>
+      </div>
+      <div class="summary quad">
+        <section class="panel metric"><small>Net P&amp;L</small>
+          <div class="value numeric"><span data-live-pnl>—</span> <span class="ratio" data-live-return></span></div></section>
+        <section class="panel metric"><small data-live-change-label>P&amp;L · 24H</small><div class="value numeric" data-live-change>—</div></section>
+        <section class="panel metric"><small>Equity</small><div class="value numeric" data-live-equity>—</div></section>
+        <section class="panel metric"><small>Allocated</small><div class="value numeric" data-live-allocated>—</div></section>
       </div>
       <div class="split">
-        <section class="panel section">
-          <h2>Portfolio equity</h2><small>Recent live account snapshots</small>
-          <div class="empty-curve" data-live-empty><div>Awaiting live equity data</div></div>
-          <svg class="chart" data-live-chart role="img" hidden></svg>
+        <section class="panel section" data-live-chart-panel>
+          <div class="heading-row"><h2 data-live-chart-title>P&amp;L</h2><ul class="legend" data-live-legend></ul></div>
+          <div class="chart-frame">
+            <div class="empty-curve" data-live-empty><div>Awaiting live equity data</div></div>
+            <svg class="chart pnl" data-live-chart role="img" tabindex="0" hidden></svg>
+            <div class="tooltip" data-live-tooltip hidden></div>
+          </div>
         </section>
         <section class="panel section">
-          <div class="heading-row"><h2>Execution health</h2><span class="status" data-live-status>Waiting</span></div>
+          <div class="heading-row"><h2>Loss budget</h2><span class="status" data-live-status>Waiting</span></div>
+          <ul class="budgets" data-live-budgets></ul>
+          <h2 class="subhead">Execution health</h2>
           <ul class="gate-list">
             <li class="gate"><span>HK worker heartbeat</span><span class="status" data-worker-status>Not connected</span></li>
             <li class="gate"><span>Direct venue check</span><span class="status" data-worker-eligibility>Unverified</span></li>
             <li class="gate"><span>Last equity snapshot</span><span class="muted numeric" data-live-stamp>—</span></li>
             <li class="gate"><span>Last live fill</span><span class="muted numeric" data-last-fill>—</span></li>
-            <li class="gate"><span>Capital tier</span><span class="muted" data-live-tier>—</span></li>
           </ul>
         </section>
       </div>
-      <section class="panel section service"><h2>Live strategies</h2><div class="table-wrap" data-live-strategies></div></section>
+      <section class="panel section service"><h2>Strategies</h2><div class="table-wrap nowrap" data-live-strategies></div></section>
+      <section class="panel section service"><h2>Open positions</h2><div class="table-wrap wrap-text" data-live-positions></div></section>
     </section>
 
     <section data-page="trials" aria-label="Paper trials" hidden>
@@ -88,6 +105,7 @@
         </section>
       </div>
       <section class="panel section service"><h2>Strategies</h2><div class="table-wrap" data-strategies></div></section>
+      <section class="panel section service"><h2>Operator actions</h2><div class="table-wrap wrap-text" data-operator-actions></div></section>
       <section class="panel section service"><h2>Railway paper runs</h2><div class="table-wrap" data-paper-services></div></section>
       <section class="panel section service"><h2>Registry changes</h2><div class="table-wrap" data-registry-log></div></section>
     </section>
@@ -111,6 +129,22 @@
     </section>
     <section class="panel section" data-page="backtests" hidden><h2>Historical replay results</h2><div class="table-wrap" data-replay-list></div></section>
   </main>
+  <dialog class="panel operate" data-dialog aria-labelledby="dialog-title">
+    <form data-dialog-form novalidate>
+      <h2 id="dialog-title" data-dialog-title></h2>
+      <label data-field="basis">Based on <select name="basis" data-basis></select></label>
+      <label data-field="capital">Capital (USD) <input name="capital" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
+      <label data-field="loss_limit">Loss limit (USD) <input name="loss_limit" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
+      <label data-field="reason">Reason <textarea name="reason" rows="3" maxlength="1000"></textarea></label>
+      <label data-field="hours">Hours <input name="hours" type="number" min="1" max="720" step="1" inputmode="numeric"></label>
+      <label data-field="max_drawdown">Max drawdown (USD) <input name="max_drawdown" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
+      <p class="source" data-dialog-error aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button type="button" class="action" data-dialog-cancel>Cancel</button>
+        <button type="submit" class="action primary" data-dialog-submit></button>
+      </div>
+    </form>
+  </dialog>
 </div>
 </body>
 </html>

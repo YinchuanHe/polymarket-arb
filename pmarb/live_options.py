@@ -1,8 +1,12 @@
-"""Run an options strategy record with real money: an activated tier, its own wallet and a durable order journal.
+"""Run an options strategy record with real money: an activated tier, its own book in the shared wallet and a
+durable order journal.
 
-Each live strategy is a registry record (pmarb/registry.py) at stage "live", with its own wallet, its own
-journal directory <root>/<id>/ and its own systemd unit on the execution host. It trades the record's
-params, with the money scaled from the paper capital the record was tried with to the approved capital.
+Each live strategy is a registry record (pmarb/registry.py) at stage "live", with its own journal directory
+<root>/<id>/ and its own systemd unit on the execution host. The strategies share the host's one wallet (Pool):
+each journal keeps the strategy's book, the capital allocated to it, its cash and its positions, and its limits
+apply to that book. Activating a tier allocates its approved capital from the wallet's unallocated cash; what the
+wallet holds beyond the books is the owner's to add or withdraw. A strategy trades the record's params, with the
+money scaled from the paper capital the record was tried with to the approved capital.
 
 An approval in the registry releases nothing by itself, because anyone who can push to the registry
 branch could write one. A tier starts only when the operator runs `activate` on the execution host and
@@ -10,15 +14,45 @@ restates the approved capital and loss limit there. A first tier also needs the 
 whose digests must match the recorded report, and the record must have the version on this host that
 the trial observed. The tier's limits and the record's params are pinned in the journal at activation.
 
+A higher tier rests on a trial of the running tier in this journal. `export` gives the pipeline the
+active tier and every equity row, without the wallet or positions; `pipeline trial-start --journal`
+and `trial-score --journal` open and score the trial from such exports. Activating the next tier
+checks the journal's own rows against the digest in the recorded report and assesses them again.
+
 While running, the runner reads the registry every five minutes and trades only while the newest valid
 snapshot has the record at stage "live" with the params it was activated with. Otherwise it pauses: it
 settles an order already sent, sends nothing new and holds its positions. A registry change can pause
-or resume a tier, never enlarge it. A STOP file in the strategy's directory halts it for good.
+or resume a tier, never enlarge it. A PAUSE file in the strategy's directory pauses it the same way until
+the file is removed; the portal's Pause button and `worker.py pause` write it, only `worker.py resume`
+removes it. A STOP file in the strategy's directory halts it for good.
+
+The owner can also promote a strategy without a trial (`pipeline promote`), one tier at a time and with a
+reason recorded in the registry. Activating such a tier needs --manual as well as the restated limits, and
+the record must have the version on this host that the owner promoted.
+
+A market-data request that fails or times out (Deribit, Coinbase or Polymarket's book and market lists) skips
+that poll; the runner tries again at the next one. Any other error stops the runner, and systemd starts it again a
+minute later; it settles what it sent before trading again.
+
+An order whose posting gave no definitive answer (a timeout, or a server error) is not retried. Five minutes after
+it, when a fill would have reached the wallet, the runner looks it up in the account's trades and settles it by what
+they and the wallet show, so nobody needs to step in. A redemption that has left no trace by then is tried again.
+
+A halt is for the owner: the loss limit, a STOP file, or a wallet that no longer matches the books. The runner then
+exits with status 3 and systemd leaves it stopped.
+
+The journal also pins the live version, which covers this module and the order and promotion code, so a change
+to any of them stops the runner. `reactivate`, the owner's passkey-signed Re-activate (pmarb/operate.py), carries
+the active tier onto the code on this host when only those modules changed: the record's own version must still
+be the one the tier was activated with. The book, limits and tier stay as they are.
 
     python -m pmarb.live_options activate opt1 opt1-w3 --capital 100 --loss-limit 20 --evidence data/trials/opt1-w3
+    python -m pmarb.live_options activate opt1 opt1-manual-1 --capital 100 --loss-limit 20 --manual
+    python -m pmarb.live_options reactivate opt1 <live version>
     python -m pmarb.live_options run opt1
     python -m pmarb.live_options status opt1
     python -m pmarb.live_options equity opt1 > live-equity.jsonl
+    python -m pmarb.live_options export opt1 > opt1-export.json
 """
 
 from __future__ import annotations
@@ -35,17 +69,23 @@ from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
 from pathlib import Path
 
+import requests
+
 from .api import Api
 from .orders import make_options_broker
-from .promotion import Trial, assess, digest, next_tier
+from .promotion import Trial, assess, digest, journal_window, next_tier
 from .registry import NAME, Record, Registry, parse
 from .source import DEFAULT, Snapshot, open_source
 from .taker import OptionMarkets, TakeOrder, TakerConfig, Target, bearish, fair_value, take_order
 
 UNIT = 1_000_000  # collateral and shares both use six base-unit decimals
+JOURNAL = "options.sqlite"  # in each strategy's directory under the journal root
 CENT = UNIT // 100
 HOUR = 3600
 MIN_FIRST_TRIAL = 72 * HOUR
+MIN_BUY = UNIT  # the exchange's smallest marketable BUY, after the order library takes its fee estimate from the spend
+SETTLE_S = 300  # how long a fill may take to reach the wallet: an order with no definitive answer is looked up after it
+HALTED = 3  # the runner's exit status on a halt, which systemd does not restart (RestartPreventExitStatus)
 
 
 def units(value: float | str) -> int:
@@ -53,6 +93,11 @@ def units(value: float | str) -> int:
     if not scaled.is_finite() or scaled != scaled.to_integral_value():
         raise ValueError("amounts can have at most six decimal places")
     return int(scaled)
+
+
+def dollars(amount: int) -> str:
+    """Base units as dollars and cents."""
+    return f"${round(amount / (UNIT // 100)) / 100:,.2f}"
 
 
 def sized(record: Record, capital: float, loss_limit: float) -> TakerConfig:
@@ -109,11 +154,56 @@ def locked_journal(directory: Path):
     directory.mkdir(parents=True, exist_ok=True)
     with (directory / "runner.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        journal = Journal(directory / "options.sqlite")
+        journal = Journal(directory / JOURNAL)
         try:
             yield journal
         finally:
             journal.close()
+
+
+class Pool:
+    """The one wallet that the strategies under a journal root share, as one of them sees it.
+
+    Each strategy keeps its own book in its journal: the capital allocated to it, its cash and its positions, and
+    its limits apply to that book alone. The wallet must hold at least the cash of all the books together. What it
+    holds beyond that is not allocated, and the owner can add or withdraw it at any time; activating a tier
+    allocates its capital from it.
+
+    One order settles on the wallet at a time: a strategy records its order under the wallet lock, and only while no
+    other book has an order settling, so the wallet's change until it settles is that order's alone. A market
+    belongs to one book at a time, so the wallet's shares of a held token are that book's shares.
+    """
+
+    def __init__(self, root: Path | None = None, strategy: str = ""):
+        self.root, self.strategy = root, strategy
+
+    @contextmanager
+    def lock(self):
+        if self.root is None:
+            yield
+            return
+        with (self.root / "wallet.lock").open("a") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            yield
+
+    def others(self, wallet: str) -> list[dict]:
+        """The books of the other strategies on this wallet."""
+        books = []
+        for path in sorted(self.root.glob(f"*/{JOURNAL}")) if self.root else ():
+            if path.parent.name == self.strategy:
+                continue
+            journal = Journal(path, read_only=True)
+            try:
+                state = journal.load()
+            except sqlite3.OperationalError as error:  # created a moment ago, before its tables
+                if "no such table" not in str(error):
+                    raise
+                state = None
+            finally:
+                journal.close()
+            if state and state["wallet"] == wallet:
+                books.append(state)
+        return books
 
 
 def qualify(trial: Trial, rows, approval: dict, current: dict | None, now: int,
@@ -129,7 +219,7 @@ def qualify(trial: Trial, rows, approval: dict, current: dict | None, now: int,
     else:
         if (current is None or current["halt"] or current["pending"]
                 or trial.tier != current["plan"]["tier"]
-                or trial.run != current["run"] or trial.version != current["code"]
+                or trial.run != current["strategy"]["id"] or trial.version != current["code"]
                 or trial.start_ts < current["tier_started"]
                 or units(trial.current_capital) != units(current["plan"]["capital_limit"])
                 or units(trial.max_drawdown) > units(current["plan"]["loss_limit"])):
@@ -138,8 +228,7 @@ def qualify(trial: Trial, rows, approval: dict, current: dict | None, now: int,
     if not window or window[0]["ts"] != trial.start_ts:
         raise ValueError("the starting equity snapshot is required")
     if trial.tier:
-        window = [row for row in window if row["tier"] == trial.tier and row["run"] == trial.run
-                  and row["version"] == trial.version]
+        window = journal_window(window, trial, current["run"])
     report = assess(trial, window, now, fills, snapshot)
     if not window or window[0]["ts"] != trial.start_ts:
         raise ValueError("the live journal has no matching baseline")
@@ -171,11 +260,50 @@ def evidence(folder: Path, report: dict) -> tuple[list[dict], dict, list[dict] |
     return equity, status, fills
 
 
+def manually(registry: Registry, strategy: str, name: str, capital: float, loss_limit: float,
+             current: dict | None) -> tuple[dict, Record]:
+    """Check an owner's manual promotion, which rests on no trial: the restated limits, the version the owner
+    promoted and the tier after the journal's."""
+    approval = registry.approvals.get(name)
+    if (approval or {}).get("manual") is not True:
+        raise ValueError(f"the registry at {registry.commit[:12]} has no manual promotion {name}")
+    record = registry.record(strategy)
+    if record is None or record.id != strategy or approval["qualified_run"] != strategy:
+        raise ValueError(f"{name} does not promote the record {strategy}")
+    if record.stage != "live" or record.kind != "options":
+        raise ValueError(f"{strategy} is a {record.stage} {record.kind} record; this runner trades live options records")
+    if (units(approval["capital_limit"]), units(approval["loss_limit"])) != (units(capital), units(loss_limit)):
+        raise ValueError(f"the registry approves ${approval['capital_limit']:g} capital and a "
+                         f"${approval['loss_limit']:g} loss limit; restate exactly those to confirm them")
+    if record.version != approval["qualified_version"]:
+        raise ValueError(f"{strategy} has version {record.version} with this code, "
+                         f"but {name} promoted version {approval['qualified_version']}")
+    if current is None:
+        if approval["tier"] != 1:
+            raise ValueError(f"{name} is tier {approval['tier']}, but {strategy} has no active tier")
+    elif (current["halt"] or current["pending"] or current["strategy"]["id"] != strategy
+          or approval["tier"] != current["plan"]["tier"] + 1
+          or units(approval["capital_limit"]) <= units(current["plan"]["capital_limit"])):
+        raise ValueError(f"{name} must be the tier after {strategy}'s active tier, with more capital, "
+                         "on a journal that is neither halted nor reconciling")
+    plan = {key: approval[key] for key in ("strategy", "qualified_run", "qualified_version", "tier", "capital_limit",
+                                           "loss_limit", "manual", "reason")}
+    return {"plan": plan, "report": None}, record
+
+
 def authorize(registry: Registry, strategy: str, trial_id: str, capital: float, loss_limit: float,
-              current: dict | None, now: int, folder: Path | None = None, journal_rows=()) -> tuple[dict, Record]:
-    """Check a registry approval against the limits the operator restated on this host, and the trial's evidence."""
-    trial, report = registry.trials.get(trial_id), registry.reports.get(trial_id)
+              current: dict | None, now: int, folder: Path | None = None, journal_rows=(),
+              manual: bool = False) -> tuple[dict, Record]:
+    """Check a registry approval against the limits the operator restated on this host, and the trial's evidence.
+    An owner's manual promotion has no evidence; the operator confirms it with manual=True (--manual)."""
     approval = registry.approvals.get(trial_id)
+    if manual or (approval or {}).get("manual") is True:
+        if not manual:
+            raise ValueError(f"{trial_id} is a manual promotion that rests on no trial; confirm it with --manual")
+        if folder is not None:
+            raise ValueError("a manual promotion has no evidence to check")
+        return manually(registry, strategy, trial_id, capital, loss_limit, current)
+    trial, report = registry.trials.get(trial_id), registry.reports.get(trial_id)
     if trial is None or report is None or approval is None:
         raise ValueError(f"the registry at {registry.commit[:12]} has no approved trial {trial_id}")
     record = registry.record(strategy)
@@ -197,48 +325,100 @@ def authorize(registry: Registry, strategy: str, trial_id: str, capital: float, 
     else:
         if folder is not None:
             raise ValueError("live promotions use evidence from their own journal")
-        decision = qualify(trial, journal_rows, approval, current, now)
+        rows = list(journal_rows)
+        decision = qualify(trial, rows, approval, current, now)
+        if digest(journal_window(rows, trial, current["run"])) != (report.get("evidence") or {}).get("equity_sha256"):
+            raise ValueError(f"the registry's report of trial {trial_id} was not computed from this journal's equity")
     return decision, record
 
 
-def activate(journal: Journal, broker, authorized: dict, now: int, record: Record) -> dict:
-    """Fund a first tier or carry the existing wallet and positions into the next, pinning the record's params."""
+def export(journal: Journal, now: int) -> dict:
+    """What the pipeline needs from a live journal to open or score a trial of its tier, read in one transaction:
+    the active tier and every equity row. The wallet and positions stay on the execution host."""
+    journal.db.execute("BEGIN")
+    try:
+        state, rows = journal.load(), list(journal.equity())
+    finally:
+        journal.db.execute("COMMIT")
+    kept = None
+    if state is not None:
+        kept = {key: state.get(key) for key in ("run", "code", "plan", "tier_started", "halt")}
+        kept["strategy"] = {key: state["strategy"][key] for key in ("id", "kind", "version")}
+    return {"exported_at": max([now, *(row["ts"] for row in rows[-1:])]), "state": kept, "equity": rows}
+
+
+def activate(journal: Journal, broker, authorized: dict, now: int, record: Record, pool: Pool | None = None) -> dict:
+    """Allocate a first tier's capital to the strategy's book from the wallet's unallocated cash, or carry the book
+    into the next tier and top its allocation up to the new capital, pinning the record's params."""
+    pool = pool or Pool()
     current = journal.load()
     plan = authorized["plan"]
     cap = units(plan["capital_limit"])
     broker.validate_account()
-    cash = broker.cash()
     code = record.live_version
     if code is None or record.stage != "live":
         raise ValueError(f"{record.id} is not a live record of a kind that can trade live")
-    if current is None:
-        if not 0 < cash <= cap or broker.has_positions() or plan["tier"] != 1:
-            raise ValueError("start with a dedicated wallet holding only approved collateral")
-        current = {"wallet": broker.wallet, "run": f"{record.id}-live-{now}", "code": code,
-                   "strategy": {"id": record.id, "kind": record.kind, "version": record.version,
-                                "params": record.params},
-                   "funding": cash, "cash": cash, "positions": {}, "pending": None,
-                   "halt": "", "peak": cash, "last_snapshot": 0, "last_entries": {}}
-    else:
-        if (current["wallet"] != broker.wallet or current["code"] != code or current["strategy"]["id"] != record.id
-                or current["pending"] or current["halt"]):
-            raise ValueError("the journal must match the wallet and running strategy with no unresolved orders")
-        extra = cash - current["cash"]
-        if extra < 0 or current["funding"] + extra > cap:
-            raise ValueError("wallet funding is outside the approved limits")
-        if any(broker.shares(pos["token"]) != pos["shares"] for pos in current["positions"].values()):
-            raise ValueError("wallet positions differ from the live journal")
+    with pool.lock():
+        others = pool.others(broker.wallet)
+        if any(book["pending"] for book in others):
+            raise ValueError("another strategy's order is settling on the wallet; try again in a minute")
+        if current is None:
+            if plan["tier"] != 1:
+                raise ValueError(f"a strategy without a live journal starts at tier 1, not tier {plan['tier']}")
+            current = {"wallet": broker.wallet, "run": f"{record.id}-live-{now}", "code": code,
+                       "strategy": {"id": record.id, "kind": record.kind, "version": record.version,
+                                    "params": record.params},
+                       "funding": 0, "cash": 0, "positions": {}, "pending": None,
+                       "halt": "", "peak": 0, "last_snapshot": 0, "last_entries": {}}
+        else:
+            if (current["wallet"] != broker.wallet or current["code"] != code or current["strategy"]["id"] != record.id
+                    or current["pending"] or current["halt"]):
+                raise ValueError("the journal must match the wallet and running strategy with no unresolved orders")
+            if any(broker.shares(pos["token"]) != pos["shares"] for pos in current["positions"].values()):
+                raise ValueError("wallet positions differ from the live journal")
+        extra = max(0, cap - current["funding"])
+        unallocated = broker.cash() - current["cash"] - sum(book["cash"] for book in others)
+        if unallocated < extra:
+            raise ValueError(f"the wallet has {dollars(max(unallocated, 0))} not allocated to a strategy, less than "
+                             f"the {dollars(extra)} that tier {plan['tier']} allocates to {record.id}")
         current["funding"] += extra
-        current["cash"] = cash
+        current["cash"] += extra
         current["peak"] += extra
-    current["plan"] = plan
-    current["tier_started"] = now
-    journal.save(current, "activation", authorized)
+        current["plan"] = plan
+        current["tier_started"] = now
+        journal.save(current, "activation", {**authorized, "allocated": extra})
     return current
 
 
+def reactivate(journal: Journal, record: Record, version: str, now: int) -> dict:
+    """Carry the active tier onto new live execution code, as the owner signed it for this live version.
+
+    Only the live modules may differ: the record's own version, its strategy code and params, must be the one the
+    tier was activated with, since that is what its evidence or the owner's promotion rests on. The book, limits,
+    tier and run stay as they are, and nothing is allocated. A halt stays."""
+    state = journal.load()
+    if not state:
+        raise ValueError(f"{record.id} has no active tier on this worker")
+    pin = state["strategy"]
+    if state["halt"]:
+        raise ValueError(f"{record.id} halted ({state['halt']}); re-activating does not undo a halt")
+    if record.id != pin["id"] or record.stage != "live" or record.live_version is None:
+        raise ValueError(f"{record.id} is not a live record this journal runs")
+    if record.version != pin["version"]:
+        raise ValueError(f"{record.id} now has version {record.version}, not the {pin['version']} its tier was "
+                         "activated with; a change to the strategy needs a trial, not a re-activation")
+    if record.live_version == state["code"]:
+        raise ValueError(f"{record.id} already runs live version {state['code']}")
+    if version != record.live_version:
+        raise ValueError(f"this worker runs {record.id} at live version {record.live_version}, not {version}")
+    previous, state["code"] = state["code"], record.live_version
+    journal.save(state, "reactivation", {"ts": now, "from": previous, "to": state["code"], "tier": state["plan"]["tier"]})
+    return state
+
+
+
 class LiveOptions:
-    def __init__(self, journal: Journal, broker, api: Api, feeds=None, clock=time.time):
+    def __init__(self, journal: Journal, broker, api: Api, feeds=None, clock=time.time, pool: Pool | None = None):
         state = journal.load()
         if not state or state["wallet"] != broker.wallet:
             raise ValueError("activate a tier for this wallet first")
@@ -247,11 +427,13 @@ class LiveOptions:
         if record.version != pin["version"] or record.live_version != state["code"]:
             raise ValueError(f"this code runs {pin['id']} as another version; it needs fresh evidence and a new activation")
         self.journal, self.broker, self.state, self.record = journal, broker, state, record
-        self.clock = clock
+        self.clock, self.pool = clock, pool or Pool()
         self.cap = units(state["plan"]["capital_limit"])
         self.loss = units(state["plan"]["loss_limit"])
         self.cfg = sized(record, state["plan"]["capital_limit"], state["plan"]["loss_limit"])
         self.market = OptionMarkets(api, self.cfg, feeds)
+        self.unavailable = ""  # why the last send left its market alone, if the market itself was the reason
+        self.noted: dict[str, str] = {}  # the reason last printed for each market passed over
         for condition, position in state["positions"].items():
             self.market.books[condition] = Target(**position["target"])
 
@@ -264,17 +446,25 @@ class LiveOptions:
         self.journal.save(self.state, "halt", {"reason": reason})
 
     def reconcile(self) -> bool:
+        """Settle the pending order by what the wallet shows; False while it has not settled.
+
+        An order whose posting gave no definitive answer is looked up in the account's trades once a fill would
+        have reached the wallet. A redemption that has left no trace by then did not go through: the position stays
+        booked and is redeemed again."""
         pending = self.state["pending"]
         if pending is None:
             return True
         req = OrderRequest(**pending["request"])
         receipt = pending.get("receipt")
+        late = self.clock() - req.ts >= SETTLE_S
+        recovered = receipt is None and req.side != "REDEEM"
         if req.side == "REDEEM":
             expected = pending["shares_before"]
-        elif receipt is None:
-            self.halt("submission outcome unknown; reconcile the wallet and order journal")
-            return False
         else:
+            if recovered:
+                if not late:
+                    return False
+                receipt = self.broker.recover(req)
             expected = self.broker.settled_shares(receipt, req) if receipt else 0
             if expected is None:
                 return False
@@ -282,8 +472,10 @@ class LiveOptions:
 
         cash, shares = self.broker.cash(), self.broker.shares(req.token)
         before = pending["shares_before"]
-        delta_cash, delta_shares = cash - self.state["cash"], shares - before
-        if status == "empty":
+        delta_cash, delta_shares = cash - pending["wallet_cash"], shares - before
+        if req.side == "REDEEM" and late and not delta_cash and not delta_shares:
+            status = "empty"
+        elif status == "empty":
             if delta_cash or delta_shares:
                 self.halt("wallet changed after a rejected order")
                 return False
@@ -312,11 +504,26 @@ class LiveOptions:
                 return False
             del self.positions[req.condition]
 
-        self.state["cash"], self.state["pending"] = cash, None
+        self.state["cash"] += delta_cash
+        self.state["pending"] = None
         self.journal.save(self.state, "order_outcome", {
             **asdict(req), "receipt": receipt, "cash_delta": delta_cash, "shares_delta": delta_shares, "status": status,
+            **({"recovered": True} if recovered else {}),
         })
         return True
+
+    def short(self, cash: int, others: list[dict]) -> bool:
+        """Halt when the wallet holds less than the books' cash: money they own left it outside their orders."""
+        books = self.state["cash"] + sum(book["cash"] for book in others)
+        if cash < books:
+            self.halt(f"the wallet holds {dollars(cash)}, less than the {dollars(books)} in its strategies' books")
+        return cash < books
+
+    def covered(self) -> bool:
+        """Whether the wallet holds every book's cash; not judged while another book's order settles."""
+        with self.pool.lock():
+            others = self.pool.others(self.broker.wallet)
+            return any(book["pending"] for book in others) or not self.short(self.broker.cash(), others)
 
     def debit_room(self) -> int:
         cost = sum(pos["cost"] for pos in self.positions.values())
@@ -324,7 +531,11 @@ class LiveOptions:
         return min(self.state["cash"] - cash_floor, self.cap - cost)
 
     def send(self, req: OrderRequest, target: Target) -> bool:
-        """Journal before submitting so a crash cannot silently replay an order."""
+        """Journal before submitting so a crash cannot silently replay an order.
+
+        A market this book may not enter (another book or the wallet already holds it) is left alone, with the
+        reason in `unavailable`, so the poll can go on to the next market."""
+        self.unavailable = ""
         held = self.positions.get(req.condition)
         shares = held["shares"] if held else 0
         if self.state["pending"] or self.state["halt"]:
@@ -339,11 +550,26 @@ class LiveOptions:
                 return False
         elif req.side != "REDEEM" or not shares or req.amount not in (0, shares):
             return False
-        if self.broker.cash() != self.state["cash"] or self.broker.shares(req.token) != shares:
-            self.halt("wallet differs from the journal")
-            return False
-        self.state["pending"] = {"request": asdict(req), "shares_before": shares, "target": asdict(target)}
-        self.journal.save(self.state, "order_intent", asdict(req))
+        with self.pool.lock():
+            others = self.pool.others(self.broker.wallet)
+            if any(book["pending"] for book in others):
+                return False  # one order settles on the wallet at a time
+            if held is None and any(req.condition in book["positions"] for book in others):
+                self.unavailable = "another strategy holds this market"
+                return False
+            cash = self.broker.cash()
+            if self.short(cash, others):
+                return False
+            if held is None:
+                if any(self.broker.shares(token) for token in (target.yes_token, target.no_token) if token):
+                    self.unavailable = "the wallet holds this market outside the books"
+                    return False
+            elif self.broker.shares(req.token) != shares:
+                self.halt("the wallet's shares differ from the journal")
+                return False
+            self.state["pending"] = {"request": asdict(req), "shares_before": shares, "wallet_cash": cash,
+                                     "target": asdict(target)}
+            self.journal.save(self.state, "order_intent", asdict(req))
         if req.side == "REDEEM":
             self.broker.redeem(req.condition)
         else:
@@ -376,7 +602,9 @@ class LiveOptions:
 
         # Reserve up to another notional for fees. This covers the current fee schedule without relying on a fee quote.
         amount = min(math.floor(qty * price * UNIT), self.debit_room() // 2) // CENT * CENT
-        return OrderRequest(condition, token, side, price, amount, amount * 2, now) if amount >= UNIT else None
+        # The order library spends the amount less its fee estimate, which must still reach the exchange's minimum.
+        smallest = math.ceil(MIN_BUY / (1 - target.fee_rate) / CENT) * CENT + CENT
+        return OrderRequest(condition, token, side, price, amount, amount * 2, now) if amount >= smallest else None
 
     @staticmethod
     def liquidation_value(position: dict, book: dict) -> int:
@@ -406,16 +634,19 @@ class LiveOptions:
         if not self.reconcile() or self.state["halt"]:
             return None
         self.broker.validate_account()
-        if self.broker.cash() != self.state["cash"]:
-            self.halt("collateral changed outside a journaled order or tier activation")
+        if not self.covered():
             return None
 
         for condition, target in self.market.books.items():
             position = self.positions.get(condition)
             target.pos = position["shares"] / UNIT * (1 if position["yes"] else -1) if position else 0.0
-        spots, targets = self.market.market_data(now)
-        tokens = list(dict.fromkeys(token for target in targets for token in (target.yes_token, target.no_token) if token))
-        quoted = self.market.api.books(tokens)
+        try:
+            spots, targets = self.market.market_data(now)
+            tokens = list(dict.fromkeys(token for target in targets for token in (target.yes_token, target.no_token) if token))
+            quoted = self.market.api.books(tokens)
+        except (requests.RequestException, RuntimeError) as error:  # a feed failed or timed out: try again next poll
+            print(json.dumps({"ts": now, "skipped_poll": f"{type(error).__name__}: {error}"[:300]}), flush=True)
+            return None  # no equity row, so a feed that keeps failing shows the strategy as stale
         now = max(now, int(self.clock()))
         # A book's timestamp is when it last changed. A quiet book is old without being wrong:
         # orders need a fresh one, valuation uses the book as it stands.
@@ -454,8 +685,16 @@ class LiveOptions:
             req = self.make_request(target, action, books, now) if action else None
             if req:
                 self.send(req, target)
-                break  # revalue the whole book before signing the next order
+                if not self.unavailable:
+                    break  # revalue the whole book before signing the next order
+                self.note(target, self.unavailable, now)  # nothing was sent: try the next market
         return row
+
+    def note(self, target: Target, reason: str, now: int) -> None:
+        """Print, once per market and reason, why the runner passes over a market it would trade."""
+        if self.noted.get(target.condition_id) != reason:
+            self.noted[target.condition_id] = reason
+            print(json.dumps({"ts": now, "skipped": target.slug, "reason": reason}), flush=True)
 
     def try_redeem(self, target: Target, position: dict, now: int) -> bool:
         market = self.market.feeds.market(target.condition_id)
@@ -517,8 +756,33 @@ class Gate:
         return ""
 
 
-def cycle(strategy: LiveOptions, gate: Gate, stop: Path, now: int) -> tuple[dict | None, str]:
-    """One poll of a running tier: halt on a STOP file, pause while the registry says so, otherwise trade.
+PAUSE = "PAUSE"  # in a strategy's directory: written by a pause from the portal or the operator, removed only on resume
+
+
+def pause_mark(path: Path) -> dict | None:
+    """The pause in force at path, or None. A marker that cannot be read still pauses."""
+    if not path.exists():
+        return None
+    try:
+        mark = json.loads(path.read_text())
+        return mark if isinstance(mark, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_pause(path: Path, by: str, now: int, requested_at: int | None = None) -> dict:
+    """Pause the strategy whose directory holds path, keeping when an earlier pause began."""
+    since = (pause_mark(path) or {}).get("since")
+    mark = {"by": by, "requested_at": requested_at, "since": since if type(since) is int else now}
+    temporary = path.with_name(PAUSE + ".tmp")
+    temporary.write_text(json.dumps(mark))
+    temporary.replace(path)
+    return mark
+
+
+def cycle(strategy: LiveOptions, gate: Gate, stop: Path, now: int, pause: Path | None = None) -> tuple[dict | None, str]:
+    """One poll of a running tier: halt on a STOP file, pause while a PAUSE file exists or the registry says so,
+    otherwise trade.
 
     Returns the equity row, if one was taken, and why the strategy is paused ("" if it is not).
     """
@@ -526,7 +790,8 @@ def cycle(strategy: LiveOptions, gate: Gate, stop: Path, now: int) -> tuple[dict
         strategy.halt("STOP file")
     if strategy.state["halt"]:
         return None, ""
-    reason = gate.check()
+    mark = pause_mark(pause) if pause is not None else None
+    reason = f"paused by the {mark.get('by') or 'operator'}" if mark is not None else gate.check()
     if reason:
         strategy.reconcile()  # settle an order already sent; send nothing new
         return None, reason
@@ -545,10 +810,16 @@ def main() -> None:
     promote.add_argument("--capital", type=float, required=True, help="the approved capital limit in USD, restated")
     promote.add_argument("--loss-limit", type=float, required=True, help="the approved loss limit in USD, restated")
     promote.add_argument("--evidence", type=Path, help="the trial's evidence folder from pipeline trial-score (first tier)")
+    promote.add_argument("--manual", action="store_true",
+                         help="confirm an owner's manual promotion (pipeline promote), which rests on no trial")
+    again = commands.add_parser("reactivate", help="carry the active tier onto this host's live code (the owner's signed action)")
+    again.add_argument("id", help="the live record")
+    again.add_argument("version", help="the live version the owner signed for, restated")
     runner = commands.add_parser("run", help="trade the active tier while the registry stages the record live")
     runner.add_argument("id")
     runner.add_argument("--cycles", type=int)
-    for name, text in (("status", "read the active tier and runtime state"), ("equity", "export live equity as JSONL")):
+    for name, text in (("status", "read the active tier and runtime state"), ("equity", "export live equity as JSONL"),
+                       ("export", "the active tier and equity, without the wallet, for pipeline trial-start and trial-score")):
         commands.add_parser(name, help=text).add_argument("id")
     args = parser.parse_args()
     broker = None
@@ -556,8 +827,8 @@ def main() -> None:
         if not NAME.fullmatch(args.id):
             raise ValueError("the strategy id must be a registry record id")
         directory = args.root / args.id
-        read_only = args.command in {"status", "equity"}
-        journal_path = directory / "options.sqlite"
+        read_only = args.command in {"status", "equity", "export"}
+        journal_path = directory / JOURNAL
         if read_only and not journal_path.is_file():
             raise ValueError(f"no live journal exists for {args.id}")
         context = closing(Journal(journal_path, read_only=True)) if read_only else locked_journal(directory)
@@ -567,30 +838,41 @@ def main() -> None:
             elif args.command == "equity":
                 for row in journal.equity():
                     print(json.dumps(row))
+            elif args.command == "export":
+                print(json.dumps(export(journal, int(time.time()))))
             elif args.command == "activate":
                 source = open_source(args.registry)
                 registry = parse(source.fetch(source.head()))
                 now = int(time.time())
                 decision, record = authorize(registry, args.id, args.trial, args.capital, args.loss_limit,
-                                             journal.load(), now, args.evidence, journal.equity())
+                                             journal.load(), now, args.evidence, journal.equity(), args.manual)
                 broker = make_options_broker()
-                state = activate(journal, broker, decision, now, record)
+                state = activate(journal, broker, decision, now, record, Pool(args.root, args.id))
                 print(json.dumps({"run": state["run"], "version": state["code"], "registry": registry.commit,
                                   **state["plan"]}, indent=2))
+            elif args.command == "reactivate":
+                source = open_source(args.registry)
+                registry = parse(source.fetch(source.head()))
+                record = registry.record(args.id)
+                if record is None:
+                    raise ValueError(f"the registry has no record {args.id}")
+                state = reactivate(journal, record, args.version, int(time.time()))
+                print(json.dumps({"run": state["run"], "version": state["code"], "tier": state["plan"]["tier"],
+                                  "registry": registry.commit}))
             else:
                 if args.cycles is not None and args.cycles < 1:
                     raise ValueError("--cycles must be positive")
                 if not journal.load():
                     raise ValueError(f"activate an approved tier for {args.id} before running")
                 broker = make_options_broker()
-                strategy = LiveOptions(journal, broker, Api())
+                strategy = LiveOptions(journal, broker, Api(), pool=Pool(args.root, args.id))
                 if strategy.record.id != args.id:
                     raise ValueError(f"the journal in {directory} belongs to {strategy.record.id}")
                 gate = Gate(open_source(args.registry), directory / "registry.json", strategy.record)
                 paused, cycles = None, 0
                 while args.cycles is None or cycles < args.cycles:
                     started = time.time()
-                    row, reason = cycle(strategy, gate, directory / "STOP", int(started))
+                    row, reason = cycle(strategy, gate, directory / "STOP", int(started), directory / PAUSE)
                     if reason != paused:
                         commit = gate.registry.commit if gate.registry else None
                         print(json.dumps({"ts": int(started), "paused": reason or None, "registry": commit}), flush=True)
@@ -598,7 +880,7 @@ def main() -> None:
                     if row:
                         print(json.dumps(row), flush=True)
                     if strategy.state["halt"]:
-                        raise ValueError(strategy.state["halt"])
+                        parser.exit(HALTED, f"halted: {strategy.state['halt']}\n")
                     cycles += 1
                     if args.cycles is None or cycles < args.cycles:
                         time.sleep(max(0.0, strategy.cfg.poll_s - (time.time() - started)))

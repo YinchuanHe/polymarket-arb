@@ -1,0 +1,26 @@
+signals 3,635 in 1143 markets over 27 weeks; FAIR weekly mean +9.8% (se 6.0)
+
+1. RETURN PER DOLLAR STAKED under the exit at fair value, by the limit on hours left at entry
+                 signals weekly mean   (se) weeks up first half second half days held    p90 sold at fair to the end   daily/week/month
+up to 24 h           622       +2.7%    2.9   15/26       +1.1%       +4.1%      0.2    0.6          71%        29%   556/48/18
+up to 72 h          1614       +1.2%    3.4   12/26       -5.2%       +6.6%      0.6    1.9          81%        19%   1333/222/59
+up to 168 h         2995       +8.9%    6.5   17/27       +7.0%      +10.7%      1.0    3.7          84%        16%   2111/734/150
+no limit            3635       +9.8%    6.0   14/27       +9.8%       +9.9%      1.2    5.3          82%        18%   2111/734/790
+
+   by separate range of hours left at entry
+                 signals weekly mean   (se) weeks up first half second half days held    p90 sold at fair to the end   daily/week/month
+0 to 24 h            622       +2.7%    2.9   15/26       +1.1%       +4.1%      0.2    0.6          71%        29%   556/48/18
+24 to 72 h           992       -1.0%    4.9   11/26      -10.6%       +7.2%      1.1    2.1          87%        13%   777/174/41
+72 to 168 h         1381      +14.3%   10.5   18/27       +9.2%      +19.0%      2.2    4.9          87%        13%   778/512/91
+over 168 h           640       +6.5%   10.0   12/26      +11.5%       +1.6%      3.8   16.7          75%        25%   0/0/640
+
+2. BOOK with opt1's rules: $1,000, $20 a signal, two a market, $300 deployed, $150 one way, exit at fair value
+limit         taken avg deployed    profit worst fall profit/fall first half second half per $100 deployed a day
+up to 24 h      622           18      +385        206        1.87         +4        +381                 +11.66
+up to 72 h     1362          111      +577       1111        0.52       -656       +1233                  +2.80
+up to 168 h    1426          202     +2927        940        3.11      +1149       +1777                  +7.78
+no limit       1198          237     +2243        673        3.33       +689       +1554                  +5.09
+   (realised P&L only: positions are not marked while open)
+
+3. THE RULE: a limit needs a return above zero over all weeks and in each half, and profit over worst fall at least the unlimited book's
+   no limit meets it: the horizon is left as it is

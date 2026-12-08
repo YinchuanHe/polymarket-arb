@@ -1,4 +1,5 @@
 import ast
+import dataclasses
 import json
 import sys
 import urllib.request
@@ -40,8 +41,10 @@ def test_runners_are_built_from_records_with_their_state_under_the_id(tmp_path):
     assert isinstance(opt1, Taker) and opt1.cfg == TakerConfig() and opt1.out == tmp_path / "opt1"
     assert isinstance(farm2, Paper) and farm2.cfg == FARM and farm2.out == tmp_path / "farm2"
     assert (opt1.version, farm2.version) == (SHIPPED["opt1"].version, SHIPPED["farm2"].version)
-    with pytest.raises(ValueError, match="retired, so nothing trades it"):
+    with pytest.raises(ValueError, match="retired, so the paper service does not trade it"):
         SHIPPED["run2"].paper(None, tmp_path)
+    with pytest.raises(ValueError, match="live, so the paper service does not trade it"):  # it trades with real money
+        dataclasses.replace(SHIPPED["opt1"], stage="live").paper(None, tmp_path)
 
 
 class NoMarkets:
@@ -119,6 +122,8 @@ def test_the_version_follows_the_kinds_code(tmp_path, monkeypatch):
 
 
 def relative_imports(name: str) -> set[str]:
+    if not name.endswith(".py"):  # a kind's data file, such as midwin's models
+        return set()
     tree = ast.parse((PACKAGE / name).read_text())
     return {f"{n.module}.py" for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.level == 1 and n.module}
 

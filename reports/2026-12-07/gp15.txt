@@ -1,0 +1,146 @@
+Trial 23. Technical-feature bets on 15-minute Bitcoin "Up or Down" markets (from a video the owner sent)
+2026-12-07. Plan: research/gp15/PLAN.txt, committed before the backtest was run. Verdict: FAIL.
+
+What the video does
+  Genetic programming searches formulas of 31 technical features of 15-minute bars. A formula is scored on Binance
+  bars: bet its top and bottom 3%, $5 a bet, +$4.75 on a win and -$5 on a loss. Formulas are re-mined every 50 days.
+  The wallet is not shown.
+
+What was found
+  1. The features do predict the direction of the next Binance bar. It is a reversal: after a bar that ends at the
+     edge of its recent range the next bar goes the other way 57 to 59% of the time, year after year. Boosted trees
+     on all 31 features win 60.8% of 6,298 out-of-sample bets in 2023-2024. The mean return does not reverse (the
+     wrong calls are the large moves), so this pays nothing on spot or futures. The video's backtest is therefore
+     real as far as it goes, and nearly any reversal formula passes it. Genetic programming is not what makes it look good.
+  2. The fee in the video is today's: 0.05 * p * (1 - p) a share, $4.76 won on $5 at a price of 0.50. It was 0.01 until 2026-11-20.
+  3. Polymarket does not settle on the Binance bar. It settles on a 60-second average of a Chainlink price at each
+     end of the window. The two agree in 93.9% of 11,511 markets, and they disagree where the model bets: the same
+     646 bets win 57.6% on the Binance bar and 53.9% on Polymarket's outcome.
+  4. The price is not 0.50. In seconds 2 to 30 the model's side costs 0.521 and the other side 0.482: the opening
+     price already leans toward the reversal. With the fee charged at the time 52.4% of the bets must win.
+     Correction, 2026-12-07: this line first said 53.3%. That is the figure at the fee rate of 0.05, which has
+     applied only since 2026-11-20; until then the rate was 0.01. The profit figures always used each market's own fee.
+  5. So +6.3 points of edge in the video's backtest (57.6% against 51.3%) become +1.5 (53.9% against 52.4%):
+     +1.5c a share, t 0.7 by day, on 646 bets in 120 days. With 10% tails: -0.2c on 2,130 bets. One feature alone: +0.6c.
+     At the rate of 0.05 the same bets make +0.6c a share. The 62 bets placed since the rate changed lost 4.1c a share.
+  6. The formulas' "short life" in the video is what a backtest on the wrong outcome and the wrong price looks like
+     once it meets the real ones.
+  Not run here: the genetic search itself. It was run afterwards as trial 24 (reports/2026-12-07/gp15-search.txt).
+  Size, had it passed: takers trade a median $319 in seconds 2 to 30 of a market.
+
+Left open (idea 29 in the pool)
+  The value at the start of the window is a 60-second average, so the last seconds before the start already say
+  where the price stands against it, and the book leans with it before the first trade (Up won 39% of the markets
+  whose last price before the start was under 0.49, 53% of those above 0.51). Whether one-minute prices say more
+  than the opening book does was not tested here. It is a race against the market makers' own feeds.
+
+======================================================================
+Screen 1: what takers pay at the start (547 markets, every 7th window of 40 days; research/gp15/opens_report.py)
+======================================================================
+547 markets, median volume $23,614, Up won 0.459
+
+Taker trades by seconds from the start: dollars per market, price paid for the side bought (before fee), and what one share
+of the side bought was worth at the end. 'edge' is worth minus price minus fee, per share.
+      window    $/mkt  trades   price   worth     edge  |Up-0.5|
+     -60..0s      261    15.9   0.515   0.513  -0.0139     0.020
+       0..5s       86     6.1   0.500   0.436  -0.0756     0.050
+      5..15s      216    15.6   0.510   0.515  -0.0072     0.050
+     15..30s      224    12.8   0.516   0.598  +0.0694     0.068
+     30..60s      355    21.5   0.511   0.543  +0.0212     0.100
+    60..180s    1,226    74.6   0.478   0.480  -0.0077     0.160
+   180..500s    3,322   199.4   0.424   0.425  -0.0068     0.219
+   500..660s    2,367   126.1   0.360   0.352  -0.0135     0.280
+   660..900s    4,764   275.1   0.324   0.326  -0.0021     0.310
+
+The first taker buy of each side at or after the start (the price a signal known at the start would pay):
+  from + 0s: Up 0.494, Down 0.506; one of each with fees costs 1.0251 -> break-even hit rate 51.253%; |first Up price - 0.5| median 0.040, 90th pct 0.100
+  from + 2s: Up 0.495, Down 0.507; one of each with fees costs 1.0264 -> break-even hit rate 51.322%; |first Up price - 0.5| median 0.050, 90th pct 0.100
+  from + 5s: Up 0.495, Down 0.509; one of each with fees costs 1.0280 -> break-even hit rate 51.402%; |first Up price - 0.5| median 0.050, 90th pct 0.120
+  from +10s: Up 0.493, Down 0.510; one of each with fees costs 1.0268 -> break-even hit rate 51.339%; |first Up price - 0.5| median 0.050, 90th pct 0.130
+
+Does the price at the start already lean the right way? Last Up price in the minute before the start:
+  price 0.000..0.490:  211 markets, Up won 0.393
+  price 0.490..0.497:   42 markets, Up won 0.429
+  price 0.497..0.503:   46 markets, Up won 0.435
+  price 0.503..0.510:    4 markets, Up won 0.500
+  price 0.510..1.000:  244 markets, Up won 0.525
+
+======================================================================
+Screen 2: the features on Binance bars before 2025 (research/gp15/screen.py)
+======================================================================
+BTC bars before 2025: 104808, next bar up 50.351%
+
+1. One feature at a time (sign and cut-offs from 2022-2023, bets in 2024):
+      pos16: 2022-23 39.67% -> 2024   3326 bets, 58.78% won, $+0.731 a bet (t +8.8)
+       pos4: 2022-23 40.58% -> 2024   3326 bets, 58.72% won, $+0.725 a bet (t +8.7)
+       pos8: 2022-23 39.62% -> 2024   3322 bets, 58.37% won, $+0.691 a bet (t +8.3)
+      pos32: 2022-23 41.58% -> 2024   3409 bets, 57.47% won, $+0.603 a bet (t +7.3)
+      pos96: 2022-23 43.38% -> 2024   3345 bets, 56.95% won, $+0.553 a bet (t +6.6)
+       ema8: 2022-23 45.07% -> 2024   2295 bets, 56.73% won, $+0.531 a bet (t +5.3)
+    stoch_k: 2022-23 43.35% -> 2024   3467 bets, 56.62% won, $+0.520 a bet (t +6.3)
+        z16: 2022-23 44.67% -> 2024   1857 bets, 55.79% won, $+0.439 a bet (t +3.9)
+    stoch_d: 2022-23 45.96% -> 2024   3458 bets, 54.71% won, $+0.335 a bet (t +4.1)
+      ema21: 2022-23 46.27% -> 2024   2297 bets, 54.46% won, $+0.310 a bet (t +3.1)
+   hour_cos: 2022-23 49.97% -> 2024    732 bets, 54.37% won, $+0.301 a bet (t +1.7)
+       macd: 2022-23 46.58% -> 2024   2248 bets, 54.27% won, $+0.291 a bet (t +2.8)
+      ema55: 2022-23 48.35% -> 2024   2252 bets, 53.37% won, $+0.204 a bet (t +2.0)
+      rsi14: 2022-23 47.15% -> 2024   1825 bets, 53.10% won, $+0.177 a bet (t +1.6)
+    ema8_21: 2022-23 48.80% -> 2024   2283 bets, 52.26% won, $+0.095 a bet (t +0.9)
+        z32: 2022-23 46.92% -> 2024   1650 bets, 51.76% won, $+0.046 a bet (t +0.4)
+       atr4: 2022-23 50.17% -> 2024    934 bets, 51.18% won, $-0.010 a bet (t -0.1)
+     tr_atr: 2022-23 51.00% -> 2024   1604 bets, 51.12% won, $-0.016 a bet (t -0.1)
+    atr4_14: 2022-23 49.90% -> 2024   1657 bets, 50.94% won, $-0.034 a bet (t -0.3)
+   atr14_56: 2022-23 50.10% -> 2024   1932 bets, 50.31% won, $-0.095 a bet (t -0.9)
+    trmax16: 2022-23 50.57% -> 2024   1774 bets, 49.61% won, $-0.163 a bet (t -1.4)
+       z192: 2022-23 48.37% -> 2024   1657 bets, 49.55% won, $-0.169 a bet (t -1.4)
+        z96: 2022-23 49.90% -> 2024   1913 bets, 49.14% won, $-0.209 a bet (t -1.9)
+   hour_sin: 2022-23 48.76% -> 2024    732 bets, 48.36% won, $-0.285 a bet (t -1.6)
+      atr14: 2022-23 49.62% -> 2024    805 bets, 48.07% won, $-0.313 a bet (t -1.8)
+      atr56: 2022-23 49.35% -> 2024    577 bets, 48.01% won, $-0.319 a bet (t -1.6)
+    min_sin: 2022-23 nan% -> 2024 no bets
+    min_cos: 2022-23 nan% -> 2024 no bets
+       mom1: 2022-23 44.43% -> 2024   2426 bets, 56.14% won, $+0.474 a bet (t +4.8)
+       mom4: 2022-23 44.91% -> 2024   2343 bets, 55.70% won, $+0.431 a bet (t +4.3)
+   mom1_vol: 2022-23 48.90% -> 2024   2641 bets, 52.71% won, $+0.139 a bet (t +1.5)
+  features above 51.28% in 2024: 19 of 31
+
+2. Boosted trees on all 31, refit each quarter on the trailing two years, bets in the following quarter:
+  2023-01:    520 bets, 63.08% won, $+1.150 a bet (t +5.6)
+  2023-04:    811 bets, 61.78% won, $+1.023 a bet (t +6.1)
+  2023-07:   1175 bets, 61.96% won, $+1.041 a bet (t +7.5)
+  2023-10:    891 bets, 58.47% won, $+0.701 a bet (t +4.4)
+  2024-01:    745 bets, 58.26% won, $+0.680 a bet (t +3.9)
+  2024-04:    689 bets, 64.30% won, $+1.269 a bet (t +7.1)
+  2024-07:    652 bets, 61.81% won, $+1.026 a bet (t +5.5)
+  2024-10:    815 bets, 58.16% won, $+0.671 a bet (t +4.0)
+  all:   6298 bets, 60.84% won, $+0.932 a bet (t +15.5)
+
+======================================================================
+Backtest (research/gp15/backtest.py)
+======================================================================
+11511 markets over 120 days from 2026-08-09T18:45:00; fee rates ['[0.01, 1]', '[0.05, 1]']
+Up won 49.00% on Polymarket, the Binance bar closed up 49.08%, the two agree in 93.92%
+Takers trade a median $319 in seconds 2 to 30 (10th percentile $94)
+
+Primary: model, 3% tails: 650 signals, 4 with no buy of that side in seconds 2 to 30
+  646 bets: won 53.87% on Polymarket's outcome, 57.59% on the Binance bar
+  price paid 0.521 (the other side cost 0.482 at the same time); with the fee charged then 52.41% of bets must win, with the fee since 2026-11-20 (rate 0.05) 53.30%
+  the same bets at the 0.05 rate: +0.0057 a share; the 62 bets since the rate changed: -0.0407
+  profit a share +0.0146 (t +0.7 by day); first half +0.0044, second half +0.0266
+  at the last price before the start (not tradable): +0.0075 a share on 646 bets
+
+Secondary A: model, 10% tails: 2146 signals, 16 with no buy of that side in seconds 2 to 30
+  2130 bets: won 52.21% on Polymarket's outcome, 54.08% on the Binance bar
+  price paid 0.520 (the other side cost 0.482 at the same time); with the fee charged then 52.42% of bets must win, with the fee since 2026-11-20 (rate 0.05) 53.28%
+  the same bets at the 0.05 rate: -0.0107 a share; the 267 bets since the rate changed: -0.0350
+  profit a share -0.0021 (t -0.2 by day); first half +0.0060, second half -0.0104
+  at the last price before the start (not tradable): -0.0079 a share on 2130 bets
+
+Secondary B: against pos16, 3% tails: 578 signals, 1 with no buy of that side in seconds 2 to 30
+  577 bets: won 51.82% on Polymarket's outcome, 57.37% on the Binance bar
+  price paid 0.508 (the other side cost 0.493 at the same time); with the fee charged then 51.18% of bets must win, with the fee since 2026-11-20 (rate 0.05) 52.07%
+  the same bets at the 0.05 rate: -0.0025 a share; the 55 bets since the rate changed: +0.1536
+  profit a share +0.0064 (t +0.3 by day); first half -0.0097, second half +0.0251
+  at the last price before the start (not tradable): -0.0064 a share on 577 bets
+
+Verdict: FAIL (primary needs profit above zero, t of 3 or more, both halves above zero)

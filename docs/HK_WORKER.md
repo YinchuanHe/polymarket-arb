@@ -1,6 +1,6 @@
 # Direct Hong Kong order worker
 
-Railway hosts the portal and the paper runners. A separate machine in Hong Kong can run the options worker over its own direct connection once Polymarket confirms it is eligible. The portal receives health and journal summaries over HTTPS. Its browser interface is read-only, and the worker's wallet credentials and SQLite journal stay on the execution host.
+Railway hosts the portal and the paper runners. A separate machine in Hong Kong can run the options worker over its own direct connection once Polymarket confirms it is eligible. The portal receives health and journal summaries over HTTPS and relays the owner's passkey-signed actions back in its answers, which the worker checks itself. The worker's wallet credentials and SQLite journal stay on the execution host.
 
 ## Set up monitoring first
 
@@ -34,11 +34,11 @@ RAILWAY_LINKED_DIR=<linked dir> python3 deploy/hk-worker/azure/worker.py deploy 
 python3 deploy/hk-worker/azure/worker.py status
 ```
 
-`deploy` ships the committed `HEAD` with `git archive`, runs [bootstrap.sh](../deploy/hk-worker/bootstrap.sh), installs both requirement files, records the commit in `/opt/polytrading/DEPLOYED_COMMIT` and restarts the monitor. It writes `monitor.env` only when it is missing and never starts a live strategy. It installs the unit template [`polytrading-live@.service`](../deploy/hk-worker/polytrading-live@.service), one instance per live strategy, and removes the first layout's single `polytrading-live.service` if it was never enabled. `status` lists the live instances and wallet files, runs the eligibility check and reads the registry from the VM, as the live runners do.
+`deploy` ships the committed `HEAD` with `git archive`, runs [bootstrap.sh](../deploy/hk-worker/bootstrap.sh), installs both requirement files, records the commit in `/opt/polytrading/DEPLOYED_COMMIT` and restarts the monitor. It writes `monitor.env` only when it is missing and never starts a live strategy. It installs the unit template [`polytrading-live@.service`](../deploy/hk-worker/polytrading-live@.service), one instance per live strategy, which systemd starts again a minute after its runner exits on an error, however often that happens, but not after a halt (exit status 3). `worker.py start` and the operator helper enable the instance they start, so it starts again after a reboot, and `deploy` enables those already running; `worker.py stop` disables it. `deploy` also removes the first layout's single `polytrading-live.service` if it was never enabled. `status` lists the live instances and whether the wallet is installed, runs the eligibility check and reads the registry from the VM, as the live runners do.
 
 ### Session key
 
-Each live strategy signs with its own Polymarket session key for its own Deposit Wallet, rather than the wallet owner's key. The key is generated on the VM and its private half stays in that strategy's env file, `/etc/polytrading/live-<id>.env` (root, 0600). The owner key is used once on the operator machine to authorize it. Add `--strategy <id>` to the `session_key.py` commands to work on a strategy's file. Without it they use `/etc/polytrading/live.env`, which holds a key not yet given to a strategy; `worker.py assign-wallet <id>` gives it to one.
+The live strategies sign with one Polymarket session key for one Deposit Wallet, which they share ([Shared wallet](PIPELINE.md#shared-wallet)), rather than with the wallet owner's key. The key is generated on the VM and its private half stays in `/etc/polytrading/live.env` (root, 0600). The owner key is used once on the operator machine to authorize it.
 
 ```bash
 python3 deploy/hk-worker/azure/session_key.py generate             # prints the new key's address
@@ -47,7 +47,7 @@ python3 deploy/hk-worker/azure/session_key.py install              # relayer key
 .venv/bin/python deploy/hk-worker/azure/session_key.py check       # read-only check from the VM
 ```
 
-The current key was authorized on the dedicated Deposit Wallet on 2026-12-05 with scope `CLOB`, valid until 2027-06-03. It is still in the unassigned `live.env`; run `worker.py assign-wallet opt1` before activating `opt1`. `session_key.py check` prints both addresses. Revoke the key on Polymarket's Session keys page. The on-chain authorization carries only the address and expiry; the scope is sent to Polymarket's relayer. Whether the key can make wallet transactions other than trades, including redemptions or transfers, has not been verified, so keep the wallet funded only to the approved tier.
+The current key was authorized on the dedicated Deposit Wallet on 2026-12-05 with scope `CLOB`, valid until 2027-06-03. `session_key.py check` prints both addresses. Revoke the key on Polymarket's Session keys page. The on-chain authorization carries only the address and expiry; the scope is sent to Polymarket's relayer. Whether the key can make wallet transactions other than trades, including redemptions or transfers, has not been verified. If it can, everything in the wallet is exposed to the worker, not only what is allocated to strategies, so keep in the wallet only what the strategies need plus what you are willing to expose that way.
 
 On 2026-12-05 a manual round trip through `OptionsSdkBroker` from the VM confirmed eligibility, signing, fill-and-kill handling and settlement: 5.285715 shares bought at 0.280 and 5.28 sold at 0.279, net cost $0.03. These orders are not in the live journal.
 
@@ -63,6 +63,53 @@ python3 deploy/hk-worker/azure/worker.py start opt1                       # asks
 python3 deploy/hk-worker/azure/worker.py stop opt1
 ```
 
-The registry branch is public, and anyone who can push to it could write an approval. An approval therefore releases nothing by itself. `activate` needs SSH access to the worker, which allows one key from one IP address, and the operator restates the approved capital and loss limit there. It uploads the trial's evidence from `data/trials/<trial>/`, written by `pipeline trial-score`, and the worker checks it against the digests in the recorded report and assesses it again. It also checks that, with the worker's code, the record has the version the trial observed. Activation runs `pmarb.live_options activate` with the strategy's wallet, so the wallet must hold only the approved collateral. It does not start trading.
+The registry branch is public, and anyone who can push to it could write an approval. An approval therefore releases nothing by itself. `activate` needs SSH access to the worker, which allows one key from one IP address, and the operator restates the approved capital and loss limit there. It uploads the trial's evidence from `data/trials/<trial>/`, written by `pipeline trial-score`, and the worker checks it against the digests in the recorded report and assesses it again. It also checks that, with the worker's code, the record has the version the trial observed. Activation runs `pmarb.live_options activate` with the shared wallet and allocates the approved capital to the strategy's book from the wallet's unallocated cash. It does not start trading.
 
-Each running strategy reads the registry every five minutes. It pauses, settling any order already sent but sending nothing new, when the record leaves stage `live` or changes. It resumes within its activated tier when the record is live again. To stop for good, run `stop`, or create a `STOP` file in `/var/lib/polytrading/live/<id>/`, which halts the journal until it is reconciled. Keep `PMARB_EXECUTION_COUNTRY=HK` on the execution host. Each unit runs the eligibility check before it starts. The monitoring service does not sign or submit orders. It reports every strategy's journal to the portal.
+These steps are what the portal's Promote does in one action, once the owner's passkey is installed; see [Operating from the portal](PIPELINE.md#operating-from-the-portal). The commands remain for operating over SSH.
+
+### The owner's passkey and the worker's registry key
+
+```bash
+python3 deploy/hk-worker/azure/worker.py registry-key    # once: a deploy key, made on the VM, that can push the registry
+python3 deploy/hk-worker/azure/worker.py trust-passkey   # after Set up passkey on the portal
+```
+
+`trust-passkey` reads the passkey registered on the portal, shows its fingerprint, which the portal shows too, and installs it as `/var/lib/polytrading-operator/passkey.json` once you type the fingerprint. To replace the passkey, register a new one on the portal and run it again. The operator helper (`/usr/local/sbin/polytrading-operate`, `pmarb/operate.py`) keeps its registry clone, the evidence of the trials it scored and the actions it has run under `/var/lib/polytrading-operator/private/`. `deploy` installs the helper, its sudo rule and `/etc/polytrading/operator.env`, which holds the paper service's status token for scoring.
+
+### Promotion without a trial
+
+The owner can promote a strategy without a qualifying trial, one tier at a time, with the reason kept in the registry. Activating it is the same, with `--manual` to confirm there is no trial evidence to check:
+
+```bash
+python -m pmarb.pipeline promote opt1 --capital 100 --loss-limit 20 --reason "..."   # the owner's decision
+python -m pmarb.pipeline stage opt1 live
+python3 deploy/hk-worker/azure/worker.py activate opt1 opt1-manual-1 --capital 100 --loss-limit 20 --manual
+```
+
+### Pause and resume
+
+```bash
+python3 deploy/hk-worker/azure/worker.py pause opt1    # or the Pause button on the portal's dashboard
+python3 deploy/hk-worker/azure/worker.py resume opt1   # or Resume on the portal, signed with the passkey
+```
+
+A pause writes `/var/lib/polytrading/live/<id>/PAUSE`. The strategy settles any order it already sent, sends nothing new and keeps its positions until the file is removed. The portal's Pause button asks the monitor to write it in the answer to the next heartbeat, and the monitor never removes one; only a passkey-signed Resume or `worker.py resume` does. A paused strategy records no equity, so a pause inside a live-tier trial leaves a gap that fails the trial.
+
+Each running strategy reads the registry every five minutes. It pauses, settling any order already sent but sending nothing new, when the record leaves stage `live` or changes. It resumes within its activated tier when the record is live again. To stop for good, run `stop`, or create a `STOP` file in `/var/lib/polytrading/live/<id>/`, which halts the strategy. Keep `PMARB_EXECUTION_COUNTRY=HK` on the execution host. Each unit runs the eligibility check before it starts. The monitoring service does not sign or submit orders. It reports every strategy's journal to the portal.
+
+### Next tier
+
+A higher tier rests on a trial of the running tier in the strategy's own journal. Export the journal just before opening the trial and again after it ends; the export holds the tier and equity rows, not the wallet or positions:
+
+```bash
+python3 deploy/hk-worker/azure/worker.py export opt1 && \
+  python -m pmarb.pipeline trial-start opt1-t1 opt1 --journal data/live-exports/opt1.json --hours 72 --max-drawdown 15
+python3 deploy/hk-worker/azure/worker.py export opt1 && \
+  python -m pmarb.pipeline trial-score opt1-t1 --journal data/live-exports/opt1.json
+python -m pmarb.pipeline approve opt1-t1 --capital 250 --loss-limit 40       # the owner's decision
+python3 deploy/hk-worker/azure/worker.py stop opt1
+python3 deploy/hk-worker/azure/worker.py activate opt1 opt1-t1 --capital 250 --loss-limit 40
+python3 deploy/hk-worker/azure/worker.py start opt1
+```
+
+`activate` refuses while the strategy runs. For a higher tier it uploads nothing: the worker reads its own journal, checks that those rows are the ones whose digest the registry's report recorded, assesses them again, and carries the book's cash and positions into the new tier, topping its allocation up to the new capital from the wallet's unallocated cash.

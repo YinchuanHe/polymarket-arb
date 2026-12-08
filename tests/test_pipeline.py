@@ -1,5 +1,6 @@
 """Operator commands change the registry branch, one checked and logged commit at a time."""
 
+import dataclasses
 import json
 import shutil
 import subprocess
@@ -8,8 +9,9 @@ from urllib.request import ProxyHandler, build_opener
 
 import pytest
 
-from pmarb.live_options import authorize, qualify
-from pmarb.pipeline import Checkout, Status, add, approve, retune, stage, trial_score, trial_start
+from pmarb.live_options import Journal, activate, authorize, export, qualify, units
+from pmarb.pipeline import (Checkout, Status, add, approve, live_trial_score, live_trial_start, paper_status, promote,
+                            retune, stage, trial_score, trial_start)
 from pmarb.registry import status_runs
 from pmarb.status import serve
 
@@ -73,7 +75,7 @@ def test_records_are_added_retuned_and_moved_by_pushed_commits(repo):
     (lambda c: add(c, {"id": "opt1", "kind": "options", "stage": "retired"}), "already exists"),
     (lambda c: stage(c, "opt1", "paper"), "already paper"),
     (lambda c: stage(c, "run2", "paper"), "a paper record needs params"),
-    (lambda c: stage(c, "opt1", "live"), "live without an approval of a trial of opt1"),
+    (lambda c: stage(c, "opt1", "live"), "live without an approval of opt1"),
     (lambda c: stage(c, "farm2", "live"), "kind farm has no live runner"),
 ])
 def test_bad_changes_are_refused_before_anything_is_pushed(repo, change, message):
@@ -141,6 +143,27 @@ def test_a_trial_needs_a_live_unhalted_run_of_that_record(repo, changes, message
         trial_start(c, FakeStatus(view), "opt1-w3", "opt1", "paper-trials", 72, "equity", 300, 2_000_000_000)
     with opened(repo) as c, pytest.raises(ValueError, match="not a record the paper service trades"):
         trial_start(c, FakeStatus(view), "run2-w1", "run2", "paper-trials", 72, "equity", 300, 2_000_000_000)
+
+
+def test_an_agent_reads_the_status_api_from_railway_when_it_has_no_token():
+    calls = []
+
+    def railway(command, **kwargs):
+        calls.append((command, kwargs["cwd"]))
+        out = json.dumps({"RAILWAY_PUBLIC_DOMAIN": "paper.example.app", "STATUS_TOKEN": "t" * 32, "OTHER": "x"})
+        return subprocess.CompletedProcess(command, 0, out, "")
+
+    status = paper_status("", "paper-trials", {"RAILWAY_LINKED_DIR": "/linked"}, railway)
+    assert (status.url, status.token) == ("https://paper.example.app", "t" * 32)
+    assert calls == [(["railway", "variable", "list", "--service", "paper-trials", "--environment", "production", "--json"],
+                      "/linked")]
+    given = paper_status("https://given", "paper-trials", {"STATUS_TOKEN": "s", "RAILWAY_LINKED_DIR": "/linked"}, railway)
+    assert (given.url, given.token, len(calls)) == ("https://given", "s", 1)  # what is set wins, and Railway is not asked
+    with pytest.raises(ValueError, match="RAILWAY_LINKED_DIR"):
+        paper_status("", "paper-trials", {}, railway)
+    failed = lambda command, **kwargs: subprocess.CompletedProcess(command, 1, "", "Unauthorized")
+    with pytest.raises(ValueError, match="could not read the paper-trials service's variables from Railway: Unauthorized"):
+        paper_status("", "paper-trials", {"RAILWAY_LINKED_DIR": "/linked"}, failed)
 
 
 def test_pages_that_cut_a_timestamp_in_two_are_refetched_whole():
@@ -248,3 +271,162 @@ def test_a_failed_trial_cannot_be_approved(repo, paper, tmp_path):
     assert report["status"] == "failed" and report["reasons"] == ["the strategy version changed"]
     with opened(repo) as c, pytest.raises(ValueError, match="has not qualified"):
         approve(c, "opt1-w3", 100, 20)
+
+
+class Wallet:
+    """A strategy's dedicated wallet as activation sees it: collateral and no positions."""
+    wallet = "0xstrategy"
+
+    def __init__(self, cash):
+        self.balance = units(cash)
+
+    def validate_account(self):
+        pass
+
+    def has_positions(self):
+        return False
+
+    def cash(self):
+        return self.balance
+
+    def shares(self, token):
+        return 0
+
+
+def record_equity(journal, start, count, value=lambda i: 100.0 + i / 100):
+    """Equity rows as the live runner journals them, one every 20 seconds."""
+    state = journal.load()
+    for i in range(count):
+        state["last_snapshot"] = start + 20 * i
+        journal.save(state, "equity", {"ts": start + 20 * i, "equity": value(i), "halted": False, "run": state["run"],
+                                       "version": state["code"], "tier": state["plan"]["tier"]})
+
+
+def exported(journal, path, now):
+    path.write_text(json.dumps(export(journal, now)))
+    return path
+
+
+@pytest.fixture
+def live(repo, paper, tmp_path):
+    """opt1 approved on its paper trial, staged live and activated at tier 1 with $100, then running for 200 s."""
+    status, opt1 = paper
+    open_trial(repo, opt1, scoring="equity")
+    with opened(repo) as c:
+        trial_score(c, status, "opt1-w3", 300_000, tmp_path / "evidence")
+    with opened(repo) as c:
+        approve(c, "opt1-w3", 100, 20)
+    with opened(repo) as c:
+        stage(c, "opt1", "live")
+    decision, record = authorize(remote_registry(repo), "opt1", "opt1-w3", 100, 20, None, 300_000,
+                                 tmp_path / "evidence" / "opt1-w3")
+    journal, wallet = Journal(tmp_path / "opt1.sqlite"), Wallet(100)
+    activate(journal, wallet, decision, 300_000, record)
+    record_equity(journal, 300_000, 10)  # 300_000 to 300_180
+    yield journal, wallet, record
+    journal.close()
+
+
+def test_a_live_tier_is_tried_from_its_journal_and_the_next_tier_activated_on_the_same_rows(repo, live, tmp_path):
+    journal, wallet, record = live
+    path = tmp_path / "opt1.json"
+    with opened(repo) as c:
+        live_trial_start(c, exported(journal, path, 300_200), "opt1-t1", "opt1", "hk-worker", 1, 120, 10, 300_200)
+    trial = remote_registry(repo).trials["opt1-t1"]
+    assert (trial.run, trial.version, trial.tier, trial.service) == ("opt1", record.live_version, 1, "hk-worker")
+    assert (trial.start_ts, trial.baseline_equity, trial.current_capital, trial.max_drawdown) == (300_180, 100.09, 100, 10)
+    assert "opt1-live-300000" not in json.dumps(dataclasses.asdict(trial)) and journal.load()["wallet"] not in path.read_text()
+
+    record_equity(journal, 300_200, 30, lambda i: 100.1 + i / 100)  # to 300_780: before the window ends
+    with opened(repo) as c:
+        report, commit = live_trial_score(c, exported(journal, path, 300_800), "opt1-t1", 300_800, tmp_path / "evidence")
+    assert report["status"] == "pending" and commit == ""
+    record_equity(journal, 300_800, 160, lambda i: 100.4 + i / 100)  # to 303_980, past the end at 303_780
+    with opened(repo) as c:
+        report, commit = live_trial_score(c, exported(journal, path, 304_000), "opt1-t1", 304_000, tmp_path / "evidence")
+    assert commit and report["status"] == "eligible" and report["last_snapshot_ts"] == 303_780
+    assert report["evidence"]["equity_rows"] == len((tmp_path / "evidence" / "opt1-t1" / "equity.jsonl").read_text().splitlines())
+    with opened(repo) as c:
+        approve(c, "opt1-t1", 250, 40)
+    reg = remote_registry(repo)
+    assert reg.approvals["opt1-t1"]["tier"] == 2 and reg.approvals["opt1-t1"]["qualified_run"] == "opt1"
+
+    # on the execution host: the journal's own rows must be the ones the registry's report assessed
+    rows = list(journal.equity())
+    tampered = [dict(r) for r in rows]
+    tampered[20]["equity"] += 0.001
+    with pytest.raises(ValueError, match="was not computed from this journal's equity"):
+        authorize(reg, "opt1", "opt1-t1", 250, 40, journal.load(), 304_100, None, tampered)
+    with pytest.raises(ValueError, match="use evidence from their own journal"):
+        authorize(reg, "opt1", "opt1-t1", 250, 40, journal.load(), 304_100, tmp_path / "evidence" / "opt1-t1", rows)
+    decision, record = authorize(reg, "opt1", "opt1-t1", 250, 40, journal.load(), 304_100, None, rows)
+    wallet.balance = units(250)  # funded to the new tier
+    state = activate(journal, wallet, decision, 304_100, record)
+    assert (state["plan"]["tier"], state["plan"]["capital_limit"], state["funding"]) == (2, 250, units(250))
+
+
+@pytest.mark.parametrize("now, change, message", [
+    (300_400, {}, "export the journal again"),
+    (300_200, {"halt": "STOP file"}, "is halted"),
+    (300_200, {"plan": {"tier": 2, "capital_limit": 250, "loss_limit": 40}}, "no equity row from opt1's active tier 2"),
+    (300_200, {"strategy": {"id": "opt2", "kind": "options", "version": "v"}}, "the journal of opt2, not opt1"),
+])
+def test_a_live_trial_opens_only_on_a_fresh_running_export_of_that_record(repo, live, tmp_path, now, change, message):
+    journal, _, _ = live
+    path = exported(journal, tmp_path / "opt1.json", 300_200)
+    raw = json.loads(path.read_text())
+    raw["state"].update(change)
+    path.write_text(json.dumps(raw))
+    with opened(repo) as c, pytest.raises(ValueError, match=message):
+        live_trial_start(c, path, "opt1-t1", "opt1", "hk-worker", 72, 300, 10, now)
+
+
+def test_a_live_trial_needs_a_live_record_and_a_drawdown_limit_within_the_tier(repo, live, tmp_path):
+    journal, _, _ = live
+    path = exported(journal, tmp_path / "opt1.json", 300_200)
+    for run, drawdown, message in (("farm2", 10, "farm2 is not a live record"), ("opt1", None, "set --max-drawdown"),
+                                   ("opt1", 25, r"no higher than tier 1's \$20 loss limit")):
+        with opened(repo) as c, pytest.raises(ValueError, match=message):
+            live_trial_start(c, path, "opt1-t1", run, "hk-worker", 72, 300, drawdown, 300_200)
+
+
+def test_paper_and_live_trials_are_each_scored_only_from_their_own_evidence(repo, live, paper, tmp_path):
+    journal, _, _ = live
+    status, _ = paper
+    path = exported(journal, tmp_path / "opt1.json", 300_200)
+    with opened(repo) as c:
+        live_trial_start(c, path, "opt1-t1", "opt1", "hk-worker", 1, 120, 10, 300_200)
+    with opened(repo) as c, pytest.raises(ValueError, match="observes live tier 1; score it from the journal"):
+        trial_score(c, status, "opt1-t1", 304_000, tmp_path / "evidence")
+    open_trial_named = {"strategy": "options", "run": "opt1", "version": "v" * 16, "tier": 0, "start_ts": 10_000,
+                        "duration_s": 259_200, "baseline_equity": 1000.0, "max_gap_s": 300, "scoring": "equity",
+                        "id": "opt1-w4", "service": "paper-trials"}
+    with opened(repo) as c:
+        c.write("trials/opt1-w4.json", open_trial_named)
+        c.commit("open", "trial.start", "opt1-w4")
+    with opened(repo) as c, pytest.raises(ValueError, match="observes a paper run"):
+        live_trial_score(c, path, "opt1-w4", 304_000, tmp_path / "evidence")
+
+
+def test_the_owner_promotes_by_hand_one_tier_at_a_time_with_a_reason(repo):
+    with opened(repo) as c:
+        promote(c, "opt1", 100, 20, "Three good days before the pipeline existed", 2_000_000_000)
+    with opened(repo) as c:
+        stage(c, "opt1", "live")  # a manual approval lets the record go live
+    reg = remote_registry(repo)
+    assert reg.approvals["opt1-manual-1"] == {
+        "strategy": "options", "qualified_run": "opt1", "qualified_version": reg.record("opt1").version, "tier": 1,
+        "capital_limit": 100, "loss_limit": 20, "manual": True, "reason": "Three good days before the pipeline existed",
+        "approved_at": 2_000_000_000}
+    assert reg.record("opt1").stage == "live" and reg.log[-2]["action"] == "approval.manual"
+    with opened(repo) as c, pytest.raises(ValueError, match="a live record's trials observe its journal"):
+        trial_start(c, FakeStatus(service_view(reg)), "opt1-w9", "opt1", "paper-trials", 72, "equity", 300, 2_000_000_000)
+    for capital, reason, message in ((100, "more", r"tier 2 needs more capital than tier 1's \$100"),
+                                     (250, " ", "give the reason")):
+        with opened(repo) as c, pytest.raises(ValueError, match=message):
+            promote(c, "opt1", capital, 40, reason, 2_000_000_100)
+    with opened(repo) as c:
+        promote(c, "opt1", 250, 40, "Tier 1 ran well", 2_000_000_100)
+    assert remote_registry(repo).approvals["opt1-manual-2"]["tier"] == 2
+    with opened(repo) as c, pytest.raises(ValueError, match="farm2 is not a record of a kind that can trade live"):
+        promote(c, "farm2", 100, 20, "no live runner", 2_000_000_100)

@@ -64,7 +64,7 @@ def test_the_fixture_registry_parses_with_its_trial_and_log(tree):
      "line 2 needs a ts no earlier"),
     (lambda r: write(r, "strategies/opt1.json", {**read(r, "strategies/opt1.json"), "stage": "trading"}), "stage must be one of"),
     (lambda r: write(r, "strategies/opt1.json", {**read(r, "strategies/opt1.json"), "stage": "live"}),
-     "live without an approval of a trial of opt1"),
+     "live without an approval of opt1"),
 ])
 def test_any_problem_rejects_the_whole_registry(tree, breakage, message):
     breakage(tree)
@@ -129,6 +129,17 @@ def test_registry_changes_start_and_stop_strategies_without_a_restart(service, t
     service.sync()
     assert sorted(service.runners) == ["opt1", "opt2"] and service.runners["opt1"] is opt1
     assert service.runners["opt2"].version != opt1.version and "farm2" in service.runs()
+
+
+def test_a_record_that_goes_live_leaves_the_paper_service_and_its_history_stays_served(service, tree):
+    service.sync()
+    write(tree, "approvals/opt1-manual-1.json", {
+        "strategy": "options", "qualified_run": "opt1", "qualified_version": service.runners["opt1"].version, "tier": 1,
+        "capital_limit": 100, "loss_limit": 20, "manual": True, "reason": "Three good days", "approved_at": 1000})
+    write(tree, "strategies/opt1.json", {**read(tree, "strategies/opt1.json"), "stage": "live"})
+    service.sync()
+    assert sorted(service.runners) == ["farm2"] and not service.refused and not service.error
+    assert {"opt1", "options"} <= set(service.runs())
 
 
 def test_a_record_whose_params_change_in_place_is_refused(service, tree):
