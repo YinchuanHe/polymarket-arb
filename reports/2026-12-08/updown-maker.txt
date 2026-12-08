@@ -1,4 +1,4 @@
-Screen and trial 30. Resting bids on both sides of 5-minute Bitcoin markets (idea 32, from a post the owner sent)
+Screen and trial 30. Resting bids on both sides of 5-minute Bitcoin markets (idea 33, from a post the owner sent)
 2026-12-08. Scripts: research/screens/updown_account.py and updown_account_report.py. A screen and the description
 of one account, chosen because a post advertised it. Not a result.
 Verdict: dropped. The published bot loses in its own paper test, and the account shown as proof does not earn its
