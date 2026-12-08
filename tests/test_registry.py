@@ -122,6 +122,8 @@ def test_the_version_follows_the_kinds_code(tmp_path, monkeypatch):
 
 
 def relative_imports(name: str) -> set[str]:
+    if not name.endswith(".py"):  # a kind's data file, such as midwin's models
+        return set()
     tree = ast.parse((PACKAGE / name).read_text())
     return {f"{n.module}.py" for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.level == 1 and n.module}
 

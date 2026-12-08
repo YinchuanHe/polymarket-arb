@@ -41,13 +41,16 @@ Decision
   By the plan: at least 150 bets, slip of 0.5c or less at half a second (0.46c), shadow profit not below zero by
   two standard errors (-3.0c against 3.7c). The idea goes to a paper trial, the first direction to get there
   by a bar written before its data.
-  What the paper trial has to settle, since this run could not:
-  - whether an order sent at the signal is really matched at that ask (this run read prices and sent nothing);
-  - the slip to a tenth of a cent, on thousands of bets, from the machine that would trade;
-  - profit: at about 330 bets a day a gain of 0.4c a share needs some weeks to show against the noise.
-  The paper strategy needs a new kind in the pipeline (a program that listens to Binance and acts within half a
-  second; the present paper runner looks every 20 seconds). That is the next piece of work. Opening the trial
-  is the owner's.
+  What the paper trial can settle, since this run could not:
+  - the slip to a tenth of a cent, on thousands of bets, from the machine the pipeline runs on;
+  - profit: at about 350 bets a day a gain of 0.4c a share needs some weeks to show against the noise.
+  What it cannot settle (corrected the same day: this report first listed it under the paper trial): whether an
+  order sent at the signal is really matched at that ask. A paper run reads prices and sends nothing, as this
+  run did. Only real orders show that.
+  The paper strategy is a new kind in the pipeline, pmarb/midwindow.py (a program that listens to Binance and
+  acts within half a second; the other paper runners look every 20 seconds), with the record
+  research/mid_window/mid1.json and the criteria in research/mid_window/PAPER.txt. Opening the trial is the
+  owner's.
 
 Limits
   Ten and a half hours of one day. Prices, not fills. From a cloud machine through a proxy.
