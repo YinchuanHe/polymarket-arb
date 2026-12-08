@@ -1,0 +1,26 @@
+{
+  "id": "stop1",
+  "kind": "optrisk",
+  "stage": "paper",
+  "params": {
+    "book_share": 0.8,
+    "chain_every_s": 300,
+    "discover_every_s": 1800,
+    "edge_in": 0.05,
+    "gap_frac": 0.26,
+    "max_entries": 2,
+    "min_hours_left": 1.0,
+    "poll_s": 20.0,
+    "price_band": [
+      0.03,
+      0.97
+    ],
+    "reentry_s": 1800,
+    "risk_share": 0.05,
+    "start_cash": 1000.0,
+    "stop_cooldown_s": 86400,
+    "stop_frac": 0.2,
+    "stop_loss": 200.0
+  },
+  "note": "risk1 with a stop 20% below the entry price and 26% of the stake for the gap. Trial 27's stop, which failed there; run beside risk1 to measure the gap on a real book."
+}
