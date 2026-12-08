@@ -5,3 +5,4 @@
 {"action": "record.stage", "from": "paper", "subject": "opt1", "to": "live", "ts": 1796672391}
 {"action": "trial.close", "reason": "opt1 went live, so the paper service stopped trading it", "subject": "opt1-w3", "ts": 1796689030}
 {"action": "record.add", "kind": "optrisk", "stage": "paper", "subject": "risk1", "ts": 1796707860, "version": "f7c4d33d62e45ca0"}
+{"action": "record.add", "kind": "optrisk", "stage": "paper", "subject": "stop1", "ts": 1796707861, "version": "bda34d49e12c0087"}
