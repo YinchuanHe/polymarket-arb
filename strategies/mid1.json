@@ -1,0 +1,31 @@
+{
+  "id": "mid1",
+  "kind": "midwin",
+  "stage": "paper",
+  "params": {
+    "checks": [
+      60,
+      120,
+      180,
+      240
+    ],
+    "fill_delay_s": 0.5,
+    "margin": 0.03,
+    "max_open_usd": 100.0,
+    "max_ready_s": 0.5,
+    "min_shares": 5.0,
+    "poll_s": 20.0,
+    "price_band": [
+      0.01,
+      0.99
+    ],
+    "slug": "btc-updown-5m",
+    "stake_usd": 5.0,
+    "start_cash": 1000.0,
+    "stop_loss": 500.0,
+    "symbol": "btcusdt",
+    "watch_s": 2.5,
+    "window_s": 300
+  },
+  "note": "Trial 27 on paper: $5 on a side of a 5-minute Bitcoin market when the model's chance beats ask and fee by 3 cents, filled at the ask half a second after the signal. Criteria in research/mid_window/PAPER.txt."
+}
