@@ -36,11 +36,12 @@ def main():
     whole = (at < len(bars)) & (at >= LOOKBACK)
     whole[whole] &= (bars[at[whole], 0] == start[whole]) & (bars[at[whole] - LOOKBACK, 0] == start[whole] - LOOKBACK * step)
     out = work / f"kronos_{series}.npz"
-    if out.exists():
+    s_open, s_last, move = (np.full(len(start), np.nan) for _ in range(3))
+    if out.exists():  # matched by start time, so a set that has grown since keeps what was done
         saved = np.load(out)
-        s_open, s_last, move = saved["s_open"], saved["s_last"], saved["move"]
-    else:
-        s_open, s_last, move = (np.full(len(start), np.nan) for _ in range(3))
+        to = np.minimum(np.searchsorted(start, saved["start"]), len(start) - 1)
+        same = start[to] == saved["start"]
+        s_open[to[same]], s_last[to[same]], move[to[same]] = saved["s_open"][same], saved["s_last"][same], saved["move"][same]
     todo = np.flatnonzero(whole & np.isnan(s_open))
     print(f"{series}: {len(start)} markets, {whole.sum()} with {LOOKBACK} unbroken bars, {len(todo)} to do", flush=True)
     began = time.time()
