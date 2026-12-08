@@ -6,3 +6,4 @@
 {"action": "trial.close", "reason": "opt1 went live, so the paper service stopped trading it", "subject": "opt1-w3", "ts": 1796689030}
 {"action": "record.add", "kind": "optrisk", "stage": "paper", "subject": "risk1", "ts": 1796707860, "version": "f7c4d33d62e45ca0"}
 {"action": "record.add", "kind": "optrisk", "stage": "paper", "subject": "stop1", "ts": 1796707861, "version": "bda34d49e12c0087"}
+{"action": "trial.start", "baseline_equity": 935.28, "end_ts": 1797365197, "registry": "777d4471fe9dd9a861e81bfab4b073ab64ddcdca", "run": "risk1", "scoring": "opened_in_window", "service": "paper-trials", "start_ts": 1796760397, "subject": "risk1-w1", "ts": 1796760403, "version": "f7c4d33d62e45ca0"}

@@ -1,0 +1,15 @@
+{
+  "strategy": "optrisk",
+  "run": "risk1",
+  "version": "f7c4d33d62e45ca0",
+  "tier": 0,
+  "start_ts": 1796760397,
+  "duration_s": 604800,
+  "baseline_equity": 935.28,
+  "max_gap_s": 300,
+  "current_capital": 0.0,
+  "max_drawdown": null,
+  "scoring": "opened_in_window",
+  "id": "risk1-w1",
+  "service": "paper-trials"
+}
