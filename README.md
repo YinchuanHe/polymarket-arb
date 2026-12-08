@@ -195,7 +195,7 @@ python -m pmarb.pipeline stage opt1 live                 # allow live trading un
 python -m pmarb.pipeline add RECORD.json                 # a new record, for example of a new kind
 ```
 
-Add `--dry-run` to see the change without pushing it. `python -m pmarb.registry list --registry DIR` reads a local directory instead of the branch.
+A new strategy goes from research to a paper trial by [From a discovery to a paper trial](docs/NEW_STRATEGY.md). Add `--dry-run` to see the change without pushing it. `python -m pmarb.registry list --registry DIR` reads a local directory instead of the branch.
 
 `tests/test_options_replay.py` replays recorded venue inputs through `opt1` and checks the fills and equity against those produced by the commit named in the fixture. A deliberate change to the options decisions needs a regenerated fixture (`tests/options_replay.py`).
 
