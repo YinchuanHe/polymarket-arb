@@ -1,0 +1,74 @@
+Trial 27. Stops and risk-based sizing for the options rule (the owner's brief of 2026-12-08)
+Plan written 2026-12-08, before any exit of any signal was computed.
+
+Why
+  opt1 has no per-position stop, so its live sizing reserves every position as a total loss, and it caps what sits
+  in one direction. The owner asks for a new strategy that cuts a losing position and sizes it by the loss at its
+  stop, so that the same loss budget carries more capital. Whether that raises profit after costs is the question;
+  lower drawdown alone is not a pass.
+
+Data
+  The data of trial 13, pulled again with research/crypto_targets/collect.py and collect_trades.py: closed Bitcoin
+  target-price markets from June to November 2026 ("above K on a date", "touches K in the week / month"), every
+  taker trade in them, Coinbase minute bars and Deribit's hourly volatility index. Trial 13 used this period to
+  test the entry rule, so nothing here is new evidence for the entry. No exit rule has been run on it.
+
+Entry (trial 13's rule, unchanged)
+  A taker trade of at least $5 on a side priced 0.03 to 0.97, in a market not yet touched, where model value of
+  that side minus the price minus the fee is above 0.05. One signal per market, side and day: its first trade.
+  We buy that side at that price q and pay the fee.
+
+Exit prices
+  Books were not recorded. We can sell our side at a price only when a taker sold that side at it: a bid was
+  there. A sale pays the fee. A position with no such sale goes to resolution.
+
+Policies
+  HOLD   to resolution (trial 13's number, as a check that the data matches).
+  FAIR   opt1's exit: the first later taker sale of our side at a price that, less the fee, is at or above model
+         value at that time. Otherwise resolution. This is the baseline.
+  Each stop policy is FAIR plus one stop. A stop is triggered by the first event below and filled at the first
+  taker sale of our side at or after it, at that sale's price whatever it is:
+  P20, P30, P50   any trade prints our side at or below q less 20%, 30%, 50% of q.
+  M      model value of our side, at a trade, is at or below q: the model no longer values the bet above its cost.
+  B      a Coinbase minute closes one daily standard deviation against the bet from the spot at entry
+         (exp of the entry volatility / sqrt(365); up for a bet that wins on a fall, down for the others).
+
+Measures, per policy
+  1. Return per dollar staked, after fees both ways: weekly means with their standard error, as in trial 13, and
+     the two halves of the weeks.
+  2. The paired difference from FAIR on the same signals, by week, with its t.
+  3. Of the signals: the share stopped, the share of those that FAIR would have ended in profit, the share whose
+     stop never filled. The loss realised on triggered positions as a share of the stake: median, 90th and 95th
+     percentile, worst. By side and price bucket (0.03-0.2, 0.2-0.5, 0.5-0.8, 0.8-0.97).
+  4. Gap allowance g = the 95th percentile of that realised loss less the stop's own share, not below zero.
+     Risk per dollar staked = the stop's share plus g, at most 1 (P50: 0.5 + g). M and B set no price, so their
+     risk is the 95th percentile itself. HOLD and FAIR risk the whole stake: 1.
+  5. Return per dollar of risk = measure 1 divided by that risk. This is the number that answers the brief.
+
+The rule that goes to paper (fixed here)
+  The price stop (P20, P30 or P50) with the highest return per dollar of risk, if that return is above FAIR's
+  over all weeks and in each half. M and B are comparisons: they define no loss in price, so they cannot size a
+  position. If no price stop meets this, the trial has failed, and the paper proposal says so.
+  A t of 3 on the paired difference is the bar for calling stops better (research/README.md). Below it this is
+  a lead for a paper run, like the entry rule it rests on.
+
+Book check (one run, the chosen stop against opt1's rules, $1,000 and a $200 loss budget)
+  Signals are taken in time order while the book's rule allows, at most two a market.
+  opt1: $20 a signal, $300 deployed, $150 one way, exit FAIR.
+  Stops: open risk (stake times risk per dollar) at most $160, $10 a signal, no direction cap, exit by the stop.
+  Printed: signals taken, average deployed, profit, worst peak-to-trough loss on realised P&L, each half.
+  It shows whether a risk budget without a direction cap stays inside the loss budget when one move stops a
+  whole side at once. It is one path of one coin.
+
+Stakes that scale with edge (one cut)
+  Under FAIR, return per dollar for entry edges of 0.05-0.08, 0.08-0.12 and above 0.12. Edge-scaled stakes are
+  adopted only if the return rises from each bucket to the next and the top is above the bottom with t of 2.
+  Otherwise every signal carries the same risk.
+
+What this can and cannot show
+  The fills are other people's trades, an hour or a second after our trigger, not our order on the book of that
+  moment; the gap on a real book is measured only by the paper run. The model uses one volatility index, not
+  each strike's. It is 27 weeks of one Bitcoin path, and the entry rule has t of about 0.7 on it. A pass sends a
+  stop to paper with its measured allowance. It is not a result about money.
+
+Tries: 5 stop variants against 2 baselines, 1 book run, 1 edge cut.
