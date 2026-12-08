@@ -1,9 +1,9 @@
 """Trial 30: Kronos's view of the next bar for each market. See PLAN.txt.
 
-    python research/kronos/predict.py WORKDIR KRONOS_REPO btc5|btc15
+    python research/kronos/predict.py WORKDIR KRONOS_REPO btc5|btc15|btc15e|eth15
 
 KRONOS_REPO is a clone of github.com/shiyu-coder/Kronos; needs torch, einops, huggingface_hub and safetensors.
-Reads set_<series>.npz (first_seconds/build.py) and the Binance bars (gp15/pull_bars.py). Writes
+Reads set_<series>.npz (first_seconds/build.py, or build_set.py here) and the Binance bars (gp15/pull_bars.py). Writes
 kronos_<series>.npz: start, s_open, s_last, move, bar_up. Saves as it goes and picks up where it stopped.
 """
 import sys
@@ -15,7 +15,8 @@ import pandas as pd
 import torch
 
 LOOKBACK, PATHS, BATCH = 400, 16, 32
-SERIES = {"btc5": ("bars_BTCUSDT_5m.npy", 300), "btc15": ("bars_BTCUSDT.npy", 900)}
+SERIES = {"btc5": ("bars_BTCUSDT_5m.npy", 300), "btc15": ("bars_BTCUSDT.npy", 900),
+          "btc15e": ("bars_BTCUSDT.npy", 900), "eth15": ("bars_ETHUSDT.npy", 900)}  # the last two are trial 31's
 
 
 def main():
