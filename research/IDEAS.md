@@ -60,6 +60,7 @@ Status is one of: unscreened, screening, to backtest, dropped (with the reason),
 | Strategy | Run | Since | Note |
 |---|---|---|---|
 | Option-implied value on crypto targets (trial 15) | `paper-trader / opt1` | 2026-12-01 | Decision 2026-12-09 |
+| The options rule sized by a loss budget, without and with a 20% stop (trial 28) | `paper-trials / risk1`, `stop1` | Not started: the operator adds the records | Criteria in `opt_stops/PAPER.txt`. The backtest found no stop that beats `opt1`'s exit |
 
 ## Dropped at the screen or parked
 

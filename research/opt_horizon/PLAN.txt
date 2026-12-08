@@ -1,0 +1,45 @@
+Trial 29. A limit on how far from resolution the options rule enters (the owner's question of 2026-12-08)
+Plan written 2026-12-08, before any return was computed by time left under the exit at fair value.
+
+Why
+  The live opt1 holds positions in markets that resolve at the end of the month. Its limits are full, so it
+  trades nothing else while they wait. The owner asks whether entering only markets that resolve within a day,
+  two or three would settle faster and lower the risk.
+
+What is already known, and was seen before this plan
+  Trial 13, hold to resolution, by time left at entry: under 24 hours +2.7% a dollar (se 6.4), 24 to 72 hours
+  -7.6% (se 11.6), over 72 hours +7.8% (se 15.3). Short entries swing less and earn less; nothing is
+  significant. Trial 28: with opt1's exit at fair value 82% of positions are sold before resolution.
+  The exit at fair value has not been split by time left, and holding times have not been measured.
+
+Data
+  Trial 28's data, as pulled: closed Bitcoin target-price markets from June to November 2026, their taker
+  trades, minute bars and the hourly volatility index. No new pull.
+
+Entries and exit
+  Trial 28's signals (trial 13's rule) and its FAIR exit (opt1's: the first later taker sale of our side at or
+  above model value after the fee, else resolution). Time left is the market's end less the entry time.
+
+Variants
+  A limit of 24, 72 or 168 hours left at entry, against no limit. Three variants and one baseline.
+
+Measures
+  1. Return per dollar staked under FAIR, weekly mean with its standard error and the two halves: for each
+     limit, and for the four separate ranges (up to 24 hours, 24 to 72, 72 to 168, over 168).
+  2. Days held: median and 90th percentile; the share sold at fair value and the share that went to resolution.
+  3. A book with opt1's rules for each limit ($1,000; $20 a signal, two a market, $300 deployed, $150 one way):
+     signals taken, average deployed, profit, worst peak-to-trough fall, each half, and profit per $100
+     deployed per day.
+
+The rule (fixed here)
+  A limit goes to paper if its signals' return per dollar is above zero over all weeks and in each half, and
+  its book's profit divided by its worst fall is at least that of the book with no limit. Of the limits that
+  meet both, the shortest. If none does, the report says so and the horizon is left as it is.
+  A t of 3 is the bar for calling a limit better. Below it a pass is a lead for a paper run.
+
+What this cannot show
+  Close to resolution a few seconds decide the value, and the paper and live runners poll every 20 seconds;
+  the backtest buys at the traded price of that moment. One coin, 27 weeks, and the entry rule itself is at
+  t of about 0.7. A realised-P&L book does not mark open positions.
+
+Tries: 3 limits against 1 baseline, 4 range cells, 4 book runs.

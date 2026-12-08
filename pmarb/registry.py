@@ -47,6 +47,7 @@ from .api import Api
 from .paper import Paper
 from .promotion import Trial, next_tier
 from .source import DEFAULT, LOG, Snapshot, open_source
+from .risk import RiskConfig, RiskTaker
 from .strategy import Config
 from .taker import Taker, TakerConfig
 
@@ -75,10 +76,16 @@ def _options(api: Api, cfg: TakerConfig, out: Path, version: str, **deps) -> Tak
     return Taker(api, cfg, out, version=version, **deps)
 
 
+def _risk(api: Api, cfg: RiskConfig, out: Path, version: str, **deps) -> RiskTaker:
+    return RiskTaker(api, cfg, out, version=version, **deps)
+
+
 MAKER = ("api.py", "fills.py", "markout.py", "paper.py", "strategy.py")
 KINDS = {
     "options": Kind(TakerConfig, ("api.py", "fair.py", "fills.py", "taker.py"), _options,
                     ("live_options.py", "orders.py", "promotion.py")),
+    # The options rule sized by a loss budget, with an optional stop. Paper only: it has no live runner yet (docs/PIPELINE.md).
+    "optrisk": Kind(RiskConfig, ("api.py", "fair.py", "fills.py", "risk.py", "taker.py"), _risk),
     "farm": Kind(Config, MAKER, _maker),
     "spread": Kind(Config, MAKER, _maker),
 }
