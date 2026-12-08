@@ -1,0 +1,15 @@
+{
+  "strategy": "optrisk",
+  "run": "stop1",
+  "version": "bda34d49e12c0087",
+  "tier": 0,
+  "start_ts": 1796760399,
+  "duration_s": 604800,
+  "baseline_equity": 824.74,
+  "max_gap_s": 300,
+  "current_capital": 0.0,
+  "max_drawdown": null,
+  "scoring": "opened_in_window",
+  "id": "stop1-w1",
+  "service": "paper-trials"
+}
