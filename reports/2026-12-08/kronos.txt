@@ -41,4 +41,7 @@ Decision
   on them with the cut-offs fixed as numbers (12 of 16 paths or more for Up, 5 of 16 or fewer for Down), every
   bet charged today's fee. Its plan was committed before those markets were pulled.
 
+Added the same day: trial 31 failed. On 7,712 bets in the unscored markets the rule lost 1.40c a share
+(t -2.4). See kronos-confirm.txt.
+
 Files: research/kronos/PLAN.txt, predict.py, backtest.py. Tries counted: 4 (2 series x 2 rules).
