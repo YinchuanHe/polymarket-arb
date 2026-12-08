@@ -12,11 +12,27 @@ from pathlib import Path
 import lightgbm as lgb
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "first_seconds"))
-from backtest import auc, clustered  # noqa: E402
-
 WINDOW, CHECKS, FIT_DAYS, MARGIN, DAY = 300, (60, 120, 180, 240), 70, 0.03, 86400
 NAMES = ["lead", "z", "r5", "r15", "r60", "r300", "r900", "s60", "s900", "s3600", "f15", "f60", "f300", "vol_ratio", "hour_sin", "hour_cos"]
+
+
+def clustered(profit, day):
+    """Mean, t clustered by day, and the mean in each half of the days."""
+    n, mean = len(profit), profit.mean()
+    days = np.unique(day)
+    sums = np.array([(profit[day == d] - mean).sum() for d in days])
+    t = mean * n / np.sqrt((sums ** 2).sum() * len(days) / (len(days) - 1))
+    middle = days[len(days) // 2]
+    return mean, t, profit[day < middle].mean(), profit[day >= middle].mean()
+
+
+def auc(score, up):
+    """How well a score ranks the markets that resolved Up above the others: 0.5 a coin, 1.0 perfect."""
+    order = np.argsort(score)
+    rank = np.empty(len(score))
+    rank[order] = np.arange(1, len(score) + 1)
+    pos = up == 1
+    return (rank[pos].sum() - pos.sum() * (pos.sum() + 1) / 2) / (pos.sum() * (~pos).sum())
 
 
 class Seconds:
