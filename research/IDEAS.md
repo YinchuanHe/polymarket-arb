@@ -58,9 +58,9 @@ Status is one of: unscreened, screening, to backtest, dropped (with the reason),
 
 | Strategy | Run | Since | Note |
 |---|---|---|---|
-| Option-implied value on crypto targets (trial 15) | `paper-trader / opt1` | 2026-12-01 | Decision 2026-12-09 |
-| The options rule sized by a loss budget, without and with a 20% stop (trial 28) | `paper-trials / risk1`, `stop1` | Not started: the operator adds the records | Criteria in `opt_stops/PAPER.txt`. The backtest found no stop that beats `opt1`'s exit |
-| Mid-window bets on 5-minute Bitcoin markets from Binance prices to the second (trial 27; idea 31, the owner's) | `paper-trials / mid1` | Not started: the operator deploys the kind and adds the record | Criteria in `mid_window/PAPER.txt`. The backtest's 0.84c a share is a one-second lead; the live shadow run found 0.46c of it gone at half a second. The trial measures that slip from the pipeline's machine. It sends no orders |
+| Option-implied value on crypto targets (trial 15) | `opt1`, live on the Hong Kong worker | Paper 2026-12-01; live 2026-12-08 | The owner promoted it by hand to tier 1 ($100, $50 loss limit). It left the paper service, and its paper trial w3 closed as incomplete |
+| The options rule sized by a loss budget, without and with a 20% stop (trial 28) | `paper-trials / risk1`, `stop1` | 2026-12-08; trials `risk1-w1` and `stop1-w1` 2026-12-09 04:06 to 2026-12-16 04:06 Shanghai time | Criteria in `opt_stops/PAPER.txt`. The backtest found no stop that beats `opt1`'s exit |
+| Mid-window bets on 5-minute Bitcoin markets from Binance prices to the second (trial 27; idea 31, the owner's) | `paper-trials / mid1` | 2026-12-09; trial `mid1-w1` 05:28 to 2026-12-16 05:28 Shanghai time | Criteria in `mid_window/PAPER.txt`. The backtest's 0.84c a share is a one-second lead; the live shadow run found 0.46c of it gone at half a second. The trial measures that slip from the pipeline's machine. It sends no orders |
 
 ## Dropped at the screen or parked
 
