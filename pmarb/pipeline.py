@@ -47,7 +47,7 @@ from urllib.parse import urlencode
 from urllib.request import ProxyHandler, Request, build_opener
 
 from .promotion import SCORING, Trial, assess, digest, journal_window, next_tier
-from .registry import TRADED, Record, Registry, parse, records_from
+from .registry import PAPER, Record, Registry, parse, records_from
 from .source import DEFAULT, LOG, Directory, open_source
 
 PAGE = 500  # the status API's largest page
@@ -196,12 +196,12 @@ def trial_start(checkout: Checkout, status: Status, trial_id: str, run: str, ser
     """Open a paper trial at the service's latest poll, pinned to the version the service reports."""
     registry = checkout.registry()
     record = registry.record(run)
-    if record is None or record.stage not in TRADED:
-        raise ValueError(f"{run} is not a record the paper service trades")
+    if record is None or record.stage != PAPER:
+        raise ValueError(f"{run} is not a record the paper service trades; a live record's trials observe its journal")
     opening(registry, trial_id, record, service, now)
     view = status.get("status", run=record.id)
     strategy, latest = view.get("strategy") or {}, view.get("latest") or {}
-    if strategy.get("id") != record.id or strategy.get("stage") not in TRADED or not strategy.get("version"):
+    if strategy.get("id") != record.id or strategy.get("stage") != PAPER or not strategy.get("version"):
         raise ValueError(f"{service} does not report {record.id} as a paper strategy with a version")
     if view.get("halted") or type(latest.get("ts")) is not int or not 0 <= now - latest["ts"] <= 120:
         raise ValueError(f"{record.id} on {service} is halted or has not polled in the last two minutes")
@@ -252,6 +252,23 @@ def trial_score(checkout: Checkout, status: Status, trial_id: str, now: int, evi
     commit = checkout.commit(f"Score trial {trial_id}: {report['status']}", "trial.score", trial_id, dry_run,
                              status=report["status"], pnl=pnl, reasons=report["reasons"])
     return recorded, commit
+
+
+def close_trial(checkout: Checkout, trial_id: str, reason: str, now: int, dry_run: bool = False) -> tuple[dict, str]:
+    """End an open trial before its window does: it is recorded as incomplete, with the reason its evidence stops."""
+    registry = checkout.registry()
+    trial = registry.trials.get(trial_id)
+    if trial is None:
+        raise ValueError(f"no trial {trial_id}")
+    if trial_id in registry.reports:
+        raise ValueError(f"trial {trial_id} already has a recorded report")
+    if now >= trial.end_ts:
+        raise ValueError(f"trial {trial_id} has ended; score it instead")
+    report = {"status": "incomplete", "trial": dataclasses.asdict(trial), "end_ts": trial.end_ts, "closed_at": now,
+              "reasons": [reason]}
+    checkout.write(f"reports/{trial_id}.json", report)
+    commit = checkout.commit(f"Close trial {trial_id}: {reason}", "trial.close", trial_id, dry_run, reason=reason)
+    return report, commit
 
 
 def read_export(path: Path) -> tuple[dict, list[dict], int]:

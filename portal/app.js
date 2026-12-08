@@ -756,7 +756,7 @@ function fill(key, items, value) {
 
 const changes = {
   "registry.init": "Registry created", "record.add": "Strategy added", "record.stage": "Stage changed",
-  "trial.start": "Trial started", "trial.score": "Trial scored", "approval.add": "Tier approved",
+  "trial.start": "Trial started", "trial.score": "Trial scored", "trial.close": "Trial closed", "approval.add": "Tier approved",
   "approval.manual": "Promoted without a trial",
 };
 
@@ -767,6 +767,7 @@ function change(entry) {
     return "Tier " + entry.tier + " · " + money(entry.capital_limit) + " cap · " + money(entry.loss_limit) + " loss limit";
   }
   if (entry.action === "trial.start") return entry.run + " on " + entry.service;
+  if (entry.action === "trial.close") return entry.reason ?? "";
   if (entry.action === "record.add") return entry.kind + " · " + entry.stage;
   return "";
 }
