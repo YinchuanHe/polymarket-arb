@@ -215,9 +215,12 @@ def read_books(session: requests.Session, book: Book) -> dict | None:
         return None
 
 
-def find_market(session: requests.Session, slug: str) -> dict | None:
+def find_market(session: requests.Session, slug: str, fresh: bool = False) -> dict | None:
+    """The market of an event. Gamma's answers are cached for five minutes; `fresh` adds a throwaway parameter
+    so that a market that has just resolved is seen as resolved."""
     try:
-        events = session.get(f"{GAMMA}/events", params={"slug": slug}, timeout=5).json()
+        params = {"slug": slug, "_": int(time.time())} if fresh else {"slug": slug}
+        events = session.get(f"{GAMMA}/events", params=params, timeout=5).json()
         return events[0]["markets"][0] if events else None
     except (requests.RequestException, KeyError, ValueError, IndexError, TypeError):
         return None
@@ -330,7 +333,7 @@ class MidWindow:
                         b.active = False
                     continue
                 b.settle_after = now + 30
-                m = self.find_market(self.session, b.slug)
+                m = self.find_market(self.session, b.slug, fresh=True)
                 try:
                     prices = [float(x) for x in json.loads((m or {}).get("outcomePrices") or "[]")]
                 except (TypeError, ValueError):

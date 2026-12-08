@@ -1,0 +1,39 @@
+Trial 31. Kronos's 15-minute rule on markets trial 30 did not score (idea 32)
+2026-12-08. Plan: research/kronos/PLAN_CONFIRM.txt, committed before the new markets were pulled.
+Verdict by the plan's bar: FAIL. The one positive cell of trial 30 was luck. Idea 32 is dropped.
+
+Why it was run
+  Trial 30 found Kronos no better than a coin on the next bar, with one cell of four positive: on 15-minute
+  Bitcoin markets, betting only where Kronos was most one-sided made +2.14c a share on 2,597 bets (t 2.2).
+  That was too weak to keep and too strong to throw away untested, and three times as many unscored markets
+  were available.
+
+What was done
+  The same model, settings and seed. The same rule with trial 30's cut-offs as numbers: Up where 12 or more of
+  the 16 sampled bars close above their open, Down where 5 or fewer. Markets: the 23,010 fifteen-minute Bitcoin
+  markets of the 240 days before trial 30 (2025-12-12 to 2026-08-08) and the 2,880 of trial 30's first 30
+  days, which it used only to set cut-offs. Cost = the first taker buy of that side 2 to 10 seconds after the
+  start. Every bet is charged today's fee (0.05 x p(1-p)); the fee each market really charged is beside it.
+
+What was found
+  1. New markets, 7,712 bets over 271 days: won 50.9% at a price of 0.511.
+       at today's fee          -1.40c a share (t -2.4 by day), halves -2.08c and -0.65c
+       at the fee charged      -0.81c a share
+       the 240 days before     6,872 bets, -1.33c (t -2.2)
+       trial 30's first 30 days  840 bets, -1.95c (t -0.9)
+       Up bets -1.23c, Down bets -1.54c
+     The favoured side matched the next Binance bar 51.1% of the time and Polymarket's outcome 51.0%.
+  2. Trial 30's own 2,597 bets at today's fee: +1.32c (t 1.3). Pooled with the new ones, 10,309 bets over 360
+     days: -0.71c a share (t -1.4). The bar was a t of 2 or more on the new markets and 3 or more pooled.
+  3. Not part of the verdict: the same rule on 15-minute Ether in trial 30's months made +0.38c a share (t 0.4)
+     on 2,543 bets, with a median of $35 trading in the entry seconds.
+  4. A bet wins 51% of the time and costs 51c before the fee, so the fee is the whole loss. Kronos sees a
+     little of what the opening price already holds, as trials 23 to 26 did with ordinary features.
+
+Decision
+  Dropped. The post's "win rate above 90%" does not exist on these markets: the model calls the next bar 50 to
+  51% of the time, over twelve months of 15-minute Bitcoin markets and four of 5-minute ones.
+  Not tested, and not planned: fine-tuning Kronos on our own bars (the paper's own claim is for the model as
+  published), the larger Kronos-base, and longer horizons than one bar.
+
+Files: research/kronos/PLAN_CONFIRM.txt, pull_earlier.py, build_set.py, predict.py, confirm.py. Tries: 1.

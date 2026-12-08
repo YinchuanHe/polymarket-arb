@@ -1,0 +1,45 @@
+Trial 31. Kronos on 15-minute Bitcoin markets, one rule, on markets trial 30 did not score (idea 32)
+Plan written 2026-12-08, after trial 30's result and before any of the markets below was pulled or scored.
+
+Why
+  Trial 30 failed its bar. On 5-minute markets Kronos called the outcome 50.6% of the time and lost. On
+  15-minute markets rule A (bet only where Kronos is most one-sided) won 53.2% of 2,597 bets at a price of
+  0.506: +2.14c a share, t 2.2, above zero in both halves, +1.32c at today's fee. One cell of four at t 2.2 is
+  what luck gives about one time in twenty, so it is neither a result nor nothing. More markets settle it.
+
+Markets
+  15-minute Bitcoin markets that trial 30 never scored:
+  - the 240 days before trial 30's first market (2025-12-12 to 2026-08-08), pulled new;
+  - the first 30 days of trial 30's period (2026-08-09 to 2026-09-07). Trial 30 used Kronos's output there to
+    set its cut-offs and looked at no outcome or price in them.
+  About 26,000 markets. The paper is dated August 2025, before the first of them; had the published weights
+  seen any of these months the test would flatter the model, not hurt it. Cost of a side = the first taker
+  buy of that side 2 to 10 seconds after the start, as in trial 30.
+
+Model and signal
+  Exactly trial 30's: Kronos-small, 400 bars, temperature 1.0, top-p 0.9, 16 paths, same seed;
+  s = the share of paths whose predicted bar closes above its own open.
+
+Rule (one, fixed here)
+  Trial 30's rule A with trial 30's cut-offs as numbers: buy Up where s is 0.75 or more (12 of 16 paths),
+  Down where s is 0.3125 or less (5 of 16). One share a bet, held to resolution. Nothing is taken from the new
+  markets.
+
+Fee
+  These markets charged three different fees (none, then 0.25 x (p(1-p))^2, then 0.01 x p(1-p)). A bet made
+  now pays 0.05 x p(1-p), so every bet is charged that. The profit at the fee each market really charged is
+  printed beside it.
+
+Pass (one try)
+  On the new markets alone, at today's fee: mean profit a share above zero, t of 2 or more clustered by UTC
+  day, above zero in both halves. And pooled with trial 30's 2,597 bets, at today's fee: t of 3 or more.
+  A t of 2 is enough here because it is one rule on one series, named before the data.
+
+Printed, not part of the verdict
+  How often the favoured side matched the next Binance bar and Polymarket's outcome; Up and Down bets apart;
+  the dollars that traded in the entry seconds (what a bet could have been filled for); the same rule on
+  15-minute Ether markets of trial 30's period (the same hours as trial 30's own bets, so not new evidence).
+
+Then
+  Pass: a live shadow run like trial 27's (Kronos's view at each start against the real ask), which is what a
+  paper trial would need first. Fail: idea 32 is dropped.

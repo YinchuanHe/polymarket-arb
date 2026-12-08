@@ -1,0 +1,40 @@
+Trial 30. Kronos, a model pre-trained on candlesticks, betting 5- and 15-minute Bitcoin markets (idea 32)
+Plan written 2026-12-08, after one timing run of 16 predictions and before any other output of the model was read.
+
+Why
+  A post the owner sent calls Kronos (github.com/shiyu-coder/Kronos, arXiv 2508.02739) a model that predicts
+  candlesticks with a win rate above 90%. The paper's figure is a rank correlation 93% above the next model's,
+  not a share of bets won. The model and its weights are public, so it is run rather than argued about.
+
+Model, as published
+  Kronos-small (24.7M parameters) with Kronos-Tokenizer-base, the README's settings: 400 bars of history
+  (open, high, low, close, volume, amount), temperature 1.0, top-p 0.9. Nothing is fitted or tuned by us.
+  16 sampled paths of the next bar for each market, from the 400 Binance bars that end at the market's start.
+
+Signal
+  s = the share of the 16 paths whose predicted bar closes above its own open. The timing run showed the
+  predicted close sitting well above the last real close in most cases (a level error of the model's coding of
+  prices), so the bar's own direction is used; the share of paths closing above the last real close is printed.
+
+Markets and prices
+  The Bitcoin markets of trial 26: 34,276 five-minute and 11,435 fifteen-minute, 2026-08-09 to 2026-12-06.
+  All of it is later than anything the model was trained on. Cost of a side = the first taker buy of that side
+  2 to 10 seconds after the start, plus the market's fee (0.01 until 2026-11-20, 0.05 since).
+
+Rules (fixed here)
+  The first 30 days set two cut-offs on s for each series, the 10th and 90th percentiles; nothing else is taken
+  from them. On the remaining 90 days:
+  A (primary): buy Up where s is at or above the upper cut-off, Down where at or below the lower.
+  B: buy Up where s is above the median of the first 30 days, Down where below.
+  One share a bet, held to resolution.
+
+Pass
+  Rule A on either series: mean profit a share above zero, t of 3 or more clustered by UTC day, above zero in
+  both halves of the 90 days. Printed beside it: how often the signalled side matches the next Binance bar and
+  the Polymarket outcome over all markets and in the tails, the price paid, and the same bets at the 0.05 rate.
+
+What the post's claim would look like
+  A win rate above 90% would show at once in the first line. Trials 23 to 26 reached 54 to 58% on the Binance
+  bar and 53 to 54% on Polymarket's outcome from the same candles, against a price of 0.52.
+
+Tries: 2 series x 2 rules. The 15-minute series and rule B are secondary.

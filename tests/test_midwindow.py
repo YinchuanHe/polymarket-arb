@@ -62,7 +62,7 @@ def make(tmp_path, chance=0.70, asks=((0.60, 500.0), (0.42, 500.0)), now=START +
 
     resolved = {}
     runner = MidWindow(None, MidConfig(**cfg), tmp_path, version="v1", clock=clock, sleep=clock.sleep, tape=tape, books=books,
-                       market=lambda session, slug: resolved.get(slug), model=OneLeaf(chance), thread=False)
+                       market=lambda session, slug, fresh=False: resolved.get(slug), model=OneLeaf(chance), thread=False)
     book = Book("btc-updown-5m-%d" % START, "Up or down?", "c", "yes", "no", START, START + 300, fee_rate=0.05)
     runner.books[book.slug] = book
     return runner, book, clock, resolved
