@@ -1,0 +1,108 @@
+Screen and trial 30. Resting bids on both sides of 5-minute Bitcoin markets (idea 32, from a post the owner sent)
+2026-12-08. Scripts: research/screens/updown_account.py and updown_account_report.py. A screen and the description
+of one account, chosen because a post advertised it. Not a result.
+Verdict: dropped. The published bot loses in its own paper test, and the account shown as proof does not earn its
+money the way the post says.
+
+What the post says
+  A market maker for 5-minute Bitcoin "Up or Down" markets has been open-sourced (Rust). It does not bet on
+  direction: it values Up from Binance prices with a Black-Scholes formula, blends in the order book, and rests
+  buy orders on both Up and Down a few cents under that value. Orders are post-only, so it never pays the taker
+  fee. A daily loss stop, a cost cap, cancel on disconnect. The author runs it on an account the post names, and
+  sells set-up and custom builds by direct message.
+
+What the bot's own README says (market-maker-bot/README.md in the linked repository, read 2026-12-08)
+  Paper runs at 10 shares an order, 2026-11-26 to 29, with queue position and measured order delays:
+     defaults (value anchored to the book, 2c under)        176 markets   -$2.06 a market   t -6.9
+     the same with a fixed 1,000 ms delay                   176           -$2.39            t -6.3
+     Black-Scholes value alone                              176           -$1.22            t -3.0
+     no quiet zone at 40-59c, quoting from second 5         176           -$4.30            t -12.7
+     Black-Scholes value, 5c under, requote at 4c           509           +$0.28            t 1.19
+     that setting at 30 shares, and on 1-hour markets       about 170, 36  negative
+  "No configuration has passed t >= 2 over 200+ markets." An earlier live version lost 1 to 2c a share, mainly to
+  takers hitting quotes whose cancels were still on the way. The published code is "an older version" of what
+  runs live; the differences are not given. There are no live figures: the proof is a link to the account.
+  How fast it is: it revalues on every Binance tick (at most every 50 ms), cancels a whole market when Bitcoin
+  moves $12 in half a second, and from a server near the exchange its orders take 100 to 300 ms at the median
+  and 0.7 to 3 seconds at the 90th percentile in busy periods.
+
+What the account does (the README names its wallet; the report below is its last 70,000 fills)
+  1. Lifetime, from the account totals: +$105k from trading after fees on $9.8M (+1.1%), and +$110k more in fee
+     rebates. It has paid $198k in taker fees. An account that only rests orders pays none.
+  2. The last 7.6 days, 1,870 markets, every one a 5-minute Bitcoin market, all buys, held to the end:
+       rested orders  70% of dollars  +0.30c a share after fees (t 0.7), halves +0.64c and -0.04c
+       taken orders   30% of dollars  +0.81c a share after fees (t 1.7), halves +1.03c and +0.50c
+     So the part the post describes, the resting bids, is not told from zero in a week of 55,000 fills, and was
+     below zero in the second half. The estimated maker rebate adds 0.2c a share.
+  3. It is not buying an Up and a Down for under a dollar. Three quarters of its shares are such pairs, and a
+     pair cost it 1.0115 on average. What it makes comes from the side it holds more of: a view on direction.
+  4. By time in the window, rested fills lose in the first two minutes (-0.90c, -0.23c) and make in the third and
+     fourth (+0.84c, +1.39c). Taken fills are best in seconds 240 to 285: +2.82c a share (t 2.5 by market, 1.5
+     by day). Twelve time cells are printed, so one at t 2.5 is expected by luck.
+
+The three screen questions
+  Is the money real? Yes. $13.8M a day trades in these markets, about $45k in each.
+  Is it there at $1,000? In size, yes: the account's median fill is $4.80 and it buys $261 a market. In rebates,
+  no: half its lifetime profit is rebates, which start at $200,000 of volume in 30 days (idea 20).
+  Who loses to us, and why would they keep losing? Takers here pay a 2.5% fee at the middle of the book, so a
+  resting order has people to earn from. But what a resting order keeps is decided by who cancels first when
+  Binance moves, and the bot built for exactly that, reacting in 50 ms, loses in its own test. Our quotes would
+  be the slow ones. Trials 3, 10 and 11 found the same for resting orders in slower markets.
+
+What it adds to idea 31 (trial 27, buying mid-window when our model beats the price)
+  Trial 27's gain was the one second in which quotes had not yet followed Binance. This is the other side of
+  that second, described by someone running it: quotes are revalued within 50 ms and pulled within half a second,
+  and the maker still loses 1 to 2c a share to takers who arrive before the cancel. Those takers are the
+  programs our shadow run would race. Two things for that run:
+    - The published order delay, 0.7 to 3 seconds at the 90th percentile when busy, is as large as the whole
+      window in which trial 27's gain exists, and busy seconds are when the signal fires. The shadow run should
+      read the ask at signal time plus our own order delay, and judge the slow tail as well as the median. We
+      have no such figure: the live journal keeps whole seconds. Timing real orders from the worker, submit to
+      match in milliseconds, has to happen outside the modules that fix a strategy's live version.
+    - The account's taken fills late in the window (+2.82c at seconds 240 to 285) have the shape of trial 27's
+      240-second checkpoint (+3.52c). One account, one week, one cell of twelve: it says somebody may be
+      getting that second, not that we would.
+
+Not done: the repository's code was not run or audited. Its paper mode needs no keys, but it is unreviewed code
+from an account that sells bot builds. Do not run it beside a wallet or the worker's credentials.
+
+Counted tries: one account, 2 roles x 11 price and time cells, 2 half-period splits, 1 pair cut.
+
+======================================================================
+Output of research/screens/updown_account_report.py
+======================================================================
+lifetime: $9,755,939 traded in 874,829 fills; trading before fees +303,364, fees -198,391, after fees +104,972 (+1.08%); taker rebate +96,089, maker rebate +13,740, rewards +485; in all +215,287 (+2.21%)
+window: 7.6 days, 69987 fills in 1870 resolved markets, series {'btc-updown-5m': 69987}; sells 0; taker-feed fills not matched 5
+  every fill                    69987 fills  $  585,225  fees  3,570  after fees   +5,207 = +0.89% of dollars, +0.46c a share  t +1.4 by market, +1.4 by day  est. maker rebate 1,607
+rested
+  all                           55481 fills  $  406,994  fees      0  after fees   +2,407 = +0.59% of dollars, +0.30c a share  t +0.7 by market, +0.7 by day  est. maker rebate 1,607
+  first half of the markets     27114 fills  $  201,653  fees      0  after fees   +2,574 = +1.28% of dollars, +0.64c a share  t +1.1 by market, +0.8 by day  est. maker rebate   798
+  second half                   28367 fills  $  205,341  fees      0  after fees     -167 = -0.08% of dollars, -0.04c a share  t -0.1 by market, -0.3 by day  est. maker rebate   809
+  price 0.00 to 0.10             1099 fills  $    1,073  fees      0  after fees     -470 = -43.75% of dollars, -3.62c a share  t -2.8 by market, -1.8 by day  est. maker rebate    10
+  price 0.10 to 0.40            17981 fills  $   60,870  fees      0  after fees     -698 = -1.15% of dollars, -0.29c a share  t -0.3 by market, -0.2 by day  est. maker rebate   436
+  price 0.40 to 0.60            16356 fills  $  118,796  fees      0  after fees   +1,581 = +1.33% of dollars, +0.67c a share  t +0.9 by market, +0.9 by day  est. maker rebate   584
+  price 0.60 to 0.90            18998 fills  $  209,791  fees      0  after fees   +1,875 = +0.89% of dollars, +0.65c a share  t +0.7 by market, +0.7 by day  est. maker rebate   564
+  price 0.90 to 1.00             1047 fills  $   16,463  fees      0  after fees     +119 = +0.72% of dollars, +0.66c a share  t +0.4 by market, +0.3 by day  est. maker rebate    14
+  second 0 to 60                12593 fills  $   95,428  fees      0  after fees   -1,602 = -1.68% of dollars, -0.90c a share  t -1.0 by market, -2.2 by day  est. maker rebate   402
+  second 60 to 120              12771 fills  $   91,919  fees      0  after fees     -399 = -0.43% of dollars, -0.23c a share  t -0.3 by market, -0.3 by day  est. maker rebate   371
+  second 120 to 180             12446 fills  $   87,330  fees      0  after fees   +1,472 = +1.69% of dollars, +0.84c a share  t +1.0 by market, +1.0 by day  est. maker rebate   350
+  second 180 to 240             12546 fills  $   92,728  fees      0  after fees   +2,574 = +2.78% of dollars, +1.39c a share  t +1.7 by market, +2.2 by day  est. maker rebate   345
+  second 240 to 285              5061 fills  $   39,122  fees      0  after fees     +183 = +0.47% of dollars, +0.23c a share  t +0.2 by market, +0.1 by day  est. maker rebate   136
+  second 285 to 300                64 fills  $      467  fees      0  after fees     +180 = +38.52% of dollars, +17.28c a share  t +1.7 by market, +1.9 by day  est. maker rebate     2
+taken
+  all                           14506 fills  $  178,231  fees  3,570  after fees   +2,800 = +1.57% of dollars, +0.81c a share  t +1.7 by market, +1.4 by day  est. maker rebate     0
+  first half of the markets      8106 fills  $  105,148  fees  2,078  after fees   +2,090 = +1.99% of dollars, +1.03c a share  t +1.6 by market, +1.1 by day  est. maker rebate     0
+  second half                    6400 fills  $   73,083  fees  1,491  after fees     +710 = +0.97% of dollars, +0.50c a share  t +0.7 by market, +0.7 by day  est. maker rebate     0
+  price 0.00 to 0.10              157 fills  $      325  fees     15  after fees      -20 = -6.08% of dollars, -0.49c a share  t -0.2 by market, -0.2 by day  est. maker rebate     0
+  price 0.10 to 0.40             3827 fills  $   25,068  fees    889  after fees      -32 = -0.13% of dollars, -0.03c a share  t -0.0 by market, -0.0 by day  est. maker rebate     0
+  price 0.40 to 0.60             5072 fills  $   60,076  fees  1,477  after fees   +1,708 = +2.84% of dollars, +1.43c a share  t +1.6 by market, +1.5 by day  est. maker rebate     0
+  price 0.60 to 0.90             5121 fills  $   85,800  fees  1,160  after fees   +1,050 = +1.22% of dollars, +0.88c a share  t +0.8 by market, +1.0 by day  est. maker rebate     0
+  price 0.90 to 1.00              329 fills  $    6,963  fees     29  after fees      +94 = +1.35% of dollars, +1.24c a share  t +0.7 by market, +1.2 by day  est. maker rebate     0
+  second 0 to 60                 2967 fills  $   36,424  fees    820  after fees     -407 = -1.12% of dollars, -0.57c a share  t -0.5 by market, -0.8 by day  est. maker rebate     0
+  second 60 to 120               2741 fills  $   31,662  fees    666  after fees   +1,085 = +3.43% of dollars, +1.76c a share  t +1.5 by market, +1.7 by day  est. maker rebate     0
+  second 120 to 180              2939 fills  $   35,548  fees    726  after fees     -290 = -0.82% of dollars, -0.42c a share  t -0.4 by market, -0.2 by day  est. maker rebate     0
+  second 180 to 240              3557 fills  $   44,140  fees    832  after fees     +766 = +1.74% of dollars, +0.91c a share  t +1.0 by market, +1.2 by day  est. maker rebate     0
+  second 240 to 285              2277 fills  $   30,205  fees    521  after fees   +1,636 = +5.42% of dollars, +2.82c a share  t +2.5 by market, +1.5 by day  est. maker rebate     0
+  second 285 to 300                25 fills  $      252  fees      6  after fees      +10 = +3.95% of dollars, +1.54c a share  t +0.2 by market, +0.3 by day  est. maker rebate     0
+per market: bought a median $261, 90th percentile $639; both sides in 94%; 76% of shares are an Up and a Down held together, at an average 1.0115 a pair; after fees +2.78 a market (sd 87), 1038 of 1870 above zero
+fill: median $4.80, 90th percentile $20.60. markets: median $45,303 traded each, $13.8M a day over 288 a day; the account is 0.68% of it
