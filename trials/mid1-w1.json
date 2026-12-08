@@ -1,0 +1,15 @@
+{
+  "strategy": "midwin",
+  "run": "mid1",
+  "version": "28b06ad1dc1fa7a8",
+  "tier": 0,
+  "start_ts": 1796765283,
+  "duration_s": 604800,
+  "baseline_equity": 1000.0,
+  "max_gap_s": 300,
+  "current_capital": 0.0,
+  "max_drawdown": null,
+  "scoring": "opened_in_window",
+  "id": "mid1-w1",
+  "service": "paper-trials"
+}
