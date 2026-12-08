@@ -38,7 +38,7 @@ The Railway reader uses the deployed service's authenticated read-only status en
 Paper trials, their reports and approvals are registry changes, made with `pmarb.pipeline` (see [Strategy records](#strategy-records)):
 
 ```bash
-export STATUS_URL=https://<paper-trials origin> STATUS_TOKEN=<its token>
+export STATUS_URL=https://<paper-trials origin> STATUS_TOKEN=<its token>   # or RAILWAY_LINKED_DIR=<dir linked to the Railway project>
 python -m pmarb.pipeline trial-start opt1-w3 opt1 --hours 72 --scoring opened_in_window
 python -m pmarb.pipeline trial-score opt1-w3          # after the window ends
 python -m pmarb.pipeline approve opt1-w3 --capital 100 --loss-limit 20

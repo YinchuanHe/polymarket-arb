@@ -10,8 +10,8 @@ from urllib.request import ProxyHandler, build_opener
 import pytest
 
 from pmarb.live_options import Journal, activate, authorize, export, qualify, units
-from pmarb.pipeline import (Checkout, Status, add, approve, live_trial_score, live_trial_start, promote, retune, stage,
-                            trial_score, trial_start)
+from pmarb.pipeline import (Checkout, Status, add, approve, live_trial_score, live_trial_start, paper_status, promote,
+                            retune, stage, trial_score, trial_start)
 from pmarb.registry import status_runs
 from pmarb.status import serve
 
@@ -143,6 +143,27 @@ def test_a_trial_needs_a_live_unhalted_run_of_that_record(repo, changes, message
         trial_start(c, FakeStatus(view), "opt1-w3", "opt1", "paper-trials", 72, "equity", 300, 2_000_000_000)
     with opened(repo) as c, pytest.raises(ValueError, match="not a record the paper service trades"):
         trial_start(c, FakeStatus(view), "run2-w1", "run2", "paper-trials", 72, "equity", 300, 2_000_000_000)
+
+
+def test_an_agent_reads_the_status_api_from_railway_when_it_has_no_token():
+    calls = []
+
+    def railway(command, **kwargs):
+        calls.append((command, kwargs["cwd"]))
+        out = json.dumps({"RAILWAY_PUBLIC_DOMAIN": "paper.example.app", "STATUS_TOKEN": "t" * 32, "OTHER": "x"})
+        return subprocess.CompletedProcess(command, 0, out, "")
+
+    status = paper_status("", "paper-trials", {"RAILWAY_LINKED_DIR": "/linked"}, railway)
+    assert (status.url, status.token) == ("https://paper.example.app", "t" * 32)
+    assert calls == [(["railway", "variable", "list", "--service", "paper-trials", "--environment", "production", "--json"],
+                      "/linked")]
+    given = paper_status("https://given", "paper-trials", {"STATUS_TOKEN": "s", "RAILWAY_LINKED_DIR": "/linked"}, railway)
+    assert (given.url, given.token, len(calls)) == ("https://given", "s", 1)  # what is set wins, and Railway is not asked
+    with pytest.raises(ValueError, match="RAILWAY_LINKED_DIR"):
+        paper_status("", "paper-trials", {}, railway)
+    failed = lambda command, **kwargs: subprocess.CompletedProcess(command, 1, "", "Unauthorized")
+    with pytest.raises(ValueError, match="could not read the paper-trials service's variables from Railway: Unauthorized"):
+        paper_status("", "paper-trials", {"RAILWAY_LINKED_DIR": "/linked"}, failed)
 
 
 def test_pages_that_cut_a_timestamp_in_two_are_refetched_whole():

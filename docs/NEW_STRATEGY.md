@@ -1,6 +1,6 @@
 # From a discovery to a paper trial
 
-How a new strategy gets from an idea to a scored paper trial, and who does each step. It is written for agents: a research agent that finds and tests the idea, and an operator agent that ships it to the paper service. One session may play both parts. The owner does only what needs the passkey: opening the scored window and anything that touches money.
+How a new strategy gets from an idea to a scored paper trial, and who does each step. It is written for agents: a research agent that finds and tests the idea, and an operator agent that ships it to the paper service. One session may play both parts. The owner does only what needs the passkey, which is anything that touches money.
 
 PR #63 (kind `optrisk`, records `risk1` and `stop1`) is the worked example throughout.
 
@@ -10,7 +10,7 @@ PR #63 (kind `optrisk`, records `risk1` and `stop1`) is the worked example throu
 | 2. Package for paper | Research agent | In the same PR: the kind (if new code is needed), the record files and the paper criteria |
 | 3. Merge and deploy | Operator agent | The code on the Hong Kong worker and on `paper-trials`; no live version changed |
 | 4. Add the records | Operator agent | The records in the registry at stage `paper`; `paper-trials` trades them within five minutes |
-| 5. Open the trial | Owner | Start trial on the portal, signed with the passkey, for the hours in the paper criteria |
+| 5. Open the trial | Operator agent | A trial of each record for the hours in the paper criteria, opened right after its first poll |
 | 6. Score | Hong Kong worker, then research agent | The worker's report, then the verdict on the paper criteria in `research/TRIALS.md` |
 | 7. Promote | Owner | Promote on the portal, only for a kind with a live runner |
 
@@ -71,13 +71,21 @@ A change that only adds records needs no deploy.
 python -m pmarb.pipeline add research/<study>/<id>.json      # one commit to the registry branch per record
 ```
 
-Within five minutes `paper-trials` logs `strategy <id> kind=<kind> running version=<version>` and starts writing equity. The record appears on the portal's Trials page under Strategies, with Start trial. Check its first equity rows there before handing over.
+Within five minutes `paper-trials` logs `strategy <id> kind=<kind> running version=<version>` and starts writing equity. The record appears on the portal's Trials page under Strategies, with Start trial. Check its first equity rows there, then open the trial.
 
-## 5. Open the trial (owner)
+## 5. Open the trial (operator agent)
 
-A trial pins a window of a paper run to the version the service reports, so that its evidence can later support a promotion. It is opened on the portal: Trials, the record's row under Strategies, Start trial, the hours from `PAPER.txt`, signed with the passkey. The worker records it in the registry. It opens only on a run that has polled in the last two minutes, and only one trial of a record can be open at a time. A record trades from its first poll, and positions it opened before the window are not scored, so open the trial soon after the record starts.
+A trial pins a window of a paper run to the version the service reports, so that its evidence can later support a promotion. A paper trial moves no money, so the operator agent opens it, as the owner decided on 2026-12-08:
 
-The operator agent ends its report to the owner with what to press, for example: Start trial on `risk1` and on `stop1`, 168 hours each, together.
+```bash
+RAILWAY_LINKED_DIR=<linked dir> python -m pmarb.pipeline trial-start <id>-w1 <id> --hours <hours from PAPER.txt>
+```
+
+`RAILWAY_LINKED_DIR` lets the command read `paper-trials`' status URL and token from Railway itself, so the token never passes through the agent. Number windows `<id>-w1`, `<id>-w2` and so on. The trial opens only on a run that has polled in the last two minutes, and only one trial of a record can be open at a time. Records that `PAPER.txt` compares open back to back.
+
+Open it as soon as the record's first poll is logged. A record trades from that poll, and positions opened before the window are not scored: `risk1` had already taken most of its loss budget when its trial opened 14 hours late.
+
+The owner can open the same trial on the portal with Start trial, signed with the passkey. A trial of a live tier, read from its journal, is the owner's alone.
 
 ## 6. Score (worker, then research agent)
 
