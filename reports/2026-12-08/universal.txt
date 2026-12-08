@@ -1,0 +1,132 @@
+Trials 34 and 35. Splitting the money over every mix and letting the winners grow (idea 35)
+2026-12-08. Plans: research/universal/PLAN.txt and PLAN_CONFIRM.txt, each committed before its numbers.
+Verdict by the plans' bars: FAIL, FAIL, FAIL. Idea 35 is dropped as a way to make money. One use is kept: see the end.
+
+Why it was run
+  A post the owner sent: do not choose between all in A and all in B. Give every split (1:9, 3:7, 5:5 ... all A)
+  an equal share of the money, and after each day's close let the splits that earned more hold more. This is a
+  published method from 1991 (Cover's universal portfolio). Its promise is to end close to the best fixed split
+  one could have picked with hindsight. It predicts nothing, so it can only earn what the things it holds earn.
+
+What was done
+  Part 1, the post's own setting. Daily prices of BTC, ETH, SOL and BNB on Binance, 2022-01-01 to 2026-12-07,
+  1,801 days, cash earning nothing. Three sets (BTC; BTC and ETH; all four; each with cash), every split in steps
+  of 10% (11, 66 and 1,001 candidates). Four rules: U, the post's; U5, leaning harder to winners; L, all the
+  money in the candidate that has grown most since the start; L30, all of it in the candidate that grew most
+  over the last 30 days. 0.1% of every dollar of coin traded.
+  Part 2, the same rules on our own markets: 33,917 five-minute Bitcoin markets (2026-08-09 to 2026-12-06),
+  A = Up and B = Down, at the prices of trial 26 and today's fee.
+  Trial 35: the one rule that was positive in part 1 (L30), unchanged, on the four years before (BTC, ETH and
+  BNB, 2018 to 2021) and on four other coins over the same years (XRP, DOGE, ADA, LTC).
+
+What came out
+  The post's rule, four coins: $1,000 became $877 in five years. Splitting equally and doing nothing clever
+  became $933; holding BTC $1,004; the best fixed split found with hindsight $1,188 (and half of that split is
+  cash). Against the equal split the rule was -0.10% a month (t -0.7). No month in 60 reached +50%.
+  The reason is in the prices: over these five years BTC ended where it started ($46,217 to $46,428), ETH fell
+  61% and SOL 64%. There was no split worth finding, and a rule that follows the best split cannot beat it.
+  On our five-minute markets the rule lost 2.80c on every dollar staked (t -7.3). Every split loses there
+  because buying both sides costs more than $1 (Up 0.505 and Down 0.528 with the fee), and the outcome is a
+  coin: Up won 49.5%. Moving money between two losing bets does not make a winning one.
+  L30 was the exception in part 1: $1,000 became $7,796 on four coins, +3.5% a month. In plain words it holds
+  whichever coin rose most in the last month, and cash when all fell. 2023 alone was +671%, mostly SOL; 2024 was
+  +7% while BTC doubled. At a cost of 0.5% a trade it drops to +0.7% a month.
+  Trial 35 did not confirm it. On 2018 to 2021 it beat the equal split by 1.08% a month (t +0.4) with the first
+  half below zero and a fall of 88% from a peak on the way. On the four other coins $1,000 became $153, against
+  $599 for the equal split. Over the 108 months of trial 34 and trial 35 together, t +1.7.
+
+What it means for $1,000 and $500 a month
+  $500 a month on $1,000 is +50% a month. The post's rule made -$2 a month. The best of the 14 cells, found
+  after the fact, made +$35 a month in the years it was chosen on and lost 85% of the money on other coins.
+  The rule is honest about what it is: a way to divide money, not a way to find an edge. Where the things being
+  divided have no edge, it has none.
+
+Where it could be used
+  Dividing money between our own strategies once two or more are proven on paper and live: give each a share,
+  let the shares follow results, with no judgement in it. That needs the strategies first, and each tier of
+  real money stays the owner's decision.
+
+Checks and corrections
+  Months were first measured from the last day of one month to the last day of the next, which left a one-day
+  month at the end of trial 35's first cell. They are now calendar months. No verdict changed; monthly
+  figures moved by 0.2% at most and three counts of months at +50% moved by one.
+  The figures at 0.25% and 0.5% a trade were looked at after trial 34 was read; they are not part of its bar.
+  The fee an exchange open to a US resident charges at this size was not looked up, since nothing passed.
+
+Tries: 12 cells on coins and 4 on our markets in trial 34, 2 in trial 35.
+
+Output of research/universal/backtest.py
+  Part 1. Coins, daily, 2022-01-01 to 2026-12-07, 0.1% of every dollar traded
+   BTC + cash: 11 candidates, 1801 days
+    equal split, daily         $1,000 ends at $   1,167; a month +0.3% ($+3 on $1,000); worst fall 40%; months at +50% or more: 0 of 60; cost $10
+    hold BTC                   $1,000 ends at $   1,004; a month +0.0% ($+0 on $1,000); worst fall 67%; months at +50% or more: 0 of 60; cost $1
+    best fixed split, hindsight $1,000 ends at $   1,167; a month +0.3% ($+3 on $1,000); worst fall 40%; months at +50% or more: 0 of 60; cost $10
+      (that split: BTC 50%, cash 50%)
+    rule U                     $1,000 ends at $   1,100; a month +0.2% ($+2 on $1,000); worst fall 43%; months at +50% or more: 0 of 60; cost $6; against the equal split a month -0.10% (t -1.0), halves -0.10% -0.10%
+      (mix on the last day: BTC 49%, cash 51%)
+    rule U5                    $1,000 ends at $     933; a month -0.1% ($-1 on $1,000); worst fall 51%; months at +50% or more: 0 of 60; cost $5; against the equal split a month -0.37% (t -0.9), halves -0.39% -0.36%
+      (mix on the last day: BTC 47%, cash 53%)
+    rule L                     $1,000 ends at $     866; a month -0.2% ($-2 on $1,000); worst fall 62%; months at +50% or more: 0 of 60; cost $18; against the equal split a month -0.50% (t -0.6), halves -0.31% -0.69%
+      (mix on the last day: BTC 40%, cash 60%)
+    rule L30                   $1,000 ends at $   2,338; a month +1.4% ($+14 on $1,000); worst fall 39%; months at +50% or more: 0 of 60; cost $252; against the equal split a month +1.16% (t +1.2), halves +1.79% +0.53%
+      (mix on the last day: BTC 0%, cash 100%)
+   BTC + ETH + cash: 66 candidates, 1801 days
+    equal split, daily         $1,000 ends at $     917; a month -0.1% ($-1 on $1,000); worst fall 52%; months at +50% or more: 0 of 60; cost $12
+    hold BTC                   $1,000 ends at $   1,004; a month +0.0% ($+0 on $1,000); worst fall 67%; months at +50% or more: 0 of 60; cost $1
+    hold ETH                   $1,000 ends at $     389; a month -1.6% ($-16 on $1,000); worst fall 74%; months at +50% or more: 1 of 60; cost $1
+    best fixed split, hindsight $1,000 ends at $   1,167; a month +0.3% ($+3 on $1,000); worst fall 40%; months at +50% or more: 0 of 60; cost $10
+      (that split: BTC 50%, ETH 0%, cash 50%)
+    rule U                     $1,000 ends at $     878; a month -0.2% ($-2 on $1,000); worst fall 52%; months at +50% or more: 0 of 60; cost $8; against the equal split a month -0.07% (t -0.7), halves -0.12% -0.03%
+      (mix on the last day: BTC 35%, ETH 27%, cash 38%)
+    rule U5                    $1,000 ends at $     766; a month -0.4% ($-4 on $1,000); worst fall 54%; months at +50% or more: 0 of 60; cost $4; against the equal split a month -0.30% (t -0.7), halves -0.51% -0.09%
+      (mix on the last day: BTC 38%, ETH 14%, cash 48%)
+    rule L                     $1,000 ends at $     826; a month -0.3% ($-3 on $1,000); worst fall 62%; months at +50% or more: 0 of 60; cost $19; against the equal split a month -0.17% (t -0.2), halves -0.31% -0.04%
+      (mix on the last day: BTC 40%, ETH 0%, cash 60%)
+    rule L30                   $1,000 ends at $   2,341; a month +1.4% ($+14 on $1,000); worst fall 47%; months at +50% or more: 0 of 60; cost $347; against the equal split a month +1.56% (t +1.3), halves +0.32% +2.80%
+      (mix on the last day: BTC 0%, ETH 0%, cash 100%)
+   BTC + ETH + SOL + BNB + cash: 1001 candidates, 1801 days
+    equal split, daily         $1,000 ends at $     933; a month -0.1% ($-1 on $1,000); worst fall 66%; months at +50% or more: 0 of 60; cost $19
+    hold BTC                   $1,000 ends at $   1,004; a month +0.0% ($+0 on $1,000); worst fall 67%; months at +50% or more: 0 of 60; cost $1
+    hold ETH                   $1,000 ends at $     389; a month -1.6% ($-16 on $1,000); worst fall 74%; months at +50% or more: 1 of 60; cost $1
+    hold SOL                   $1,000 ends at $     360; a month -1.7% ($-17 on $1,000); worst fall 95%; months at +50% or more: 5 of 60; cost $1
+    hold BNB                   $1,000 ends at $     896; a month -0.2% ($-2 on $1,000); worst fall 67%; months at +50% or more: 1 of 60; cost $1
+    best fixed split, hindsight $1,000 ends at $   1,188; a month +0.3% ($+3 on $1,000); worst fall 43%; months at +50% or more: 0 of 60; cost $14
+      (that split: BTC 20%, ETH 0%, SOL 10%, BNB 20%, cash 50%)
+    rule U                     $1,000 ends at $     877; a month -0.2% ($-2 on $1,000); worst fall 63%; months at +50% or more: 0 of 60; cost $14; against the equal split a month -0.10% (t -0.7), halves -0.17% -0.03%
+      (mix on the last day: BTC 21%, ETH 17%, SOL 18%, BNB 21%, cash 23%)
+    rule U5                    $1,000 ends at $     720; a month -0.5% ($-5 on $1,000); worst fall 60%; months at +50% or more: 0 of 60; cost $4; against the equal split a month -0.43% (t -0.8), halves -0.71% -0.15%
+      (mix on the last day: BTC 23%, ETH 10%, SOL 14%, BNB 21%, cash 33%)
+    rule L                     $1,000 ends at $     571; a month -0.9% ($-9 on $1,000); worst fall 66%; months at +50% or more: 0 of 60; cost $59; against the equal split a month -0.82% (t -0.6), halves -0.92% -0.72%
+      (mix on the last day: BTC 20%, ETH 0%, SOL 10%, BNB 10%, cash 60%)
+    rule L30                   $1,000 ends at $   7,796; a month +3.5% ($+35 on $1,000); worst fall 45%; months at +50% or more: 4 of 60; cost $1,593; against the equal split a month +3.54% (t +2.2), halves +4.00% +3.08%
+      (mix on the last day: BTC 0%, ETH 0%, SOL 0%, BNB 0%, cash 100%)
+   Part 1: FAIL (rule U on four coins against the equal split: -0.10% a month, t -0.7, halves -0.17% -0.03%)
+  
+  Part 2. Five-minute Bitcoin markets, A = Up and B = Down, fee at today's rate
+   33917 markets of 34276 with both prices, 120 days; Up won 49.5%; a share cost 0.505 for Up and 0.528 for Down with the fee
+    half on each side  profit per dollar staked -3.56% (t -31.3 by day), halves -3.56% -3.57%; share on Up from 50% to 50%, 50% on average
+    all on Up          profit per dollar staked -2.31% (t -4.5 by day), halves -0.98% -3.61%; share on Up from 100% to 100%, 100% on average
+    all on Down        profit per dollar staked -4.81% (t -8.9 by day), halves -6.13% -3.52%; share on Up from 0% to 0%, 0% on average
+    rule U             profit per dollar staked -2.80% (t -7.3 by day), halves -1.98% -3.61%; share on Up from 48% to 93%, 86% on average
+    rule U5            profit per dollar staked -2.49% (t -5.3 by day), halves -1.36% -3.60%; share on Up from 43% to 100%, 94% on average
+    rule L             profit per dollar staked -2.39% (t -4.8 by day), halves -1.10% -3.63%; share on Up from 10% to 100%, 97% on average
+    rule L30           profit per dollar staked -2.31% (t -5.4 by day), halves -1.25% -3.33%; share on Up from 10% to 100%, 81% on average
+   Part 2: FAIL (rule U: -2.80% per dollar staked, t -7.3, halves -1.98% -3.61%)
+
+Output of research/universal/confirm.py
+  Trial 34 again, four coins 2022 to 2026 at 0.1%: against the equal split a month +3.54% (t +2.2)
+  A. BTC + ETH + BNB + cash, 2018-01-01 to 2022-01-01 (the last price), 1461 days
+    cost 0.10% a trade: $1,000 ends at $17,567 (equal split $10,445); a month +6.2%; worst fall 88%; cost $1,384; against the equal split a month +1.08% (t +0.4), halves -1.68% +3.85%
+      by year: 2018 -71%, 2019 +95%, 2020 +330%, 2021 +635%
+      equal split by year: 2018 -47%, 2019 +58%, 2020 +216%, 2021 +297%
+      holding BTC: $1,000 ends at $3,370; days in cash 23%; days the mix changed 360
+    cost 0.25% a trade: $1,000 ends at $11,736 (equal split $10,144); a month +5.3%; worst fall 89%; cost $2,478; against the equal split a month +0.30% (t +0.1), halves -2.54% +3.14%
+    cost 0.50% a trade: $1,000 ends at $5,982 (equal split $9,661); a month +3.8%; worst fall 91%; cost $2,876; against the equal split a month -1.00% (t -0.4), halves -3.97% +1.97%
+  B. XRP + DOGE + ADA + LTC + cash, 2022-01-01 to 2026-12-07 (the last price), 1801 days
+    cost 0.10% a trade: $1,000 ends at $153 (equal split $599); a month -3.1%; worst fall 92%; cost $158; against the equal split a month -2.27% (t -1.0), halves -3.26% -1.28%
+      by year: 2022 -67%, 2023 -10%, 2024 +287%, 2025 -80%, 2026 -35%
+      equal split by year: 2022 -51%, 2023 +55%, 2024 +115%, 2025 -30%, 2026 -48%
+      holding BTC: $1,000 ends at $1,005; days in cash 30%; days the mix changed 495
+    cost 0.25% a trade: $1,000 ends at $83 (equal split $580); a month -4.1%; worst fall 94%; cost $305; against the equal split a month -3.23% (t -1.4), halves -4.31% -2.16%
+    cost 0.50% a trade: $1,000 ends at $30 (equal split $550); a month -5.7%; worst fall 98%; cost $423; against the equal split a month -4.85% (t -2.0), halves -6.05% -3.64%
+  Trial 35: FAIL (A: +1.08% a month against the equal split, t +0.4, halves -1.68% +3.85%; with trial 34's months, 108 in all, t +1.7)

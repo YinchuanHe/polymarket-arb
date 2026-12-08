@@ -1,0 +1,47 @@
+Trial 34. Splitting the money over every mix and letting the winners grow (idea 35)
+Plan written 2026-12-08, before any number was computed.
+
+Why
+  A post the owner sent: do not choose between all in A and all in B. Treat every split (1:9, 3:7, 5:5 ... all A)
+  as a candidate with an equal share of the money at the start; after each day's close the candidates that earned
+  more hold more of the money the next day. Nothing is predicted and nothing is tuned by hand.
+  This is a published method (Cover, "Universal portfolios", 1991). Its promise is that in the long run it earns
+  close to the best fixed split one could have picked with hindsight. It is a way of dividing money between
+  things, so it can only earn what the things themselves earn. It is run rather than argued about.
+
+Part 1. Coins, daily (the post's own setting)
+  Prices: Binance 15-minute bars of BTC, ETH, SOL and BNB against USDT, 2022-01-01 to 2026-12-07. One price a day,
+  the open of the 00:00 UTC bar (the last close before it where that bar is missing). Cash earns nothing.
+  Three sets: BTC + cash; BTC + ETH + cash; BTC + ETH + SOL + BNB + cash.
+  Candidates: every split of the set in steps of 10% (11, 66 and 1,001 of them), each put back to its split daily.
+  Rules
+    U (primary, the post's rule): each candidate starts with an equal share and keeps what it earns. The money
+       held in each coin is the sum over candidates.
+    U5: the same, but a candidate's share goes with its growth so far to the 5th power (leans harder to winners).
+    L:  all the money follows the one candidate that has grown most since the start.
+    L30: all the money follows the candidate that grew most over the last 30 days.
+  Candidates are scored before costs. The money pays 0.1% of every dollar of coin bought or sold (Binance's
+  ordinary taker fee), on what it actually trades each day.
+  Beside them, with the same cost: holding BTC; the set split equally and put back daily (the mix rule U starts
+  from); and the best fixed split found with hindsight, which nobody could have picked in advance.
+  Pass, for U on the four coins: over calendar months, the rule's growth minus the equal split's is above zero
+  with t of 3 or more, and above zero in each half of the period. Printed for every cell: $1,000 at the end,
+  the average month in percent and in dollars on $1,000, the worst fall from a peak, the number of months at or
+  above +50% (the owner's goal is $500 a month on $1,000), and the cost paid.
+  Tries: 3 sets x 4 rules = 12 cells, one primary.
+
+Part 2. The same rule on our own markets (secondary)
+  The 34,276 five-minute Bitcoin markets of trial 26 (2026-08-09 to 2026-12-06), in time order. A is Up, B is Down.
+  Candidates: put a share f of the stake on Up and the rest on Down, f = 0, 0.1 ... 1. Every market each candidate
+  stakes 2% of its own money at the prices of trial 26 (first taker buy of each side 2 to 10 seconds after the
+  start) plus the fee at today's rate (0.05 x price x (1 - price) a share). Markets missing either price are
+  skipped. Rules U, U5, L and L30 as above (L30 = the last 30 days of markets).
+  Pass, for U: profit per dollar staked above zero, t of 3 or more clustered by UTC day, above zero in both
+  halves. Beside it: staking half on each side, all on Up, all on Down.
+  Tries: 4 cells, one primary.
+
+What each result would mean
+  A pass in part 1 would make it a way to hold coins, not a Polymarket strategy; the monthly dollars say whether
+  that is worth $1,000 of ours. A pass in part 2 would go to a paper trial. Whatever the result, the rule has one
+  use the post does not mention: dividing money between our own strategies once two or more are proven, which
+  needs proven strategies first and the owner's approval of each tier.
