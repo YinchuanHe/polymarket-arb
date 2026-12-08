@@ -6,7 +6,7 @@ start of the window could really be bought at.
 Takes every STEP-th window of the last DAYS days. Writes WORKDIR/OUT (opens.json): per market the start
 time, the outcome, the fee rate and its taker trades from a minute before the start to KEEP seconds after
 it (900, the whole window, by default) as [seconds from start, 1 if the taker ended up longer Up else 0,
-price of Up implied, dollars].
+price of Up implied, dollars]. KEEP may also be ranges of seconds such as -60:12,55:72 to keep only those.
 """
 import json
 import sys
@@ -33,7 +33,7 @@ def get(url, params):
     return None
 
 
-def market(start, keep=900, slug="btc-updown-15m"):
+def market(start, keep=((-60, 900),), slug="btc-updown-15m"):
     events = get(GAMMA, {"slug": f"{slug}-{start}"})
     if not events:
         return None
@@ -60,13 +60,14 @@ def market(start, keep=900, slug="btc-updown-15m"):
     fee = m.get("feeSchedule") or {}
     return {"start": start, "up": prices[0] == "1", "volume": float(m.get("volume") or 0),
             "fee": [fee.get("rate"), fee.get("exponent")] if m.get("feesEnabled") else [0, 1],
-            "trades": sorted(r for r in rows if -60 <= r[0] <= keep)}
+            "trades": sorted(r for r in rows if any(lo <= r[0] <= hi for lo, hi in keep))}
 
 
 def main():
     work = Path(sys.argv[1])
     days, step = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else (40, 7)
-    keep, out = (int(sys.argv[4]), sys.argv[5]) if len(sys.argv) > 5 else (900, "opens.json")
+    keep, out = (sys.argv[4], sys.argv[5]) if len(sys.argv) > 5 else ("900", "opens.json")
+    keep = [tuple(int(v) for v in part.split(":")) for part in keep.split(",")] if ":" in keep else [(-60, int(keep))]
     slug, window = (sys.argv[6], int(sys.argv[7])) if len(sys.argv) > 7 else ("btc-updown-15m", 900)
     last = (int(time.time()) // window - 2 - 900 // window) * window
     starts = list(range(last - days * 86400, last, window * step))
