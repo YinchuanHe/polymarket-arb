@@ -12,8 +12,8 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).parent.parent / "gp15"))
+sys.path.insert(0, str(Path(__file__).parent))  # first, so that backtest is this folder's
 from backtest import CHECKS, MARGIN, prices  # noqa: E402
 from pull_opens import market as pull_market  # noqa: E402
 
