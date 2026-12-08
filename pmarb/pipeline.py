@@ -17,8 +17,10 @@ a live tier starts only when the operator activates it on the execution host (pm
     python -m pmarb.pipeline promote opt1 --capital 100 --loss-limit 20 --reason "..."   # the owner, without a trial
 
 trial-start and trial-score read the paper service named by --service through its status API at
---status-url (default $STATUS_URL), with $STATUS_TOKEN. trial-score keeps the evidence it assessed under
-data/trials/<trial>/. --dry-run prints the change instead of pushing it.
+--status-url (default $STATUS_URL), with $STATUS_TOKEN. With either unset and $RAILWAY_LINKED_DIR naming a
+directory linked to the Railway project, they read the service's domain and token from its Railway variables
+instead, so an agent can open a paper trial without handling the token. trial-score keeps the evidence it
+assessed under data/trials/<trial>/. --dry-run prints the change instead of pushing it.
 
 A live record's next tier rests on a trial of its running tier, read from its journal on the execution
 host. `deploy/hk-worker/azure/worker.py export opt1` saves the journal's tier and equity, and --journal
@@ -109,7 +111,8 @@ class Status:
 
     def __init__(self, url: str, token: str, opener=None):
         if not url or not token:
-            raise ValueError("set --status-url (or $STATUS_URL) and $STATUS_TOKEN for the paper service")
+            raise ValueError("set --status-url (or $STATUS_URL) and $STATUS_TOKEN for the paper service, "
+                             "or $RAILWAY_LINKED_DIR to read them from Railway")
         self.url, self.token = url.rstrip("/"), token
         self.opener = opener or build_opener(ProxyHandler())
 
@@ -144,6 +147,21 @@ def record_json(record: Record) -> dict:
     if record.note:
         raw["note"] = record.note
     return raw
+
+
+def paper_status(url: str, service: str, env=os.environ, run=subprocess.run) -> Status:
+    """The paper service's status API, from --status-url and $STATUS_TOKEN, or else from the service's Railway
+    variables when $RAILWAY_LINKED_DIR is set. The token stays in this process."""
+    token, linked = env.get("STATUS_TOKEN", ""), env.get("RAILWAY_LINKED_DIR", "")
+    if not (url and token) and linked:
+        done = run(["railway", "variable", "list", "--service", service, "--environment", "production", "--json"],
+                   cwd=linked, capture_output=True, text=True)
+        if done.returncode:
+            raise ValueError(f"could not read the {service} service's variables from Railway: {done.stderr.strip()[-200:]}")
+        variables = json.loads(done.stdout)
+        url = url or f"https://{variables['RAILWAY_PUBLIC_DOMAIN']}"
+        token = token or variables["STATUS_TOKEN"]
+    return Status(url, token)
 
 
 def add(checkout: Checkout, raw: dict, dry_run: bool = False) -> str:
@@ -494,14 +512,14 @@ def main() -> None:
             elif args.command == "trial-start":
                 if args.max_drawdown is not None:
                     raise ValueError("--max-drawdown is for a live tier's trial, with --journal")
-                status = Status(args.status_url, os.environ.get("STATUS_TOKEN", ""))
+                status = paper_status(args.status_url, args.service or "paper-trials")
                 commit = trial_start(checkout, status, args.trial, args.run, args.service or "paper-trials", args.hours,
                                      args.scoring or "opened_in_window", args.max_gap, now, args.dry_run)
             else:
                 if args.journal:
                     report, commit = live_trial_score(checkout, args.journal, args.trial, now, args.evidence, args.dry_run)
                 else:
-                    status = Status(args.status_url, os.environ.get("STATUS_TOKEN", ""))
+                    status = paper_status(args.status_url, "paper-trials")
                     report, commit = trial_score(checkout, status, args.trial, now, args.evidence, args.dry_run)
                 print(json.dumps(report, indent=2))
                 if report["status"] == "pending":
