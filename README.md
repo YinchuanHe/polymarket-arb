@@ -38,7 +38,7 @@ The Railway reader uses the deployed service's authenticated read-only status en
 Paper trials, their reports and approvals are registry changes, made with `pmarb.pipeline` (see [Strategy records](#strategy-records)):
 
 ```bash
-export STATUS_URL=https://<paper-trials origin> STATUS_TOKEN=<its token>
+export STATUS_URL=https://<paper-trials origin> STATUS_TOKEN=<its token>   # or RAILWAY_LINKED_DIR=<dir linked to the Railway project>
 python -m pmarb.pipeline trial-start opt1-w3 opt1 --hours 72 --scoring opened_in_window
 python -m pmarb.pipeline trial-score opt1-w3          # after the window ends
 python -m pmarb.pipeline approve opt1-w3 --capital 100 --loss-limit 20
@@ -171,9 +171,11 @@ It polls over REST every 20 seconds, so it reacts slower than a live bot would. 
 
 A second kind on the same signal, `optrisk` (`pmarb/risk.py`), sizes by a loss budget instead of fixed stakes and a direction cap. Each entry may lose `risk_share` of the budget (`stop_loss`), and what is open plus what has been lost since the start may not pass `book_share` of it. A position counts its whole cost, or with a stop (`stop_frac` below 1) the stop's share plus `gap_frac`, the allowance for a fill under the stop; a stopped position is sold at the bid and its market is left alone for `stop_cooldown_s`. `max_hours_left` keeps entries to markets that end within that many hours (0 is no limit). It imports the options rule's signal and exit from `pmarb/taker.py` and changes nothing there, so `opt1`'s version is the same. Trial 28 found no stop that beats selling at fair value (`reports/2026-12-08/opt-stops.txt`). The proposed records are [`research/opt_stops/risk1.json`](research/opt_stops/risk1.json) (no stop) and [`stop1.json`](research/opt_stops/stop1.json) (a 20% stop, to measure the gap on real books); add one with `python -m pmarb.pipeline add`. The kind is paper only: it has no live runner (see [the pipeline handoff](docs/PIPELINE.md#loss-budget-options-kind)).
 
+A fifth paper strategy, kind `midwin` (`pmarb/midwindow.py`), bets inside the window of 5-minute Bitcoin markets (trial 27). At 60, 120, 180 and 240 seconds in, a model on Binance prices to the second gives the chance of Up; where that beats the ask of a side plus the fee by `margin`, `stake_usd` of that side is bought on paper at the ask shown `fill_delay_s` after the chance was ready, and held to resolution. The gain in the backtest is being about a second ahead of the book, so the 20-second poll is of no use to it: the runner listens to Binance's stream on a thread of its own and `step()` only records equity. Each bet logs the asks it saw for `watch_s`, so the cost of a tenth of a second can be read from `fills.jsonl`. The models are data (`pmarb/midwindow_model.json`, written by `research/mid_window/export_model.py`) and part of the version. It is paper only. The proposed record is [`research/mid_window/mid1.json`](research/mid_window/mid1.json), with its criteria in [`PAPER.txt`](research/mid_window/PAPER.txt).
+
 ### Strategy records
 
-A strategy is a kind plus a record. The kind is code, registered in `pmarb/registry.py`: its parameter type, its paper runner, the modules whose source decides its behaviour, and for a kind that can trade live, the modules that execute it (`options`, `optrisk`, `farm`, `spread`). The record is data: one JSON file in the `strategies/` folder of the [`registry` branch](https://github.com/YinchuanHe/polymarket-arb/tree/registry), named after its id:
+A strategy is a kind plus a record. The kind is code, registered in `pmarb/registry.py`: its parameter type, its paper runner, the modules whose source decides its behaviour, and for a kind that can trade live, the modules that execute it (`options`, `optrisk`, `midwin`, `farm`, `spread`). The record is data: one JSON file in the `strategies/` folder of the [`registry` branch](https://github.com/YinchuanHe/polymarket-arb/tree/registry), named after its id:
 
 ```json
 {"id": "opt1", "kind": "options", "stage": "paper", "aliases": ["options"], "params": {"edge_in": 0.05, "...": "every parameter"}}

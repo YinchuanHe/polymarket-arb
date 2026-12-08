@@ -1,7 +1,7 @@
 Trial 27. Buying during the window of 5-minute Bitcoin markets (idea 31, the owner's)
 2026-12-08. Plan: research/mid_window/PLAN.txt, committed before the checkpoint trades were pulled.
 Verdict by the plan's bar: PASS. Not yet a result about money: two checks made afterwards show the whole gain
-depends on buying within about one second of the Binance price the model saw.
+depends on buying at about the moment of the last Binance price the model saw.
 
 Why it was run
   Trials 23 to 26 bet only in the first seconds of a market. The owner pointed out that the price of Up and Down
@@ -40,14 +40,16 @@ What was found
      live markets: a price change is stamped a median 0.3 seconds after it is first seen on the order-book
      service, where a stamp with no delay would read about -0.5. So trades are stamped about one second late,
      and one in ten more than two seconds late (173 matched changes; the tails are mismatches of the method).
-     The cost used in the test, "stamped 2 to 10 seconds after", was therefore matched from about 1 second after.
+     The cost used in the test, "stamped 2 to 10 seconds after", was therefore matched from about 1 second after
+     the checkpoint, and the model's last Binance second also closes 1 second after it (corrected 2026-12-08: an
+     earlier wording here put the buy a second after the data).
 
 What this means
-  The test bought about one second after the Binance second the model last saw, and that one second is the whole
-  gain. Buying two seconds after gives nothing that can be told from zero; three or more loses. This is a race:
+  The test's buys begin at about the moment its Binance data ends, and the gain does not outlast the next second:
+  buying about a second later leaves +0.25c, which cannot be told from zero, and three or more loses. This is a race:
   the people selling to us in that second are the ones who have not yet moved their quotes, and the people who
-  win it now are programs built for speed. Whether we can be inside one second, at the prices in this test,
-  cannot be read from history. It can be measured live, for free.
+  win it now are programs built for speed. Whether the prices in this test are still there a few tenths of a
+  second after the data, which is the best we can do, cannot be read from history. It can be measured live, for free.
 
 Next
   A live shadow run (no orders, no money): at each checkpoint take Binance's price, compute the model's chance,
