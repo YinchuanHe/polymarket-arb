@@ -1,5 +1,6 @@
-Trial 27. Stops and risk-based sizing for the options rule (the owner's brief of 2026-12-08)
+Trial 28. Stops and risk-based sizing for the options rule (the owner's brief of 2026-12-08)
 Plan written 2026-12-08, before any exit of any signal was computed.
+(Numbered 27 when written. Another trial took that number on the same day, so it is 28 in the trial log.)
 
 Why
   opt1 has no per-position stop, so its live sizing reserves every position as a total loss, and it caps what sits

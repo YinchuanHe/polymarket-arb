@@ -22,5 +22,5 @@
     "stop_frac": 0.2,
     "stop_loss": 200.0
   },
-  "note": "risk1 with a stop 20% below the entry price and 26% of the stake for the gap. Trial 27's stop, which failed there; run beside risk1 to measure the gap on a real book."
+  "note": "risk1 with a stop 20% below the entry price and 26% of the stake for the gap. Trial 28's stop, which failed there; run beside risk1 to measure the gap on a real book."
 }

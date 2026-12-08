@@ -5,10 +5,10 @@ What runs
   Two records of kind optrisk (pmarb/risk.py) on paper-trials, each with $1,000 of paper cash and a $200 loss
   budget, over the same window. Both take opt1's signals (edge above 5c after the fee) and sell at fair value.
   risk1  No stop. $10 a signal, at most two a market. Open cost plus the losses since the start may not pass $160.
-         No cap on one direction. This is the candidate: trial 27 found nothing better than opt1's exit.
+         No cap on one direction. This is the candidate: trial 28 found nothing better than opt1's exit.
   stop1  The same with a stop: a position is sold when its bid is 20% under its average entry price. A position
-         counts 46% of its cost against the $160 (the 20% stop plus trial 27's gap allowance of 26%), so a signal
-         is $21.74 and up to $348 can be open. This is the challenger. Trial 27 says it loses to risk1; the trial
+         counts 46% of its cost against the $160 (the 20% stop plus trial 28's gap allowance of 26%), so a signal
+         is $21.74 and up to $348 can be open. This is the challenger. Trial 28 says it loses to risk1; the trial
          could not see a real book at the moment of a stop, and this run can.
   opt1 is live and is not part of this. Nothing here changes it.
 
@@ -27,7 +27,7 @@ stop1 passes when all of these hold
   1. The same two conditions.
   2. At least 15 stops filled (rows of data/paper/stop1/stops.jsonl in the window). Fewer is no verdict on the stop.
   3. The gap allowance held: no more than one stopped position in ten lost more than 46% of its cost
-     (loss_share above 0.46 in stops.jsonl). The allowance was set at the 95th percentile of trial 27.
+     (loss_share above 0.46 in stops.jsonl). The allowance was set at the 95th percentile of trial 28.
   4. Its profit on positions opened in the window is above risk1's. Both have the same loss budget, so this is
      the comparison per dollar of risk. A stop that does not beat the control has no case.
 

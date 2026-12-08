@@ -23,7 +23,7 @@ out at fair value or better. What differs is how much is bought, and that a posi
 A stop limits the loss only where a bid exists. If every stop failed and every position went to zero the loss
 would be the whole cost, book_share * stop_loss / (stop_frac + gap_frac), not the budget.
 
-It places no orders. Trial 27 (research/opt_stops) tested stops on executed prices and they failed: on the
+It places no orders. Trial 28 (research/opt_stops) tested stops on executed prices and they failed: on the
 same entries a stop earned about five points less per dollar staked than the exit at fair value, and its fills
 landed far enough below it that the larger stake did not earn that back. The record without a stop is the
 candidate; a record with one runs beside it to measure the gap on a real book. Each stop logs the price it

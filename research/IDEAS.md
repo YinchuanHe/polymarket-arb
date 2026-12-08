@@ -53,13 +53,14 @@ Status is one of: unscreened, screening, to backtest, dropped (with the reason),
 | # | Idea | What the screen found | Plan |
 |---|---|---|---|
 | 25 | Resting orders several cents from the midpoint, filled only by sweeps | After a one-minute move of 5c or more the midpoint gives back 2.0c in 30 minutes and 3.2c in two hours (t −3.7, −4.4; 260 moves in 69 busy markets). A midpoint is not a price, so it may be the book refilling | Replay on the archived order books with `research/replay`: one distance, one exit rule, written first |
+| 31 | Buying during the window of 5-minute Bitcoin markets when a model on per-second Binance prices disagrees with the price (the owner, 2026-12-08) | Trial 27 passed its written bar: +1.27c a share on 23,540 bets, t 3.8, both halves. The gain is one second of timing: +0.25c with data a second older, a loss from three seconds. `reports/2026-12-08/mid-window.txt` | Live shadow run, no orders: the real ask when our signal is ready and one and two seconds later, against the price the test assumed. Within half a cent: paper trial. A cent or more worse: dropped |
 
 ## In paper
 
 | Strategy | Run | Since | Note |
 |---|---|---|---|
 | Option-implied value on crypto targets (trial 15) | `paper-trader / opt1` | 2026-12-01 | Decision 2026-12-09 |
-| The options rule sized by a loss budget, without and with a 20% stop (trial 27) | `paper-trials / risk1`, `stop1` | Not started: the operator adds the records | Criteria in `opt_stops/PAPER.txt`. The backtest found no stop that beats `opt1`'s exit |
+| The options rule sized by a loss budget, without and with a 20% stop (trial 28) | `paper-trials / risk1`, `stop1` | Not started: the operator adds the records | Criteria in `opt_stops/PAPER.txt`. The backtest found no stop that beats `opt1`'s exit |
 
 ## Dropped at the screen or parked
 

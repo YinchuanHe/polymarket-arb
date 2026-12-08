@@ -1,4 +1,4 @@
-"""The markets of trial 13 again, without their hourly price paths, which trial 27 does not use.
+"""The markets of trial 13 again, without their hourly price paths, which trial 28 does not use.
 
 Same events, same filter and same fields as research/crypto_targets/collect.py, and the same hourly Bitcoin
 and volatility-index files. Writes WORK/markets.jsonl, WORK/btc.json and WORK/dvol.json. Then run

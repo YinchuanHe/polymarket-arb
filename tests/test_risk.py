@@ -180,5 +180,5 @@ def test_the_proposed_records_are_valid_and_differ_only_in_the_stop():
     a, b = (Record(r["id"], r["kind"], r["stage"], r["params"]) for r in (risk1, stop1))
     assert (a.id, b.id, a.kind, b.kind, a.stage, b.stage) == ("risk1", "stop1", "optrisk", "optrisk", "paper", "paper")
     assert {k for k in a.params if a.params[k] != b.params[k]} == {"stop_frac", "gap_frac"}
-    assert a.config.risk_per_dollar == 1 and math.isclose(b.config.risk_per_dollar, 0.46)  # trial 27's P20 and its gap
+    assert a.config.risk_per_dollar == 1 and math.isclose(b.config.risk_per_dollar, 0.46)  # trial 28's P20 and its gap
     assert math.isclose(a.config.stake_usd, 10) and math.isclose(b.config.stake_usd, 10 / 0.46)

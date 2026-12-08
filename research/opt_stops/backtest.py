@@ -1,4 +1,4 @@
-"""Trial 27: the options rule's entries (trial 13) with a stop, on executed prices. Plan in PLAN.txt, written first.
+"""Trial 28: the options rule's entries (trial 13) with a stop, on executed prices. Plan in PLAN.txt, written first.
 
 Usage: backtest.py WORK, where WORK holds markets.jsonl, trades.jsonl, btc_min.json and dvol.json as
 research/crypto_targets/collect.py and collect_trades.py write them.

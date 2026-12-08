@@ -22,5 +22,5 @@
     "stop_frac": 1.0,
     "stop_loss": 200.0
   },
-  "note": "The options rule sized by a loss budget: no stop, no cap on one direction. Trial 27's candidate."
+  "note": "The options rule sized by a loss budget: no stop, no cap on one direction. Trial 28's candidate."
 }
