@@ -67,3 +67,27 @@ Scripts and outputs
   research/screens/cross_venue_books.py    the sweeps, one JSON line per pair per sweep
   research/screens/cross_venue_report.py   episodes, sizes, returns, the bar
   reports/2026-12-09/cross-venue.txt
+
+Changed on 2026-12-09, before the first sweep (02:07 UTC)
+  The only book reads before this were about 100 pair reads in tests of the scripts, looked at for format.
+  1. Polymarket US's public gateway is behind Cloudflare. Its per-market endpoints (book, bbo) refuse more than
+     about 5 calls in 10 seconds from one address, so a per-market sweep at 20 a second is impossible. Its market
+     listing takes about one call a second and returns the best YES bid and ask, without sizes, of up to 100 named
+     markets per call. Listings are cached for 30 seconds, so every call carries a fresh parameter; checked against
+     the book, a fresh listing matched it except on a game in play that was moving.
+     So the collector runs two loops. Tops: every 20 seconds, games from 12 hours before the start to 5 hours after
+     it, plus a rotating slice of 400 of the other pairs; the listing call and the polymarket.com books call for
+     each 100 pairs fire together (median gap 0.1 s). Depth: one pair every 3 seconds, both full books together;
+     three reads in four go to the pair whose tops cross by the most, the fourth goes to a game drawn at random.
+  2. An episode is found and timed on the tops (sweeps 20 seconds apart). Its size and its edge after fees are
+     taken from the best depth read inside it; an episode with no depth read counts nothing towards the money. The
+     random census reads tell how many crossings the tops miss.
+  3. Bar point 3 becomes: the median episode lasts 60 seconds or more (the same intent: a poller of about a minute
+     could take it).
+  4. Fees: docs.polymarket.us/fees confirms 0.0695 for every API taker trade (0.11 to 0.0695 by volume in the app;
+     the markets' feeCoefficient field shows 0.11). The bar uses 0.0695; the result at 0.11 is reported beside it.
+  5. Games are excluded where the polymarket.com question still names a day more than 36 hours from the start (a
+     rescheduled match, which the venues may settle differently). 18 were.
+  6. Futures and the rest: a US question is a candidate only against its best-scoring polymarket.com event. The
+     families that pass the hand check are added to the running collector, so their window is shorter.
+  Audit of game pairs: 50 drawn at random, all 50 the same contract with YES on the same side.
