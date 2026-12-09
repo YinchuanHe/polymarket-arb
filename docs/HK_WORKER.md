@@ -113,3 +113,25 @@ python3 deploy/hk-worker/azure/worker.py start opt1
 ```
 
 `activate` refuses while the strategy runs. For a higher tier it uploads nothing: the worker reads its own journal, checks that those rows are the ones whose digest the registry's report recorded, assesses them again, and carries the book's cash and positions into the new tier, topping its allocation up to the new capital from the wallet's unallocated cash.
+
+## US worker: Azure East US
+
+A second VM trades nothing yet. It is the execution host for [Polymarket US](https://docs.polymarket.us) (`api.polymarket.us`), the US exchange, which is separate from polymarket.com: it has its own markets, its own account with identity verification, and API keys instead of a wallet. `polytrading-us-worker` runs in resource group `polytrading-us` (Azure East US, Virginia). It is a `Standard_D1pls_v7` Arm VM (East US offers no B-series), about $32 a month plus its static IP and disk, with Ubuntu 24.04. SSH is allowed from one operator IP only. It has its own SSH key (`~/.ssh/polytrading_us_azure`) and pinned host keys (`~/.ssh/polytrading_us_known_hosts`).
+
+```bash
+WORKER=us deploy/hk-worker/azure/provision.sh                 # create the VM (re-runnable)
+python3 deploy/hk-worker/azure/worker.py --worker us pin
+python3 deploy/hk-worker/azure/worker.py --worker us allow-my-ip
+python3 deploy/hk-worker/azure/worker.py --worker us deploy   # ship committed HEAD; starts no monitor
+python3 deploy/hk-worker/azure/worker.py --worker us install-key
+python3 deploy/hk-worker/azure/worker.py --worker us status   # the key, and the account's balances read from the VM
+```
+
+The owner makes the API key at polymarket.us/developer, which shows the secret once, and pastes its key ID and secret into the operator machine's `.env` (ignored by Git) as `POLYMARKET_US_KEY_ID` and `POLYMARKET_US_SECRET_KEY`. `install-key` checks their format, installs them as `/etc/polytrading/polymarket-us.env` (root, 0600) without printing them, and runs `pmarb.polymarket_us check` on the VM as the `polytrading` user. The check signs a read of `/v1/account/balances` with the key (Ed25519, over the millisecond timestamp, the method and the path) and prints the cash balance and buying power. Anyone with the key can trade the account. Revoke it at polymarket.us/developer if it may have leaked.
+
+The key was installed on 2026-12-07, and its first authenticated request, made from the VM, read the account's balances. On 2026-12-09 the VM was deleted by mistake, while nothing in the repository yet said what it was for, and rebuilt the same day with these commands from the same SSH key and the same API key; the check passed from its new address. It is kept for trading price differences between polymarket.com and Polymarket US on the same events (idea 35 in [`research/IDEAS.md`](../research/IDEAS.md)), so do not remove it because it trades nothing yet.
+
+What the US worker does not have yet:
+
+- **A portal heartbeat.** The portal accepts one worker's heartbeat (`PORTAL_WORKER_ID`, `PORTAL_WORKER_TOKEN`), the Hong Kong worker's, so the US worker runs no monitor. It must not reuse the Hong Kong worker's ID or token.
+- **A live runner.** `pmarb.live_options` trades polymarket.com's CLOB through its SDK. Polymarket US has different markets and order types, and its own API, so a strategy needs a broker for it, and evidence from Polymarket US markets, before it can be activated there. `worker.py --worker us` refuses `activate`, `start` and the other live commands.
