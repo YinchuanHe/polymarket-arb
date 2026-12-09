@@ -37,7 +37,8 @@ US = "https://gateway.polymarket.us/v1"
 PM_BOOKS = "https://clob.polymarket.com/books"
 LIST_GAP, BOOK_GAP = 1.2, 3.0  # seconds between Polymarket US listing calls, and between per-market calls
 CHUNK, COLD_SLICE, SWEEP_MIN = 100, 400, 20.0
-LEVELS, HEARTBEAT, REREAD = 10, 300.0, 20.0
+LEVELS, HEARTBEAT, REREAD, RESTING = 10, 300.0, 20.0, 300.0  # a crossing paying under $0.50 waits RESTING seconds
+US_TAKER, CAP = 0.0695, 500.0
 HOUR = 3600
 
 
@@ -100,6 +101,28 @@ def pm_books(tokens, errors):
     return time.time(), {}
 
 
+def locked(bids, asks, bid_fee, ask_fee, cap=CAP):
+    """Buy YES up the asks on one venue and NO against the bids on the other while each further share still pays
+    after both taker fees (fee(p) = rate x p(1-p)), at most cap dollars a leg. Returns (profit, shares)."""
+    i = j = 0
+    used_a = used_b = profit = shares = spent_yes = spent_no = 0.0
+    while i < len(asks) and j < len(bids):
+        (a, size_a), (b, size_b) = asks[i], bids[j]
+        edge = b - a - ask_fee * a * (1 - a) - bid_fee * b * (1 - b)
+        if edge <= 0:
+            break
+        q = min(size_a - used_a, size_b - used_b, (cap - spent_yes) / a if a > 0 else cap, (cap - spent_no) / (1 - b) if b < 1 else cap)
+        if q <= 1e-9:
+            break
+        profit, shares, spent_yes, spent_no = profit + q * edge, shares + q, spent_yes + q * a, spent_no + q * (1 - b)
+        used_a, used_b = used_a + q, used_b + q
+        if used_a >= size_a - 1e-9:
+            i, used_a = i + 1, 0.0
+        if used_b >= size_b - 1e-9:
+            j, used_b = j + 1, 0.0
+    return profit, shares
+
+
 def ladder(levels, price, size, high_first):
     rows = sorted(((float(price(x)), float(size(x))) for x in levels or []), key=lambda l: -l[0] if high_first else l[0])
     return [[round(p, 4), round(q, 2)] for p, q in rows if q > 0]
@@ -128,8 +151,8 @@ class Collector:
         self.out, self.lock = open(out_path, "a"), threading.Lock()
         self.list_pace, self.book_pace = Pace(LIST_GAP), Pace(BOOK_GAP)
         self.mtime, self.pairs, self.closed, self.last = None, [], {}, {}
-        self.crossing, self.read_at, self.hot = {}, {}, []
-        self.errors, self.depth_reads = {}, 0
+        self.crossing, self.next_read, self.hot = {}, {}, []
+        self.errors, self.depth_reads, self.paying = {}, 0, 0
 
     def write(self, line):
         with self.lock:
@@ -190,7 +213,7 @@ class Collector:
             self.crossing = crossing
             sweep += 1
             print(f"{time.strftime('%H:%M:%S')} sweep {sweep}: hot {len(hot)} cold {len(cold)} read {read} written {written} "
-                  f"crossed {len(crossing)} depth reads {self.depth_reads} in {time.time() - started:.0f}s errors {self.errors}", flush=True)
+                  f"crossed {len(crossing)} depth reads {self.depth_reads} paying {self.paying} in {time.time() - started:.0f}s errors {self.errors}", flush=True)
             time.sleep(max(0.0, SWEEP_MIN - (time.time() - started)))
 
     def depth(self, pool):
@@ -198,7 +221,7 @@ class Collector:
         while time.time() < self.stop:
             now, pair, why = time.time(), None, "c"
             if n % 4 != 3:
-                ready = [(gap, p) for gap, p in self.crossing.values() if now - self.read_at.get(p["us_slug"], 0) >= REREAD]
+                ready = [(gap, p) for gap, p in self.crossing.values() if now >= self.next_read.get(p["us_slug"], 0)]
                 if ready:
                     pair, why = max(ready, key=lambda gp: gp[0])[1], "x"
             if pair is None:
@@ -207,7 +230,7 @@ class Collector:
                     continue
                 pair = random.choice(self.hot)
             n += 1
-            self.read_at[pair["us_slug"]] = now
+            self.next_read[pair["us_slug"]] = now + REREAD
             self.book_pace.wait()
             pm_job = pool.submit(pm_books, [pair["pm_token"]], self.errors)
             t_us, data = get_us(f"/markets/{pair['us_slug']}/book", None, self.book_pace, self.errors, waited=True)
@@ -224,6 +247,10 @@ class Collector:
                 line["st"] = us.get("state")
             self.write(line)
             self.depth_reads += 1
+            us_fee, pm_fee = pair.get("us_fee", US_TAKER), pair["pm_fee"]
+            best = max(locked(line["pB"], line["uA"], pm_fee, us_fee)[0], locked(line["uB"], line["pA"], us_fee, pm_fee)[0])
+            self.paying += best > 0
+            self.next_read[pair["us_slug"]] = now + (REREAD if best >= 0.5 else RESTING)
 
     def run(self):
         with ThreadPoolExecutor(max_workers=8) as pool:

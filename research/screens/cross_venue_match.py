@@ -76,6 +76,13 @@ def same(a, b):
     return len(a & b) / min(len(a), len(b)) if a and b else 0.0
 
 
+def close(a, b):
+    """same(), with ties broken by the share of all words in common, so "Paris FC" is closer to "Paris FC" than to
+    "Paris Saint-Germain FC"."""
+    x, y = tokens(a), tokens(b)
+    return same(a, b), len(x & y) / len(x | y) if x | y else 0.0
+
+
 def ts(text):
     if not text:
         return None
@@ -119,7 +126,7 @@ def us_games(markets):
             a, b = (draw or win).group(1), (draw or win).group(2)
             key = f"soccer|{start}|" + "|".join(sorted([" ".join(sorted(tokens(a))), " ".join(sorted(tokens(b)))]))
             g = games.setdefault(key, {"kind": kind, "a": a, "b": b, "start": start, "women": women(q), "markets": []})
-            g["markets"].append({"slug": m["slug"], "outcome": "draw" if draw else ("a" if same(a, g["a"]) >= same(a, g["b"]) else "b"),
+            g["markets"].append({"slug": m["slug"], "outcome": "draw" if draw else ("a" if close(a, g["a"]) >= close(a, g["b"]) else "b"),
                                  "end": m.get("endDate"), "question": q})
     return list(games.values())
 
@@ -147,10 +154,10 @@ def pm_games(events):
                 else:
                     team = re.search(r"Will (.+?) win", q)
                     if team:
-                        g["outcomes"]["a" if same(team.group(1), a) >= same(team.group(1), b) else "b"] = {**row, "token": ids[0], "name": team.group(1)}
+                        g["outcomes"]["a" if close(team.group(1), a) >= close(team.group(1), b) else "b"] = {**row, "token": ids[0], "name": team.group(1)}
             elif len(names) == 2:
                 for name, token in zip(names, ids):
-                    g["outcomes"]["a" if same(name, a) >= same(name, b) else "b"] = {**row, "token": token, "name": name}
+                    g["outcomes"]["a" if close(name, a) >= close(name, b) else "b"] = {**row, "token": token, "name": name}
         if g["start"] and g["outcomes"]:
             games.append(g)
     return games
@@ -169,8 +176,8 @@ def match_games(us, pm):
                     continue
                 for flip in (False, True):
                     pa, pb = (p["b"], p["a"]) if flip else (p["a"], p["b"])
-                    score = min(same(u["a"], pa), same(u["b"], pb))
-                    if score >= 0.66 and (best is None or score > best[0]):
+                    score = min(close(u["a"], pa), close(u["b"], pb))
+                    if score[0] >= 0.66 and (best is None or score > best[0]):
                         best = (score, p, flip)
         if best is None:
             unmatched[u["kind"]] += 1
@@ -188,7 +195,7 @@ def match_games(us, pm):
             pairs.append({"kind": u["kind"], "family": "game", "us_slug": m["slug"], "us_question": m["question"],
                           "us_names": [u["a"], u["b"]], "pm_event": p["slug"], "pm_title": p["title"], "pm_market": o["market"],
                           "pm_question": o["question"], "pm_outcome": o.get("name") or side, "pm_token": o["token"],
-                          "pm_fee": o["fee"], "us_fee": US_TAKER, "score": round(score, 2), "start": u["start"],
+                          "pm_fee": o["fee"], "us_fee": US_TAKER, "score": round(score[0], 2), "start": u["start"],
                           "start_gap_s": p["start"] - u["start"], "us_end": m["end"], "pm_end": o["end"]})
     return pairs, unmatched
 
