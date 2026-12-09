@@ -1,17 +1,28 @@
-"""Idea 35, step 3: episodes, sizes, returns and the bar. Usage: cross_venue_report.py BOOKS PAIRS [EXCLUDE]
+"""Idea 35, step 3: episodes, sizes, returns and the bar.
+Usage: cross_venue_report.py BOOKS PAIRS [--settle SETTLE] [--slugs-out FILE] [--until EPOCH]
 
-BOOKS is cross_venue_books.py's output, PAIRS the final pairs.json, EXCLUDE an optional file of US market slugs
-dropped after reading their rules (one per line). Plan and bar: research/cross_venue/PLAN.txt.
+BOOKS is cross_venue_books.py's output, PAIRS every pair matched during the run. SETTLE is cross_venue_settle.py's
+output for the pairs that would have made money; --slugs-out writes those pairs for it. Plan and bar:
+research/cross_venue/PLAN.txt.
 
 Directions: "US>PM" buys YES on Polymarket US at its ask and NO on polymarket.com against its YES bid; "PM>US" buys
 YES on polymarket.com and NO on Polymarket US. A pair's tops cross in a direction when the NO venue's YES bid is above
 the YES venue's ask. An episode is a run of tops reads crossed the same way; tops lines are written only on a change
 (or every 5 minutes), so a run ends at the first line that no longer crosses, or 30 seconds after its last line when
 the next line is later than a pair can go unread (330 seconds while a game is read every sweep, 700 seconds for pairs
-read in rotation). Its money is the most any depth read inside it (from its start to 30
-seconds after its end) could lock after both venues' taker fees, at most $500 a leg.
+read in rotation). Its money is the most any depth read inside it (from its start to 30 seconds after its end) could
+lock after both venues' taker fees, at most $500 a leg.
+
+A hedge pays $1 only if the two venues settle the same way. With SETTLE, a pair counts as "settled the same" when
+YES on one venue plus NO on the other paid $1, "settled differently" otherwise (a wrong match or different rules,
+not an arbitrage, so its money is dropped), and "not settled yet" when either venue has not settled.
+
+Changed after the data were first read (2026-12-09 10:20 UTC), each making the bar harder to pass: a game counts as
+before its start only until 30 minutes before the scheduled start (listed times drift); the settlement check; and a
+depth read counts only when it locks at least 5 shares, polymarket.com's minimum order.
 """
 
+import argparse
 import json
 import statistics
 import sys
@@ -22,7 +33,9 @@ sys.path.insert(0, __import__("os").path.dirname(__file__))
 from cross_venue_books import locked  # noqa: E402
 
 US_STD, US_PROMO, US_APP = 0.0695, 0.0695 * 0.3, 0.11
-HOT_GAP, COLD_GAP, TAIL, YEAR = 330.0, 700.0, 30.0, 365 * 86400.0
+HOT_GAP, COLD_GAP, TAIL, YEAR, BUFFER = 330.0, 700.0, 30.0, 365 * 86400.0, 1800.0
+MIN_SHARES = 5.0  # polymarket.com's minimum order on every market (orderMinSize)
+PHASES = ("game before start", "game near or in play", "futures and other")
 
 
 def gap_for(pair, t):
@@ -48,30 +61,45 @@ def money_back(pair, t):
 
 def depth_value(row, pair, us_rate):
     pm_rate = pair["pm_fee"]
-    a = locked(row["pB"], row["uA"], pm_rate, us_rate)  # YES on US, NO on polymarket.com
-    b = locked(row["uB"], row["pA"], us_rate, pm_rate)  # YES on polymarket.com, NO on US
-    return {"US>PM": a, "PM>US": b}
+    return {"US>PM": locked(row["pB"], row["uA"], pm_rate, us_rate),  # YES on US, NO on polymarket.com
+            "PM>US": locked(row["uB"], row["pA"], us_rate, pm_rate)}  # YES on polymarket.com, NO on US
 
 
 def phase(pair, t):
     if "start" not in pair:
-        return "futures and other"
-    return "game in play" if t >= pair["start"] else "game before start"
+        return PHASES[2]
+    return PHASES[0] if t < pair["start"] - BUFFER else PHASES[1]
 
 
-def main(books, pairs_file, exclude_file=None):
-    pairs = {p["us_slug"]: p for p in json.load(open(pairs_file))}
-    excluded = set(open(exclude_file).read().split()) if exclude_file else set()
-    tops, depth, wrong = defaultdict(list), [], 0
-    first = last = None
-    with open(books) as f:
+def settled(settle, slug, direction):
+    s = settle.get(slug)
+    if not s or s.get("us") is None or s.get("pm") is None:
+        return "not settled yet"
+    pays = s["us"] + 1 - s["pm"] if direction == "US>PM" else s["pm"] + 1 - s["us"]
+    return "settled the same" if abs(pays - 1) < 0.01 else "settled differently"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("books")
+    ap.add_argument("pairs")
+    ap.add_argument("--settle")
+    ap.add_argument("--slugs-out")
+    ap.add_argument("--until", type=float, default=float("inf"))
+    args = ap.parse_args()
+    pairs = {p["us_slug"]: p for p in json.load(open(args.pairs))}
+    settle = json.load(open(args.settle)) if args.settle else {}
+    tops, depth, wrong, first, last = defaultdict(list), [], 0, None, None
+    with open(args.books) as f:
         for line in f:
             r = json.loads(line)
-            pair = pairs.get(r["u"])
-            if pair is None or str(r["m"]) != str(pair["pm_market"]) or r["u"] in excluded:
-                wrong += 1
+            if r["t"] > args.until:
                 continue
             first, last = r["t"] if first is None else min(first, r["t"]), r["t"] if last is None else max(last, r["t"])
+            pair = pairs.get(r["u"])
+            if pair is None or str(r["m"]) != str(pair["pm_market"]):
+                wrong += 1
+                continue
             if abs(r.get("du", 0)) > 5:
                 continue
             if r["k"] == "t":
@@ -79,20 +107,20 @@ def main(books, pairs_file, exclude_file=None):
             else:
                 depth.append(r)
     hours = (last - first) / 3600
+    per_day = 24 / hours
     utc = lambda t: datetime.fromtimestamp(t, timezone.utc)  # noqa: E731
-    out = [f"Window: {utc(first):%Y-%m-%d %H:%M} to {utc(last):%Y-%m-%d %H:%M} UTC, "
-           f"{hours:.1f} hours. Pairs read: {len(tops)} of {len(pairs)}. Lines dropped (pair changed or excluded): {wrong}.",
+    out = [f"Window: {utc(first):%Y-%m-%d %H:%M} to {utc(last):%Y-%m-%d %H:%M} UTC, {hours:.1f} hours. "
+           f"Pairs read: {len(tops)} of {len(pairs)}. Lines dropped because their pair was matched wrongly: {wrong}.",
            f"Depth reads: {len(depth)} ({sum(1 for d in depth if d['why'] == 'x')} on crossings, "
-           f"{sum(1 for d in depth if d['why'] == 'c')} census)."]
+           f"{sum(1 for d in depth if d['why'] == 'c')} census). Money a day is the window's total times {per_day:.2f}."]
 
-    # Episodes from the tops
     episodes = []
     for slug, rows in tops.items():
         rows.sort()
         pair = pairs[slug]
         for direction, (bid_i, ask_i) in (("US>PM", (3, 2)), ("PM>US", (1, 4))):
             cur = None
-            for i, row in enumerate(rows):
+            for row in rows:
                 bid, ask = row[bid_i], row[ask_i]
                 crossed = bid is not None and ask is not None and bid > ask
                 gap = gap_for(pair, row[0])
@@ -102,8 +130,8 @@ def main(books, pairs_file, exclude_file=None):
                     cur = None
                 if crossed:
                     if cur is None:
-                        cur = {"u": slug, "dir": direction, "start": row[0], "last": row[0], "gap": bid - ask, "reads": 0}
-                    cur["last"], cur["gap"], cur["reads"] = row[0], max(cur["gap"], bid - ask), cur["reads"] + 1
+                        cur = {"u": slug, "dir": direction, "start": row[0], "last": row[0]}
+                    cur["last"] = row[0]
             if cur:
                 cur["end"] = cur["last"] + TAIL
                 episodes.append(cur)
@@ -111,110 +139,104 @@ def main(books, pairs_file, exclude_file=None):
     for e in episodes:
         by_pair[(e["u"], e["dir"])].append(e)
 
-    # Money from the depth reads
     census_paying = census_missed = 0
     for d in depth:
         pair = pairs[d["u"]]
         values = {rate: depth_value(d, pair, rate) for rate in (US_STD, US_PROMO, US_APP)}
-        d["values"] = values
         inside = False
         for direction in ("US>PM", "PM>US"):
-            profit, shares = values[US_STD][direction]
             for e in by_pair.get((d["u"], direction), []):
                 if e["start"] - 1 <= d["t"] <= e["end"] + TAIL:
                     inside, e["depth"] = True, e.get("depth", 0) + 1
                     for rate in (US_STD, US_PROMO, US_APP):
                         p, s = values[rate][direction]
-                        key = f"profit_{rate}"
-                        if p > e.get(key, 0):
-                            e[key], e[f"shares_{rate}"], e[f"t_{rate}"] = p, s, d["t"]
+                        if s >= MIN_SHARES and p > e.get(f"profit_{rate}", 0):
+                            e[f"profit_{rate}"], e[f"shares_{rate}"], e[f"t_{rate}"] = p, s, d["t"]
                     break
-        if d["why"] == "c" and max(values[US_STD]["US>PM"][0], values[US_STD]["PM>US"][0]) > 0:
+        if d["why"] == "c" and any(p > 0 and s >= MIN_SHARES for p, s in values[US_STD].values()):
             census_paying += 1
             census_missed += not inside
 
-    def qualifying(rate):
+    def paying(rate):
         rows = []
         for e in episodes:
             p = e.get(f"profit_{rate}", 0)
             if p <= 0:
                 continue
             pair, shares = pairs[e["u"]], e[f"shares_{rate}"]
-            capital = shares * 1.0  # one dollar a share across both legs, before fees
             plan_s, soon_s = money_back(pair, e[f"t_{rate}"])
-            rows.append({**e, "profit": p, "shares": shares, "annual": p / capital * YEAR / plan_s,
-                         "annual_soon": p / capital * YEAR / soon_s, "phase": phase(pair, e[f"t_{rate}"]),
-                         "duration": e["end"] - e["start"]})
+            rows.append({**e, "profit": p, "shares": shares, "annual": p / shares * YEAR / plan_s,
+                         "annual_soon": p / shares * YEAR / soon_s, "phase": phase(pair, e[f"t_{rate}"]),
+                         "duration": e["end"] - e["start"], "settled": settled(settle, e["u"], e["dir"])})
         return rows
 
-    out.append("")
-    out.append("Tops: crossing episodes before fees (one venue's YES bid above the other's ask)")
-    for name in ("game before start", "game in play", "futures and other"):
+    out += ["", "Tops: crossing episodes before fees (one venue's YES bid above the other's ask)"]
+    for name in PHASES:
         es = [e for e in episodes if phase(pairs[e["u"]], e["start"]) == name]
         if es:
-            durs = sorted(e["end"] - e["start"] for e in es)
-            out.append(f"  {name:18} {len(es):6} episodes in {len({e['u'] for e in es}):4} pairs, median {statistics.median(durs):6.0f} s, "
-                       f"{sum(1 for e in es if e.get('depth'))} with a depth read")
-    out.append(f"  Census reads that could lock money after standard fees: {census_paying}; "
-               f"outside any tops episode (missed by the tops): {census_missed}.")
+            out.append(f"  {name:21} {len(es):6} episodes in {len({e['u'] for e in es}):4} pairs, median "
+                       f"{statistics.median(e['end'] - e['start'] for e in es):6.0f} s, {sum(1 for e in es if e.get('depth'))} with a depth read")
+    out.append(f"  Census reads that could lock money after standard fees: {census_paying}; outside any tops episode: {census_missed}.")
 
+    std = paying(US_STD)
+    if args.slugs_out:
+        open(args.slugs_out, "w").write("\n".join(sorted({r["u"] for r in std})) + "\n")
     for rate, label in ((US_STD, "standard API fee 0.0695 (the bar)"), (US_PROMO, "API fee with the 70% rebate to 2026-12-31"),
                         (US_APP, "app fee 0.11")):
-        rows = qualifying(rate)
-        good = [r for r in rows if r["annual"] >= 0.20]
-        total, good_total = sum(r["profit"] for r in rows), sum(r["profit"] for r in good)
-        out.append("")
-        out.append(f"Money, Polymarket US at the {label}")
-        out.append(f"  Episodes that could lock money: {len(rows)} in {len({r['u'] for r in rows})} pairs, ${total:.2f} "
-                   f"(${total * 24 / hours:.2f} a day).")
-        out.append(f"  Of them at 20% a year or more to the later end date: {len(good)} in {len({r['u'] for r in good})} pairs, "
-                   f"${good_total:.2f} (${good_total * 24 / hours:.2f} a day).")
-        soon = [r for r in rows if r["annual_soon"] >= 0.20]
-        out.append(f"  At 20% a year or more counting games as paid 4 hours after the start: {len(soon)}, "
-                   f"${sum(r['profit'] for r in soon) * 24 / hours:.2f} a day.")
-        for name in ("game before start", "game in play", "futures and other"):
-            part = [r for r in good if r["phase"] == name]
-            if part:
-                out.append(f"    {name:18} {len(part):5} episodes, ${sum(r['profit'] for r in part) * 24 / hours:8.2f} a day, "
-                           f"median {statistics.median(r['duration'] for r in part):5.0f} s, median {statistics.median(r['shares'] for r in part):7.1f} shares")
-        if rate == US_STD:
-            bar_rows = good
-    out.append("")
+        rows = paying(rate)
+        out += ["", f"Money, Polymarket US at the {label}"]
+        for status in ("settled the same", "not settled yet", "settled differently"):
+            part = [r for r in rows if r["settled"] == status]
+            good = [r for r in part if r["annual"] >= 0.20]
+            if not part:
+                continue
+            out.append(f"  {status:20} {len(part):4} episodes in {len({r['u'] for r in part}):3} pairs ${sum(r['profit'] for r in part) * per_day:9.2f} a day; "
+                       f"at 20% a year or more {len(good):4} episodes ${sum(r['profit'] for r in good) * per_day:9.2f} a day")
+            if status != "settled differently":
+                for name in PHASES:
+                    sub = [r for r in good if r["phase"] == name]
+                    if sub:
+                        out.append(f"      {name:21} {len(sub):4} episodes ${sum(r['profit'] for r in sub) * per_day:9.2f} a day, median "
+                                   f"{statistics.median(r['duration'] for r in sub):6.0f} s, {statistics.median(r['shares'] for r in sub):7.1f} shares")
+
+    bar_rows = [r for r in std if r["annual"] >= 0.20 and r["settled"] != "settled differently"]
     per_pair = defaultdict(float)
     for r in bar_rows:
         per_pair[r["u"]] += r["profit"]
-    day = sum(per_pair.values()) * 24 / hours
+    day = sum(per_pair.values()) * per_day
     top_share = max(per_pair.values()) / sum(per_pair.values()) if per_pair else 0
     median_dur = statistics.median(r["duration"] for r in bar_rows) if bar_rows else 0
-    pre = [r for r in bar_rows if r["phase"] != "game in play"]
-    pre_day = sum(r["profit"] for r in pre) * 24 / hours
-    checks = [("1. $5 a day or more", day >= 5, f"${day:.2f} a day"),
+    pre_day = sum(r["profit"] for r in bar_rows if r["phase"] != PHASES[1]) * per_day
+    same_day = sum(r["profit"] for r in bar_rows if r["settled"] == "settled the same") * per_day
+    checks = [("1. $5 a day or more", day >= 5, f"${day:.2f} a day (${same_day:.2f} of it settled the same)"),
               ("2. 10 or more pairs, none over half", len(per_pair) >= 10 and top_share <= 0.5, f"{len(per_pair)} pairs, largest {top_share:.0%}"),
               ("3. median episode 60 s or more", median_dur >= 60, f"{median_dur:.0f} s"),
-              ("4. passes without games in play", pre_day >= 5, f"${pre_day:.2f} a day before starts and in futures")]
-    out.append("The bar (standard fees, episodes at 20% a year or more)")
+              ("4. passes without games near or in play", pre_day >= 5, f"${pre_day:.2f} a day")]
+    out += ["", "The bar (standard fees, 20% a year or more, pairs that did not settle differently)"]
     for name, ok, value in checks:
-        out.append(f"  {name:40} {'yes' if ok else 'no ':3}  {value}")
+        out.append(f"  {name:42} {'yes' if ok else 'no ':3}  {value}")
     passed = all(ok for _, ok, _ in checks[:3])
-    verdict = ("to backtest" if passed and checks[3][1] else "waiting: needs a faster collector" if passed else "dropped at the screen")
-    out.append(f"  Verdict: {verdict}")
+    out.append(f"  Verdict: {'to backtest' if passed and checks[3][1] else 'waiting: needs a faster collector' if passed else 'dropped at the screen'}")
 
-    out.append("")
-    out.append("Pairs by money (standard fees, 20% a year or more): read these pairs' rules before trusting the total")
-    for slug, value in sorted(per_pair.items(), key=lambda kv: -kv[1])[:25]:
-        p, rs = pairs[slug], [r for r in bar_rows if r["u"] == slug]
-        out.append(f"  ${value:8.2f} {len(rs):3} ep  {slug[:44]:44} | {(p.get('us_question') or '')[:60]} | {p.get('us_title') or ''} "
-                   f"= {p['pm_title'][:50]} / {p['pm_outcome'][:30]}")
+    out += ["", "Pairs by money (standard fees, 20% a year or more, every settlement status)"]
+    totals = defaultdict(float)
+    for r in std:
+        if r["annual"] >= 0.20:
+            totals[r["u"]] += r["profit"]
+    for slug, value in sorted(totals.items(), key=lambda kv: -kv[1])[:30]:
+        p = pairs[slug]
+        status = settled(settle, slug, next(r["dir"] for r in std if r["u"] == slug))
+        s = settle.get(slug, {})
+        out.append(f"  ${value:8.2f} {status:19} US {s.get('us')} PM {s.get('pm')} | {slug[:42]:42} | {(p.get('us_title') or ' v '.join(p.get('us_names') or []))[:40]} "
+                   f"= {p['pm_title'][:48]} / {p['pm_outcome'][:28]}")
 
-    # Mid prices, for context
     diffs = defaultdict(list)
     for slug, rows in tops.items():
         mids = [abs((r[1] + r[2]) / 2 - (r[3] + r[4]) / 2) for r in rows
                 if None not in r[1:5] and r[2] - r[1] <= 0.05 and r[4] - r[3] <= 0.05]
         if mids:
-            diffs[phase(pairs[slug], rows[0][0]) if "start" not in pairs[slug] else "games"].append(statistics.median(mids))
-    out.append("")
-    out.append("Mid prices: each pair's median gap between the two venues' mids, where both spreads are 5c or less")
+            diffs["games" if "start" in pairs[slug] else PHASES[2]].append(statistics.median(mids))
+    out += ["", "Mid prices: each pair's median gap between the two venues' mids, where both spreads are 5c or less"]
     for name, vals in diffs.items():
         vals.sort()
         out.append(f"  {name:18} {len(vals):5} pairs: median {statistics.median(vals) * 100:.2f}c, "
@@ -223,4 +245,4 @@ def main(books, pairs_file, exclude_file=None):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main()

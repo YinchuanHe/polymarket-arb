@@ -31,6 +31,7 @@ SOCCER = "soccer_team_full_time_winner"
 DROP = {"fc", "cf", "sc", "afc", "ac", "club", "de", "the", "and", "of", "w", "women", "womens", "vs", "v", "cd",
         "fk", "sk", "if", "bk", "ud", "rc", "sv", "us", "as", "ss", "ca", "cp", "real"}
 HOUR = 3600
+EXACT = {"table_tennis_match_winner": 300}  # the same players meet several times a day: starts must agree to 5 minutes
 
 
 def get(session, url, params):
@@ -172,11 +173,12 @@ def match_games(us, pm):
         best = None
         for h in range(u["start"] // HOUR - 3, u["start"] // HOUR + 4):
             for p in by_hour[h]:
-                if abs(p["start"] - u["start"]) > 3 * HOUR or p["women"] != u["women"]:
+                gap = abs(p["start"] - u["start"])
+                if gap > EXACT.get(u["kind"], 3 * HOUR) or p["women"] != u["women"]:
                     continue
                 for flip in (False, True):
                     pa, pb = (p["b"], p["a"]) if flip else (p["a"], p["b"])
-                    score = min(close(u["a"], pa), close(u["b"], pb))
+                    score = (*min(close(u["a"], pa), close(u["b"], pb)), -gap)  # names first, then the nearer start
                     if score[0] >= 0.66 and (best is None or score > best[0]):
                         best = (score, p, flip)
         if best is None:

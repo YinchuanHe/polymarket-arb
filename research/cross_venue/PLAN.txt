@@ -91,3 +91,17 @@ Changed on 2026-12-09, before the first sweep (02:07 UTC)
   6. Futures and the rest: a US question is a candidate only against its best-scoring polymarket.com event. The
      families that pass the hand check are added to the running collector, so their window is shorter.
   Audit of game pairs: 50 drawn at random, all 50 the same contract with YES on the same side.
+
+Changed on 2026-12-09 after the data were first read (10:20 UTC, 8 hours in)
+  Reading the pairs that carried the money, as the plan requires, found two kinds that are not arbitrage:
+  1. Wrong matches. Setka Cup table tennis players meet several times a day, and the 3-hour start window paired a
+     match on one venue with an earlier one on the other: one US market settled to the player whose polymarket.com
+     price had gone to 0.995. Table tennis now needs starts within 5 minutes (320 of 326 pairs agreed exactly), and a
+     US game takes the polymarket.com game with the nearest start among equal names. 6 pairs were dropped with their
+     lines; the collector got the corrected pairs at 10:23 UTC.
+  2. Different rules. An ATP match that did not start settled on Polymarket US at "the last fair market price"
+     (0.17) and on polymarket.com at 0.50, so YES on one and NO on the other did not pay $1. The report now fetches
+     how both venues settled each pair that would have made money (cross_venue_settle.py) and drops pairs that
+     settled differently; pairs not settled yet are counted but shown apart.
+  Also: a game counts as before its start only until 30 minutes before the scheduled start, and a depth read counts
+  only when it locks at least 5 shares, polymarket.com's minimum order. Every change here makes the bar harder.
