@@ -129,7 +129,7 @@ python3 deploy/hk-worker/azure/worker.py --worker us status   # the key, and the
 
 The owner makes the API key at polymarket.us/developer, which shows the secret once, and pastes its key ID and secret into the operator machine's `.env` (ignored by Git) as `POLYMARKET_US_KEY_ID` and `POLYMARKET_US_SECRET_KEY`. `install-key` checks their format, installs them as `/etc/polytrading/polymarket-us.env` (root, 0600) without printing them, and runs `pmarb.polymarket_us check` on the VM as the `polytrading` user. The check signs a read of `/v1/account/balances` with the key (Ed25519, over the millisecond timestamp, the method and the path) and prints the cash balance and buying power. Anyone with the key can trade the account. Revoke it at polymarket.us/developer if it may have leaked.
 
-The key was installed on 2026-12-07, and its first authenticated request, made from the VM, read the account's balances.
+The key was installed on 2026-12-07, and its first authenticated request, made from the VM, read the account's balances. On 2026-12-09 the VM was deleted by mistake, while nothing in the repository yet said what it was for, and rebuilt the same day with these commands from the same SSH key and the same API key; the check passed from its new address. It is kept for trading price differences between polymarket.com and Polymarket US on the same events (idea 35 in [`research/IDEAS.md`](../research/IDEAS.md)), so do not remove it because it trades nothing yet.
 
 What the US worker does not have yet:
 
