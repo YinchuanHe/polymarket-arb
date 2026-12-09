@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
-# Create the Hong Kong worker VM on Azure (East Asia). Safe to re-run: existing resources are kept.
-# Requires: az login, and an SSH key at ~/.ssh/polytrading_hk_azure (created if missing).
+# Create a worker VM on Azure. Safe to re-run: existing resources are kept.
+#   deploy/hk-worker/azure/provision.sh              # the Hong Kong worker (East Asia), for polymarket.com
+#   WORKER=us deploy/hk-worker/azure/provision.sh    # the US worker (East US), for Polymarket US
+# Requires: az login. Each worker has its own SSH key, created if missing.
 set -euo pipefail
 
-RG=polytrading-hk LOC=eastasia VM=polytrading-hk-worker
-NSG=$VM-nsg IP=$VM-ip SIZE=${SIZE:-Standard_B2pts_v2}
+case "${WORKER:-hk}" in
+    hk) RG=polytrading-hk LOC=eastasia VM=polytrading-hk-worker SIZE=${SIZE:-Standard_B2pts_v2} ;;
+    # East US offers no B-series; D1pls_v7 is its smallest Arm size.
+    us) RG=polytrading-us LOC=eastus VM=polytrading-us-worker SIZE=${SIZE:-Standard_D1pls_v7} ;;
+    *) echo "WORKER must be hk or us" >&2; exit 2 ;;
+esac
+NSG=$VM-nsg IP=$VM-ip
 IMAGE=Canonical:ubuntu-24_04-lts:server-arm64:latest
-KEY=$HOME/.ssh/polytrading_hk_azure
+KEY=$HOME/.ssh/polytrading_${WORKER:-hk}_azure
 TAGS=(project=polytrading mode=monitoring-only)
 
-[ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N "" -C polytrading-hk-azure -f "$KEY"
+[ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N "" -C "polytrading-${WORKER:-hk}-azure" -f "$KEY"
 ADMIN_IP=$(curl -4 --noproxy '*' -fsS --max-time 15 https://checkip.amazonaws.com | tr -d '[:space:]')
 
 az provider register -n Microsoft.Compute -o none

@@ -31,5 +31,8 @@ sudo install -m 0755 /opt/polytrading/deploy/hk-worker/polytrading-operate /usr/
 sudo visudo -cqf /opt/polytrading/deploy/hk-worker/sudoers-polytrading-operate
 sudo install -m 0440 /opt/polytrading/deploy/hk-worker/sudoers-polytrading-operate /etc/sudoers.d/polytrading-operate
 sudo systemctl daemon-reload
-echo "Preflight from the instance:"
-sudo -u polytrading bash -c 'cd /opt/polytrading && env PMARB_EXECUTION_COUNTRY=HK .venv/bin/python -m pmarb.worker_monitor preflight' || true
+# The US worker trades Polymarket US, not polymarket.com; its key check is worker.py --worker us status.
+if [ "${WORKER:-hk}" = hk ]; then
+    echo "Preflight from the instance:"
+    sudo -u polytrading bash -c 'cd /opt/polytrading && env PMARB_EXECUTION_COUNTRY=HK .venv/bin/python -m pmarb.worker_monitor preflight' || true
+fi
