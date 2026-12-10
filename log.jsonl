@@ -11,3 +11,4 @@
 {"action": "record.add", "kind": "midwin", "stage": "paper", "subject": "mid1", "ts": 1796764961, "version": "28b06ad1dc1fa7a8"}
 {"action": "trial.start", "baseline_equity": 1000.0, "end_ts": 1797370083, "registry": "7e78ee141479f8964db85dab457191c138bc8c60", "run": "mid1", "scoring": "opened_in_window", "service": "paper-trials", "start_ts": 1796765283, "subject": "mid1-w1", "ts": 1796765292, "version": "28b06ad1dc1fa7a8"}
 {"action": "record.stage", "from": "paper", "subject": "mid1", "to": "retired", "ts": 1796943077}
+{"action": "record.add", "kind": "closefav", "stage": "paper", "subject": "close1", "ts": 1796944217, "version": "4cbe8739dfaae3f4"}

@@ -1,0 +1,57 @@
+{
+  "id": "close1",
+  "kind": "closefav",
+  "stage": "paper",
+  "params": {
+    "band": [
+      0.5,
+      0.9
+    ],
+    "close_time": "16:00",
+    "lead_s": 600,
+    "list_every_s": 300,
+    "max_open_usd": 500.0,
+    "min_shares": 5.0,
+    "poll_s": 20.0,
+    "series": [
+      "aapl-daily-up-down",
+      "aapl-multi-strikes-weekly",
+      "amzn-daily-up-down",
+      "amzn-multi-strikes-weekly",
+      "coin-daily-up-or-down",
+      "dow-jones-daily-up-or-down",
+      "ewy-daily-up-or-down",
+      "googl-daily-up-down",
+      "googl-multi-strikes-weekly",
+      "hood-daily-up-or-down",
+      "meta-daily-up-down",
+      "meta-multi-strikes-weekly",
+      "msft-daily-up-down",
+      "msft-multi-strikes-weekly",
+      "mu-daily-up-or-down",
+      "ndx-daily-up-or-down",
+      "ndx-multi-strikes-weekly",
+      "nflx-daily-up-or-down",
+      "nvda-daily-up-down",
+      "nvda-multi-strikes-weekly",
+      "open-daily-up-or-down",
+      "pltr-daily-up-or-down",
+      "rklb-daily-up-or-down",
+      "russell-2000-daily-up-or-down",
+      "spcx-daily-up-or-down",
+      "spx-daily-up-or-down",
+      "spx-multi-strikes-weekly",
+      "spy-daily-close-uo",
+      "spy-daily-up-or-down",
+      "tsla-daily-up-down",
+      "tsla-multi-strikes-weekly"
+    ],
+    "skip_days": [
+      "2026-12-24"
+    ],
+    "stake_usd": 25.0,
+    "start_cash": 1000.0,
+    "stop_loss": 200.0
+  },
+  "note": "Trial 40 on paper: in the last ten minutes before the New York close, after the first taker buy of a daily share or index market at 0.50 to 0.90, $25 of the same side at its ask while the ask is in that band, held to resolution. Criteria in research/index_close/PAPER.txt."
+}
