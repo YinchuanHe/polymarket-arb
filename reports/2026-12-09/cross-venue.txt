@@ -1,0 +1,228 @@
+Screen, 2026-12-09 to 2026-12-10: the same contract priced differently on polymarket.com and Polymarket US (idea 35).
+A screen is not a result: it decides whether a backtest is worth a day. Plan: research/cross_venue/PLAN.txt, written
+before any book of a matched pair was read. It has three dated changes, each with its reason: before the first
+sweep, 8 hours in, and at this report.
+Scripts: research/screens/cross_venue_match.py, cross_venue_books.py (ran on the US worker in Azure East US),
+cross_venue_report.py, cross_venue_settle.py. Public endpoints only: no key, no orders. Data, not in Git:
+data/cross_venue/ (books.jsonl.gz, pairs.json, settle.json). The output below is
+    cross_venue_report.py data/cross_venue/books.jsonl.gz data/cross_venue/pairs.json --settle data/cross_venue/settle.json
+Settlements were read at 04:50 UTC on 2026-12-10. 178 of the 297 pairs that made money had not settled on either
+venue yet. Re-run cross_venue_settle.py and the report to update them.
+
+What was matched: 6,330 pairs. 3,468 are game winners: 1,274 basketball (college men and women, NBA, Europe), 1,076
+soccer, 571 tennis, 342 table tennis, and some hockey, American football, esports and others. 2,862 are futures and
+other markets in 397 families read by hand. polymarket.com charges 0.05 x p(1-p) on 5,140 of them and 0.01 on 1,180.
+The pair list was fixed at 10:23 UTC, so games listed after that were not read. The tops sweep misses about half of
+the crossings: 33 of the 63 census reads that could lock money fell outside any tops episode. Both make the money
+below an undercount.
+
+THE BAR, AS WRITTEN BEFORE THE DATA: passed. Verdict: to backtest.
+  1. $371 a day after standard fees at 20% a year or more, from pairs that did not settle differently. $299 of it is in
+     pairs that have already settled the same on both venues.
+  2. 112 pairs, the largest 16%.
+  3. Median episode 1,299 s.
+  4. Without games near or in play: $73.78 a day.
+
+READING THE PAIRS THAT CARRY IT
+  The bar passes on point 4 because of three kinds of crossing, none of them large:
+    $37.87 a day  12 futures in 16 episodes, not settled yet. Half the money is a single US bid far above
+                  polymarket.com's book: 0.46 on Kam Buckner reaching the Chicago runoff (polymarket.com 0.05), 0.97 on
+                  Bab el-Mandeb traffic of 40+ (0.11 to 0.18), 0.37 and 0.38 on Hormuz 10+ and 20+ (0.04 to 0.07), each
+                  for 8 to 17 shares. The largest item is TIME Person of the Year (Mamdani): 562 shares at 2.4c.
+    $24.96 a day  31 basketball games listed days ahead, not settled yet. Mostly polymarket.com's first quotes on
+                  a new game (0.06 bid, 0.94 ask, 10 to 20 shares) against a Polymarket US book that already has the
+                  favourite at 0.99. About $1 an episode.
+    $10.93 a day  13 games the same day, before the start, settled the same: one tennis doubles match ($6.28) and
+                  small table tennis and esports crossings.
+  The rules of every futures pair above were read on both venues. They match, with one difference: polymarket.com's
+  "highest 7-day average by January 31" ship-traffic markets count from the market's creation (2026-11-14 or 11-25),
+  Polymarket US's from December 1. polymarket.com's window holds the US one, so YES on polymarket.com with NO on
+  Polymarket US cannot pay less than $1. All three of these crossings were that way round. The other way round could
+  lose both legs.
+  Spotify's top artist breaks an exact tie differently (US splits the dollar, polymarket.com takes the first name
+  alphabetically). TIME, the Chicago runoff, the NFL touchdown line and the Panama "on January 31" markets match.
+
+  The money that is large is in play: $288 a day settled the same, median episode 50 s, median 38 shares. It comes in
+  lumps: Andorra against Zaragoza in Spain's basketball league, one episode of 215 shares at about 31c a share
+  ($60.52 a day), an ITF match in Monastir ($48.52), a college basketball game ($23.89). These look like one venue's
+  quotes left behind after a score. At 50 s the median is under the 60 s that a poller of about a minute could take,
+  so this part needs a faster collector and a two-leg executor that answers in seconds. Whether Polymarket US delays
+  orders in play is not known yet.
+
+  Settled differently, $309 a day, all excluded: three tennis matches that did not start. Polymarket US settled them
+  at its last fair price (0.20, 0.41, 0.26), polymarket.com at 0.50. Once a match was off, polymarket.com traded at
+  0.50 while Polymarket US stayed near its last price, and that is the gap. Any tennis pair carries this risk, and a
+  tennis gap that opens near 0.50 on polymarket.com before the start is a warning, not an edge.
+
+WHAT THIS DOES NOT SAY
+  The money is the best depth read in each episode, taken as if both legs filled at once. The legs are separate
+  orders on separate venues, so one can fill without the other, and the quotes that carry the outside-play money
+  are the kind someone else may take first. Money must sit on both venues (USDC on Polygon at the Hong Kong worker,
+  dollars at Polymarket US) and moving it between them takes days. Whether one owner may hold accounts on both venues
+  is the owner's to settle.
+  One day of data. polymarket.com's opening quotes and the US's odd futures quotes may or may not come back every day.
+
+NEXT
+  A backtest on days this screen did not see, with its plan written first: a week of the same recording from the US
+  worker with the pair list rebuilt every few hours, games in play read fast enough to time episodes shorter than
+  20 seconds, and money counted only on pairs settled the same. Tennis and the reversed direction of the ship-traffic markets are
+  left out before the data.
+
+The script's output:
+
+Window: 2026-12-09 02:07 to 2026-12-10 04:13 UTC, 26.1 hours. Pairs read: 6314 of 6330. Lines dropped because their pair was matched wrongly: 2313.
+Depth reads: 29097 (19721 on crossings, 9376 census). Money a day is the window's total times 0.92.
+
+Tops: crossing episodes before fees (one venue's YES bid above the other's ask)
+  game before start       1202 episodes in  382 pairs, median    540 s, 804 with a depth read
+  game near or in play    2677 episodes in  540 pairs, median     20 s, 934 with a depth read
+  futures and other       2666 episodes in  763 pairs, median   1282 s, 469 with a depth read
+  Census reads that could lock money after standard fees: 63; outside any tops episode: 33.
+
+Money, Polymarket US at the standard API fee 0.0695 (the bar)
+  settled the same      153 episodes in 108 pairs $   323.65 a day; at 20% a year or more   76 episodes $   299.29 a day
+      game before start       14 episodes $    10.92 a day, median   2439 s,    23.9 shares
+      game near or in play    62 episodes $   288.37 a day, median     50 s,    37.7 shares
+  not settled yet       285 episodes in 186 pairs $   343.11 a day; at 20% a year or more   67 episodes $    72.01 a day
+      game before start       48 episodes $    24.98 a day, median   4781 s,    30.0 shares
+      game near or in play     3 episodes $     9.16 a day, median     40 s,    10.0 shares
+      futures and other       16 episodes $    37.88 a day, median  20561 s,     6.4 shares
+  settled differently     5 episodes in   3 pairs $   286.09 a day; at 20% a year or more    3 episodes $   284.60 a day
+
+Money, Polymarket US at the API fee with the 70% rebate to 2026-12-31
+  settled the same      187 episodes in 108 pairs $   484.95 a day; at 20% a year or more  124 episodes $   466.52 a day
+      game before start       37 episodes $    40.46 a day, median   1540 s,    29.6 shares
+      game near or in play    87 episodes $   426.06 a day, median     40 s,    48.4 shares
+  not settled yet       387 episodes in 268 pairs $   496.84 a day; at 20% a year or more   94 episodes $   114.49 a day
+      game before start       67 episodes $    33.95 a day, median   3576 s,    30.0 shares
+      game near or in play     7 episodes $    25.92 a day, median     80 s,    10.0 shares
+      futures and other       20 episodes $    54.62 a day, median  22320 s,     8.2 shares
+  settled differently     5 episodes in   3 pairs $   300.98 a day; at 20% a year or more    4 episodes $   296.78 a day
+
+Money, Polymarket US at the app fee 0.11
+  settled the same      102 episodes in  81 pairs $   230.72 a day; at 20% a year or more   54 episodes $   205.53 a day
+      game before start        9 episodes $     7.90 a day, median   2500 s,    30.0 shares
+      game near or in play    45 episodes $   197.63 a day, median     60 s,    30.8 shares
+  not settled yet       263 episodes in 167 pairs $   268.22 a day; at 20% a year or more   55 episodes $    56.04 a day
+      game before start       39 episodes $    20.95 a day, median   4960 s,    30.0 shares
+      game near or in play     1 episodes $     0.07 a day, median    480 s,    10.0 shares
+      futures and other       15 episodes $    35.01 a day, median  19755 s,     6.2 shares
+  settled differently     5 episodes in   3 pairs $   276.86 a day; at 20% a year or more    3 episodes $   276.55 a day
+
+The bar (standard fees, 20% a year or more, pairs that did not settle differently)
+  1. $5 a day or more                        yes  $371.31 a day ($299.29 of it settled the same)
+  2. 10 or more pairs, none over half        yes  112 pairs, largest 16%
+  3. median episode 60 s or more             yes  1299 s
+  4. passes without games near or in play    yes  $73.78 a day
+  Verdict: to backtest
+
+Pairs carrying point 4 (outside play, standard fees, 20% a year or more): rules read by hand, see the report
+  $  12.23 a day  1 ep PM>US  561.7 sh     24%/y not settled yet futures and  | tpoyc-2026-zohmam                            | Zohran Mamdani = TIME Person of the Year 2026 / Zohran Mamdani
+  $   7.08 a day  1 ep PM>US    9.9 sh    410%/y not settled yet futures and  | stsc-bab-el-mandeb-highavg-2027-01-31-ge40   | 40+ = Highest 7-day average ship traffic through the / 40+
+  $   6.28 a day  1 ep US>PM   93.0 sh    204%/y settled the sam game before  | aec-atpdb-honguchiya-delanetrotte-2026-12-05 | Hong / Uchiyama Hong S / Uchiyama  = Nonthaburi 3 (Doubles): Hong/Uchiyama vs Delan / Hong/Uchiyama
+  $   6.08 a day  1 ep PM>US   17.0 sh    156%/y not settled yet futures and  | erac-usmayor-chicag-adv-2027-02-23-kambuc    | Kam Buckner = 2027 Chicago Mayoral Election: Who Will Advanc / Kam Buckner
+  $   2.29 a day  1 ep PM>US    8.5 sh    154%/y not settled yet futures and  | stsc-hormuz-highavg-2027-01-31-ge10          | 10+ = Highest 7-day average ship traffic through the / 10+
+  $   2.28 a day  4 ep US>PM   30.0 sh     48%/y not settled yet game before  | aec-cbb-emich-lou-2026-12-19                 | Eastern Michigan Eagles v Louisvil = Eastern Michigan Eagles vs. Louisville Cardina / Eastern Michigan Eagles
+  $   2.17 a day  1 ep PM>US    8.0 sh    155%/y not settled yet futures and  | stsc-hormuz-highavg-2027-01-31-ge20          | 20+ = Highest 7-day average ship traffic through the / 20+
+  $   2.06 a day  5 ep US>PM    6.2 sh     55%/y not settled yet futures and  | astatc-nfl-rectds-2027-01-10-jaxnji-12pt5tds | 12.5+ Receiving TDs = Pro Football: Jaxon Smith-Njigba 2026-27 Regul / 12.5+ receiving TDs
+  $   2.03 a day  1 ep PM>US    5.9 sh    197%/y not settled yet futures and  | stsc-panama-avgm-2027-01-31-ge29             | 29+ = 7-day average ship traffic through the Panama  / 29+
+  $   2.02 a day  4 ep US>PM   30.0 sh     53%/y not settled yet game before  | aec-cbb-holy-txam-2026-12-17                 | Holy Cross Crusaders v Texas A&M A = Holy Cross Crusaders vs. Texas A&M Aggies / Holy Cross Crusaders
+  $   1.86 a day  2 ep US>PM   30.0 sh     66%/y not settled yet game before  | aec-wcbb-utrgv-tx-2026-12-13                 | UT Rio Grande Valley (W) Vaqueros  = Texas-Rio Grande Valley Vaqueros vs. Texas Lon / Texas-Rio Grande Valley Va
+  $   1.65 a day  3 ep US>PM   30.0 sh     53%/y not settled yet game before  | aec-cbb-mstm-nebr-2026-12-17                 | Mount St. Mary's Mountaineers v Ne = Mount St. Mary's Mountaineers vs. Nebraska Cor / Mount St. Mary's Mountaine
+  $   1.65 a day  3 ep US>PM   30.0 sh     53%/y not settled yet game before  | aec-cbb-grmbst-duke-2026-12-17               | Grambling State Tigers v Duke Blue = Grambling State Tigers vs. Duke Blue Devils / Grambling State Tigers
+  $   1.49 a day  4 ep US>PM   30.0 sh     20%/y not settled yet game before  | aec-cbb-jax-usc-2026-12-19                   | Jacksonville Dolphins v USC Trojan = Jacksonville Dolphins vs. USC Trojans / Jacksonville Dolphins
+  $   1.33 a day  1 ep PM>US  108.8 sh     22%/y not settled yet futures and  | ccrc-spotify-1artistml-2026-12-tayswi        | Taylor Swift = Top Spotify Artist in December? / Taylor Swift
+  $   1.17 a day  1 ep US>PM    5.1 sh    133%/y not settled yet futures and  | stsc-panama-avgm-2027-01-31-ge25             | 25+ = 7-day average ship traffic through the Panama  / 25+
+  $   1.12 a day  3 ep US>PM   30.0 sh     20%/y not settled yet game before  | aec-cbb-quin-ucla-2026-12-19                 | Quinnipiac Bobcats v UCLA Bruins = Quinnipiac Bobcats vs. UCLA Bruins / Quinnipiac Bobcats
+  $   1.01 a day  2 ep US>PM   30.0 sh     36%/y not settled yet game before  | aec-cbb-usi-vand-2026-12-18                  | Southern Indiana Screaming Eagles  = Southern Indiana Screaming Eagles vs. Vanderbi / Southern Indiana Screaming
+  $   0.93 a day  1 ep PM>US   30.0 sh     67%/y not settled yet game before  | aec-wcbb-uk-lemyn-2026-12-13                 | Kentucky (W) Wildcats v Le Moyne ( = Kentucky Wildcats vs. Le Moyne Dolphins (W) / Kentucky Wildcats
+  $   0.93 a day  1 ep US>PM   30.0 sh     67%/y not settled yet game before  | aec-wcbb-south-iowa-2026-12-13               | Southern (W) Jaguars v Iowa (W) Ha = Southern Jaguars vs. Iowa Hawkeyes (W) / Southern Jaguars
+  $   0.93 a day  1 ep US>PM   30.0 sh     60%/y not settled yet game before  | aec-wcbb-stnh-lsu-2026-12-15                 | Stonehill (W) Skyhawks v LSU (W) T = Stonehill Skyhawks vs. LSU Tigers (W) / Stonehill Skyhawks
+  $   0.93 a day  1 ep US>PM   30.0 sh     57%/y not settled yet game before  | aec-wcbb-albny-sc-2026-12-16                 | UAlbany (W) Great Danes v South Ca = Albany Great Danes vs. South Carolina Gamecock / Albany Great Danes
+  $   0.90 a day  1 ep US>PM   30.0 sh     45%/y not settled yet game before  | aec-cbb-scup-mia-2026-12-21                  | USC Upstate Spartans v Miami (FL)  = USC Upstate Spartans vs. Miami Hurricanes / USC Upstate Spartans
+  $   0.90 a day  1 ep US>PM   30.0 sh     45%/y not settled yet game before  | aec-cbb-nill-arz-2026-12-21                  | Northern Illinois Huskies v Arizon = Northern Illinois Huskies vs. Arizona Wildcats / Northern Illinois Huskies
+  $   0.90 a day  1 ep US>PM   30.0 sh     43%/y not settled yet game before  | aec-cbb-morgst-vcu-2026-12-22                | Morgan State Bears v VCU Rams = Morgan State Bears vs. VCU Rams / Morgan State Bears
+  $   0.89 a day  1 ep US>PM   33.3 sh    150%/y settled the sam game before  | aec-setkameua-hryste-efiiva-2026-12-09       | Hryhorenko Stepan Hryhorenko Stepa = Hryhorenko Stepan vs. Efimenko Ivan / Hryhorenko Stepan
+  $   0.78 a day  1 ep US>PM   30.0 sh     41%/y not settled yet game before  | aec-cbb-gardwb-ga-2026-12-20                 | Gardner-Webb Runnin' Bulldogs v Ge = Gardner-Webb Runnin' Bulldogs vs. Georgia Bull / Gardner-Webb Runnin' Bulld
+  $   0.65 a day  1 ep PM>US   33.0 sh    111%/y settled the sam game before  | aec-setkameua-makser-sukiho-2026-12-09       | Maksymiv Serhii Maksymiv Serhii v  = Maksymiv Serhii vs. Sukovatyi Ihor / Maksymiv Serhii
+  $   0.65 a day  1 ep US>PM   32.7 sh    112%/y settled the sam game before  | aec-setkameua-mosvas-fasiva-2026-12-09       | Moshovskyi Vasyl Moshovskyi Vasyl  = Moshovskyi Vasyl vs. Fashchevskyi Ivan / Moshovskyi Vasyl
+  $   0.64 a day  1 ep US>PM   30.0 sh     31%/y not settled yet game before  | aec-cbb-sacred-uk-2026-12-22                 | Sacred Heart Pioneers v Kentucky W = Sacred Heart Pioneers vs. Kentucky Wildcats / Sacred Heart Pioneers
+  $   0.61 a day  1 ep PM>US    8.3 sh     28%/y not settled yet futures and  | usmayewc-usmayor-jacksonville-2027-03-09-wym | Wyman Duggan = Jacksonville Mayoral Election / Wyman Duggan
+  $   0.53 a day  1 ep PM>US    6.6 sh     79%/y not settled yet futures and  | stsc-hormuz-avgm-2026-12-31-ge3              | 3+ = 7-day average ship traffic through the Strait  / 3+
+  $   0.50 a day  2 ep US>PM   15.0 sh    158%/y settled the sam game before  | aec-setkamecz-rocjan-burvol-2026-12-09       | Rochowanski Jan Rochowanski Jan v  = Rochowanski Jan vs. Burylov Volodymyr / Rochowanski Jan
+  $   0.45 a day  1 ep US>PM    5.0 sh    492%/y settled the sam game before  | aec-setkamemd-cosale-iusevg-2026-12-09       | Cosogolov Alexandr Cosogolov Alexa = Cosogolov Alexandr vs. Iusiumbeli Evghenii / Cosogolov Alexandr
+  $   0.43 a day  1 ep US>PM   10.0 sh     94%/y not settled yet game before  | aec-wcbb-mstm-mary-2026-12-13                | Mount St. Mary's (W) Mountaineers  = Mount St. Mary's Mountaineers vs. Maryland Ter / Mount St. Mary's Mountaine
+  $   0.42 a day  1 ep PM>US   64.2 sh     37%/y settled the sam game before  | aec-setkameua-sklmyk-perand-2026-12-09       | Skliar Mykhailo Skliar Mykhailo v  = Skliar Mykhailo vs. Peretiatko Andrii / Skliar Mykhailo
+  $   0.42 a day  1 ep US>PM   35.0 sh     32%/y settled the sam game before  | aec-rl-furia-wc-2026-12-09                   | FURIA Esports FURIA Esports v Wild = Rocket League: FURIA Esports vs Wildcard (BO5) / FURIA Esports
+  $   0.37 a day  1 ep PM>US   33.2 sh     31%/y settled the sam game before  | aec-cs2-sta-eac-2026-12-09                   | STATE STATE v Esport Academy Copen = Counter-Strike: STATE vs Esport Academy Copenh / STATE
+  $   0.34 a day  1 ep US>PM   10.0 sh     75%/y not settled yet game before  | aec-wcbb-cans-ohiost-2026-12-13              | Canisius (W) Golden Griffins v Ohi = Canisius Golden Griffins vs. Ohio State Buckey / Canisius Golden Griffins
+  $   0.34 a day  1 ep US>PM   10.0 sh     75%/y not settled yet game before  | aec-wcbb-coppst-rutger-2026-12-13            | Coppin State (W) Eagles v Rutgers  = Coppin State Eagles vs. Rutgers Scarlet Knight / Coppin State Eagles
+  $   0.34 a day  1 ep US>PM   10.0 sh     75%/y not settled yet game before  | aec-wcbb-sala-flst-2026-12-13                | South Alabama (W) Jaguars v Florid = South Alabama Jaguars vs. Florida State Semino / South Alabama Jaguars
+  $   0.34 a day  1 ep US>PM   10.0 sh     75%/y not settled yet game before  | aec-wcbb-pennst-tcu-2026-12-13               | Penn State (W) Lady Lions v TCU (W = Penn State Nittany Lions vs. TCU Horned Frogs  / Penn State Nittany Lions
+  $   0.34 a day  1 ep US>PM   10.0 sh     75%/y not settled yet game before  | aec-wcbb-evans-ill-2026-12-13                | Evansville (W) Purple Aces v Illin = Evansville Purple Aces vs. Illinois Fighting I / Evansville Purple Aces
+  $   0.34 a day  1 ep US>PM   10.0 sh     75%/y not settled yet game before  | aec-wcbb-wag-marq-2026-12-13                 | Wagner (W) Seahawks v Marquette (W = Wagner Seahawks vs. Marquette Golden Eagles (W / Wagner Seahawks
+  $   0.29 a day  1 ep US>PM    5.1 sh     56%/y not settled yet futures and  | stsc-bab-el-mandeb-avgm-2026-12-31-ge26      | 26+ = 7-day average ship traffic through the Bab el- / 26+
+  $   0.28 a day  1 ep US>PM    9.2 sh     43%/y not settled yet game before  | aec-nba-dal-gs-2026-12-22                    | DAL Mavericks Mavericks v GS Warri = Mavericks vs. Warriors / Mavericks
+  $   0.27 a day  1 ep US>PM    7.3 sh     69%/y not settled yet game before  | aec-nba-mil-hou-2026-12-16                   | MIL Bucks Bucks v HOU Rockets Rock = Bucks vs. Rockets / Bucks
+  $   0.26 a day  1 ep US>PM    6.0 sh     94%/y not settled yet game before  | aec-wcbb-bowlgr-nd-2026-12-13                | Bowling Green (W) Falcons v Notre  = Bowling Green Falcons vs. Notre Dame Fighting  / Bowling Green Falcons
+  $   0.24 a day  1 ep PM>US   10.0 sh     53%/y not settled yet game before  | aec-wcbb-lsu-hou-2026-12-13                  | LSU (W) Tigers v Houston (W) Couga = LSU Tigers vs. Houston Cougars (W) / LSU Tigers
+  $   0.24 a day  1 ep US>PM   10.0 sh     53%/y not settled yet game before  | aec-wcbb-delst-day-2026-12-13                | Delaware State (W) Hornets v Dayto = Delaware State Hornets vs. Dayton Flyers (W) / Delaware State Hornets
+  $   0.14 a day  1 ep US>PM   10.0 sh     32%/y not settled yet game before  | aec-wcbb-tmrt-tulsa-2026-12-13               | UT Martin (W) Skyhawks v Tulsa (W) = UT Martin Skyhawks vs. Tulsa Golden Hurricane  / UT Martin Skyhawks
+  $   0.14 a day  1 ep US>PM   10.0 sh     32%/y not settled yet game before  | aec-wcbb-grmbst-frest-2026-12-13             | Grambling State (W) Lady Tigers v  = Grambling State Tigers vs. Fresno State Bulldo / Grambling State Tigers
+  $   0.13 a day  1 ep PM>US   11.8 sh     33%/y settled the sam game before  | aec-atpdb-ambrogfarjat-chepelchopra-2026-12- | Ambrogi / Farjat Ambrogi L E / Far = La Paz (Doubles): Ambrogi/Farjat vs Chepelev/C / Ambrogi/Farjat
+  $   0.07 a day  1 ep PM>US    7.4 sh     53%/y settled the sam game before  | aec-setkameua-makser-krovit-2026-12-09-dh2   | Maksymiv Serhii Maksymiv Serhii v  = Maksymiv Serhii vs. Krokhmal Vitalii / Maksymiv Serhii
+  $   0.07 a day  1 ep PM>US    5.3 sh     31%/y settled the sam game before  | aec-itfme-dmykov-vlaosm-2026-12-09           | Dmytro Kovkin Dmytro Kovkin v Vlad = M15 Sharm ElSheikh: Dmytro Kovkin vs Vladimir  / Dmytro Kovkin
+  $   0.03 a day  1 ep US>PM    7.8 sh     25%/y settled the sam game before  | aec-setkameua-priyur-aldden-2026-12-09       | Priadko Yurii Priadko Yurii v Alda = Priadko Yurii vs. Aldayev Denis / Priadko Yurii
+
+The 15 largest pairs near or in play (standard fees, 20% a year or more)
+  $  60.52 a day  1 ep US>PM  215.0 sh    791%/y settled the sam game near or | aec-acb-bca-bza-2026-12-09                   | Basquet Club Andorra Basquet Club  = Basquet Club Andorra vs. Basket Zaragoza / Basquet Club Andorra
+  $  48.52 a day  1 ep US>PM  961.5 sh    125%/y settled the sam game near or | aec-itfme-allgat-amijam-2026-12-09           | Allan Gatoto Allan Gatoto v Amine  = M15 Monastir: Allan Gatoto vs Amine Jamji / Allan Gatoto
+  $  23.89 a day  3 ep US>PM  232.9 sh    154%/y settled the sam game near or | aec-cbb-jax-sfl-2026-12-09                   | Jacksonville Dolphins v South Flor = Jacksonville Dolphins vs. South Florida Bulls / Jacksonville Dolphins
+  $  17.38 a day  2 ep PM>US  836.6 sh     53%/y settled the sam game near or | aec-cs2-quin-rush-2026-12-09                 | QUINTESSENCIA QUINTESSÊNCIA v Rush = Counter-Strike: QUINTESSÊNCIA vs Rush (BO3) -  / QUINTESSÊNCIA
+  $  16.20 a day  1 ep US>PM  185.0 sh    497%/y settled the sam game near or | aec-setkamecz-proluk-smalib-2026-12-09       | Provaznik Lukas Provaznik Lukas v  = Provaznik Lukas vs. Smazik Libor / Provaznik Lukas
+  $  11.60 a day  2 ep PM>US  225.0 sh     92%/y settled the sam game near or | aec-utr-cohjak-zinmik-2026-12-07             | Jake Cohen Cohen, Jake v Mikkel Zi = UTR: Jake Cohen vs. Mikkel Zinder / Jake Cohen
+  $  10.16 a day  1 ep US>PM  945.5 sh     31%/y settled the sam game near or | aec-cbb-kenest-gast-2026-12-09               | Kennesaw State Owls v Georgia Stat = Kennesaw State Owls vs. Georgia State Panthers / Kennesaw State Owls
+  $  10.01 a day  1 ep US>PM  719.9 sh     34%/y settled the sam game near or | aec-itfwo-stevis-laivla-2026-12-09           | Stephanie Judith Visscher Stephani = W35 Sharm ElSheikh: Stephanie Judith Visscher  / Stephanie Judith Visscher
+  $   9.03 a day  1 ep US>PM  892.9 sh     29%/y settled the sam game near or | aec-cbb-mich-rutger-2026-12-09               | Michigan Wolverines v Rutgers Scar = Michigan Wolverines vs. Rutgers Scarlet Knight / Michigan Wolverines
+  $   8.94 a day  1 ep US>PM  892.9 sh     28%/y not settled yet game near or | aec-cs2-pain-dce-2026-12-09                  | paiN paiN v DENDELE CS DENDELE CS = Counter-Strike: paiN vs DENDELE CS (BO3) - ESL / paiN
+  $   8.90 a day  1 ep US>PM  401.7 sh     62%/y settled the sam game near or | aec-dota2-navi-ts-2026-12-09                 | Natus Vincere Natus Vincere v Team = Dota 2: Natus Vincere vs Team Spirit (BO3) - D / Natus Vincere
+  $   8.41 a day  1 ep US>PM  553.0 sh     47%/y settled the sam game near or | aec-atpdb-dudawehnel-jorgenweller-2026-12-06 | Duda / Wehnelt Duda F / Wehnelt K  = Copenhagen (Doubles): Duda/Wehnelt vs Jorgense / Duda/Wehnelt
+  $   7.65 a day  1 ep US>PM  377.4 sh     57%/y settled the sam game near or | aec-cs2-ave-wxm-2026-12-09                   | Avengers Avengers v Wept Xyloid Me = Counter-Strike: Avengers vs Wept Xyloid Melanc / Avengers
+  $   7.43 a day  2 ep PM>US  309.0 sh    125%/y settled the sam game near or | aec-setkamecz-tarmik-vanmir-2026-12-09       | Taranko Mikhail Taranko Mikhail v  = Taranko Mikhail vs. Vana Miroslav / Taranko Mikhail
+  $   6.45 a day  1 ep PM>US  479.5 sh     33%/y settled the sam game near or | aec-atp-petbru-mickra-2026-12-09             | Petr Brunclik Petr Brunclik v Mich = Trnava 2: Petr Brunclik vs Michal Krajci / Petr Brunclik
+
+Pairs by money (standard fees, 20% a year or more, every settlement status)
+  $  291.86 settled differently US 0.2 PM 0.5 | aec-atp-nbi-calhem-2026-12-09              | Nikolai Barsukov Nikolai Barsukov v Calv = Trnava 2: Nikolai Barsukov vs Calvin Hemery / Nikolai Barsukov
+  $   65.81 settled the same    US 0.0 PM 0.0 | aec-acb-bca-bza-2026-12-09                 | Basquet Club Andorra Basquet Club Andorr = Basquet Club Andorra vs. Basket Zaragoza / Basquet Club Andorra
+  $   52.76 settled the same    US 1.0 PM 1.0 | aec-itfme-allgat-amijam-2026-12-09         | Allan Gatoto Allan Gatoto v Amine Jamji  = M15 Monastir: Allan Gatoto vs Amine Jamji / Allan Gatoto
+  $   25.98 settled the same    US 0.0 PM 0.0 | aec-cbb-jax-sfl-2026-12-09                 | Jacksonville Dolphins v South Florida Bu = Jacksonville Dolphins vs. South Florida Bulls / Jacksonville Dolphins
+  $   18.90 settled the same    US 0.0 PM 0.0 | aec-cs2-quin-rush-2026-12-09               | QUINTESSENCIA QUINTESSÊNCIA v Rush Rush = Counter-Strike: QUINTESSÊNCIA vs Rush (BO3) - Ga / QUINTESSÊNCIA
+  $   17.61 settled the same    US 1.0 PM 1.0 | aec-setkamecz-proluk-smalib-2026-12-09     | Provaznik Lukas Provaznik Lukas v Smazik = Provaznik Lukas vs. Smazik Libor / Provaznik Lukas
+  $   13.30 not settled yet     US None PM None | tpoyc-2026-zohmam                          | Zohran Mamdani = TIME Person of the Year 2026 / Zohran Mamdani
+  $   12.62 settled the same    US 0.0 PM 0.0 | aec-utr-cohjak-zinmik-2026-12-07           | Jake Cohen Cohen, Jake v Mikkel Zinder Z = UTR: Jake Cohen vs. Mikkel Zinder / Jake Cohen
+  $   11.82 settled differently US 0.41 PM 0.5 | aec-atpdb-kickermartin-carourodtav-2026-12 | Kicker / Martinez Kicker N / Martinez T  = Rio de Janeiro (Doubles): Kicker/Martinez vs Car / Kicker/Martinez
+  $   11.04 settled the same    US 1.0 PM 1.0 | aec-cbb-kenest-gast-2026-12-09             | Kennesaw State Owls v Georgia State Pant = Kennesaw State Owls vs. Georgia State Panthers / Kennesaw State Owls
+  $   10.89 settled the same    US 0.0 PM 0.0 | aec-itfwo-stevis-laivla-2026-12-09         | Stephanie Judith Visscher Stephanie Judi = W35 Sharm ElSheikh: Stephanie Judith Visscher vs / Stephanie Judith Visscher
+  $    9.82 settled the same    US 0.0 PM 0.0 | aec-cbb-mich-rutger-2026-12-09             | Michigan Wolverines v Rutgers Scarlet Kn = Michigan Wolverines vs. Rutgers Scarlet Knights / Michigan Wolverines
+  $    9.72 not settled yet     US 0.0 PM None | aec-cs2-pain-dce-2026-12-09                | paiN paiN v DENDELE CS DENDELE CS = Counter-Strike: paiN vs DENDELE CS (BO3) - ESL C / paiN
+  $    9.68 settled the same    US 1.0 PM 1.0 | aec-dota2-navi-ts-2026-12-09               | Natus Vincere Natus Vincere v Team Spiri = Dota 2: Natus Vincere vs Team Spirit (BO3) - Dre / Natus Vincere
+  $    9.14 settled the same    US 1.0 PM 1.0 | aec-atpdb-dudawehnel-jorgenweller-2026-12- | Duda / Wehnelt Duda F / Wehnelt K v Jorg = Copenhagen (Doubles): Duda/Wehnelt vs Jorgensen/ / Duda/Wehnelt
+  $    8.31 settled the same    US 1.0 PM 1.0 | aec-cs2-ave-wxm-2026-12-09                 | Avengers Avengers v Wept Xyloid Melancho = Counter-Strike: Avengers vs Wept Xyloid Melancho / Avengers
+  $    8.08 settled the same    US 0.0 PM 0.0 | aec-setkamecz-tarmik-vanmir-2026-12-09     | Taranko Mikhail Taranko Mikhail v Vana M = Taranko Mikhail vs. Vana Miroslav / Taranko Mikhail
+  $    7.70 not settled yet     US None PM None | stsc-bab-el-mandeb-highavg-2027-01-31-ge40 | 40+ = Highest 7-day average ship traffic through the B / 40+
+  $    7.02 settled the same    US 1.0 PM 1.0 | aec-atp-petbru-mickra-2026-12-09           | Petr Brunclik Petr Brunclik v Michal Kra = Trnava 2: Petr Brunclik vs Michal Krajci / Petr Brunclik
+  $    6.82 settled the same    US 1.0 PM 1.0 | aec-atpdb-honguchiya-delanetrotte-2026-12- | Hong / Uchiyama Hong S / Uchiyama Y v De = Nonthaburi 3 (Doubles): Hong/Uchiyama vs Delaney / Hong/Uchiyama
+  $    6.70 settled the same    US 1.0 PM 1.0 | aec-itfme-nikbak-kaimilb-2026-12-09        | Nikolas Baker Nikolas Baker v Kai Milbur = M15 Hamilton: Nikolas Baker vs Kai Milburn / Nikolas Baker
+  $    6.61 not settled yet     US None PM None | erac-usmayor-chicag-adv-2027-02-23-kambuc  | Kam Buckner = 2027 Chicago Mayoral Election: Who Will Advance  / Kam Buckner
+  $    5.79 settled differently US 0.26 PM 0.5 | aec-atpdb-dickerosorio-alvesandsil-2026-12 | Dickerson / Osorio Dickerson R / Osorio  = La Paz (Doubles): Dickerson/Osorio vs Alves/Silv / Dickerson/Osorio
+  $    4.31 settled the same    US 0.0 PM 0.0 | atc-ucl-lask-fen-2026-12-09-fen            | LASK Linz v Fenerbahce SK = LASK Linz vs. Fenerbahçe SK / Fenerbahçe SK
+  $    4.17 settled the same    US 1.0 PM 1.0 | aec-atpdb-bertralaguti-barbirpankin-2026-1 | Bertrand / Lagutin Bertrand R / Lagutin  = Monastir 3 (Doubles): Bertrand/Lagutin vs Biryuk / Bertrand/Lagutin
+  $    4.17 settled the same    US 1.0 PM 1.0 | aec-atpdb-paganesheyng-martinmilko-2026-12 | Paganetti / Sheyngezikht Paganetti V / S = Trnava 2 (Doubles): Paganetti/Sheyngezikht vs Ma / Paganetti/Sheyngezikht
+  $    4.17 settled the same    US 0.0 PM 0.0 | aec-atpdb-ficovihernan-covatovoelzk-2026-1 | Ficovich / Hernandez Ficovich J P / Hern = La Paz (Doubles): Ficovich/Hernandez vs Covato/V / Ficovich/Hernandez
+  $    3.72 settled the same    US 0.0 PM 0.0 | aec-atpdb-devsinha-neduncsingh-2026-12-05  | Dev / Sinha Dev S D P / Sinha N K v Nedu = Nonthaburi 3 (Doubles): Dev/Sinha vs Nedunchezhi / Dev/Sinha
+  $    3.60 settled the same    US 1.0 PM 1.0 | aec-utr-myksof-dromay-2026-12-08           | Sofiia Mykhailets Mykhailets, Sofiia v M = UTR: Sofiia Mykhailets vs. Maya Drozd / Sofiia Mykhailets
+  $    2.52 settled the same    US 0.0 PM 0.0 | aec-cba-gzl-xin-2026-12-09                 | Guangzhou Loong Lions Guangzhou Loong Li = Guangzhou Loong Lions vs. Xinjiang Flying Tigers / Guangzhou Loong Lions
+
+Mid prices: each pair's median gap between the two venues' mids, where both spreads are 5c or less
+  games               1766 pairs: median 0.50c, 90th percentile 1.00c
+  futures and other   1148 pairs: median 1.00c, 90th percentile 3.50c

@@ -1,0 +1,408 @@
+# Idea 35: polymarket.com event families judged the same contracts as Polymarket US questions, by hand,
+# 2026-12-09, from titles, end dates and outcome names (research/cross_venue/PLAN.txt). Rules are read only for the
+# pairs that contribute money to the result. One family per line: US question || polymarket.com event title.
+Zero A.D.: The Birth of Christ Rotten Tomatoes Score? || "Zero A.D.: The Birth of Christ" Rotten Tomatoes Score?
+Who Will Attend The Game Awards 2026 || Who will attend The Game Awards 2026?
+Where will it rain on Dec 8? || Where will it rain on December 8?
+Fed Decision in December || Fed Decision in December?
+Bank of Brazil Decision in December? || Bank of Brazil decision in December?
+Bank of Canada Decision in December? || Bank of Canada Decision in December?
+Where will it rain on Dec 9? || Where will it rain on December 9?
+The Game Awards Winner: Game of the Year || The Game Awards: Game of the Year
+The Game Awards Winner: Best Game Direction || The Game Awards: Best Game Direction
+The Game Awards Winner: Best Multiplayer || The Game Awards: Best Multiplayer
+The Game Awards Winner: Best Independent Game || The Game Awards: Best Independent Game
+The Game Awards Winner: Best Narrative || The Game Awards: Best Narrative
+The Game Awards Winner: Best Audio Design || The Game Awards: Best Audio Design
+TIME Person of the Year 2026 released by...? || TIME Person of the Year 2026 released by...?
+Spotify #1 Song (US) Week of December 11? || #1 Spotify song in the US this week? (December 11)
+Spotify #1 Song (Global) Week of December 11? || #1 Spotify song this week? (December 11)
+MLS Western Conference Champion || MLS: 2026 Western Conference Champion
+MLS Eastern Conference Champion || MLS: 2026 Eastern Conference Champion
+Mr. Irrelevant Rotten Tomatoes Score? || "Mr. Irrelevant" Rotten Tomatoes Score?
+Werwulf Rotten Tomatoes Score? || "Werwulf" Rotten Tomatoes Score?
+The Voice S30 Winner || The Voice S30: Winner?
+The Voice S30 3rd Place || The Voice Season 30: 3rd Place
+Billboard #1 Song Week of December 19? || Billboard Hot 100 #1 Song Week of December 19
+Billboard #1 Album Week of December 19? || Billboard 200 #1 Album Week of December 19
+Top US Netflix Show This Week? || What will be the top US Netflix show this week? (December 15)
+Top Global Netflix Show This Week? || What will be the top global Netflix show this week? (December 15)
+Top US Netflix Movie This Week? || What will be the top US Netflix movie this week? (December 15)
+Top Global Netflix Movie This Week? || What will be the top global Netflix movie this week? (December 15)
+FIDE World Chess Championship Winner 2026 || 2026 World Chess Championship: Winner
+Top Spotify Artist by Monthly Listeners: December 2026? || Top Spotify Artist in December?
+Financial Times Person of the Year 2026 || Financial Times Person of the Year 2026
+Avengers: Doomsday Rotten Tomatoes Score? || "Avengers: Doomsday" Rotten Tomatoes Score?
+Dune: Part Three Rotten Tomatoes Score? || "Dune: Part Three" Rotten Tomatoes Score?
+Avengers: Doomsday Popcornmeter Score? || "Avengers: Doomsday" Popcornmeter Score?
+Dune: Part Three Popcornmeter Score? || "Dune: Part Three" Popcornmeter Score?
+Bundesliga Leader at the Winter Break || Bundesliga: Leader at Winter Break (2026-27)
+Where will it snow on Christmas 2026? || Where will it snow on Christmas 2026?
+DreamLeague Season 30 2026 Winner || DreamLeague Season 30: Winner
+Jumanji: Open World Rotten Tomatoes Score? || "Jumanji: Open World" Rotten Tomatoes Score?
+The Angry Birds Movie 3 Rotten Tomatoes Score? || "The Angry Birds Movie 3" Rotten Tomatoes Score?
+PGL Major Singapore 2026 Winner || PGL Major Singapore 2026: Winner
+Which Christmas Songs Will Be in the Billboard Top 10 for the Week of January 2? || Which Christmas songs will be in the Billboard Top 10 for the week of January 2, 2027?
+Which Company Has #1 WebDev AI Model end of December? || Which company has the best Code Arena WebDev AI model end of December?
+Which Company Has #1 Math AI Model end of December? || Which company has the best Text Arena Math AI model end of December?
+Best Chinese AI Company end of December? || Best Chinese AI Company end of December?
+Second-Best Chinese AI Company end of December? || Second-Best Chinese AI Company end of December?
+Third-Best Chinese AI Company end of December? || Third-Best Chinese AI Company end of December?
+Which Company Has #1 LiveBench Coding AI Model end of December? || Which company has the best AI model on LiveBench (Coding) end of December?
+Which Company Has #1 AI Model end of December? (Style Control On) || Which company has #1 AI model end of December? (Style Control On)
+UFC Lightweight Champion on Dec 31, 2026 || Who will be UFC Lightweight champion at the end of 2026?
+UFC Welterweight Champion on Dec 31, 2026 || Who will be UFC Welterweight champion at the end of 2026?
+UFC Middleweight Champion on Dec 31, 2026 || Who will be UFC Middleweight champion at the end of 2026?
+UFC Light Heavyweight Champion on Dec 31, 2026 || Who will be UFC Light Heavyweight champion at the end of 2026?
+UFC Heavyweight Champion on Dec 31, 2026 || Who will be UFC Heavyweight champion at the end of 2026?
+UFC Featherweight Champion on Dec 31, 2026 || Who will be UFC Featherweight champion at the end of 2026?
+UFC Bantamweight Champion on Dec 31, 2026 || Who will be UFC Bantamweight champion at the end of 2026?
+TIME Person of the Year 2026 || TIME Person of the Year 2026
+Which Company Has #1 AI Model end of 2026? || Which company has best AI model end of 2026?
+Who Will Announce a Presidential Run in 2026? || Who will announce Presidential run before 2027?
+What Will Be in a US-Iran Deal in 2026? || What will be in a US-Iran deal in 2026?
+Who will Trump meet with by the end of 2026? || Who will Trump meet with in 2026?
+Which Companies will have #1 AI Model in 2026? || Which companies will have a #1 AI model by December 31?
+#1 Searched Movie on Google 2026? || #1 Searched Movie on Google 2026?
+#1 Searched Passing on Google 2026? || #1 Searched Passing on Google 2026?
+#1 Searched TV Show on Google 2026? || #1 Searched TV Show on Google 2026?
+#1 Searched Passing on Google in the US 2026? || #1 Searched Passing on Google in the US 2026?
+#1 Searched Actor on Google 2026? || #1 Searched Actor on Google 2026?
+#1 Searched Person on Google in the US 2026? || #1 Searched Person on Google in the US 2026?
+#1 Searched Person on Google 2026? || #1 Searched Person on Google 2026?
+Where will it snow on New Year's Eve 2026? || Where will it snow on New Year's Eve 2026?
+PDC World Darts Championship Winner || 2027 PDC World Darts Championship Winner
+Critics Choice Winner: Best Supporting Actor || Critics Choice Awards 2027: Best Supporting Actor Winner
+Critics Choice Winner: Best Actor || Critics Choice Awards 2027: Best Actor Winner
+Critics Choice Winner: Best Actress || Critics Choice Awards 2027: Best Actress Winner
+Critics Choice Winner: Best Supporting Actress || Critics Choice Awards 2027: Best Supporting Actress Winner
+Critics Choice Winner: Best Picture || Critics Choice Awards 2027: Best Picture Winner
+Critics Choice Winner: Best Director || Critics Choice Awards 2027: Best Director Winner
+7-Day Average Ship Traffic through the Bab el-Mandeb Strait on Dec. 31? || 7-day average ship traffic through the Bab el-Mandeb Strait on December 31?
+7-Day Average Ship Traffic through the Suez Canal on Dec. 31? || 7-day average ship traffic through the Suez Canal on December 31?
+7-Day Average Ship Traffic through the Malacca Strait on Dec. 31? || 7-day average ship traffic through the Malacca Strait on December 31?
+7-Day Average Ship Traffic through the Panama Canal on Dec. 31? || 7-day average ship traffic through the Panama Canal on December 31?
+Highest 7-Day Average Ship Traffic through the Strait of Hormuz by Dec. 31? || Highest 7-day average ship traffic through the Strait of Hormuz by December 31?
+7-Day Average Ship Traffic through the Strait of Hormuz on Dec. 31? || 7-day average ship traffic through the Strait of Hormuz on December 31?
+Highest 7-Day Average Ship Traffic through the Bab el-Mandeb Strait by Dec. 31? || Highest 7-day average ship traffic through the Bab el-Mandeb Strait by December 31?
+Completion Percentage Regular Season Leader || NFL Regular Season Completion Percentage Leader (2026)
+Joe Burrow Regular Season Passing TDs || Pro Football: Joe Burrow 2026-27 Regular Season Passing Touchdowns
+Ja'Marr Chase Regular Season Receptions || Pro Football: Ja'Marr Chase 2026-27 Regular Season Receptions
+Jaxon Smith-Njigba Regular Season Receptions || Pro Football: Jaxon Smith-Njigba 2026-27 Regular Season Receptions
+Justin Jefferson Regular Season Receptions || Pro Football: Justin Jefferson 2026-27 Regular Season Receptions
+Puka Nacua Regular Season Receptions || Pro Football: Puka Nacua 2026-27 Regular Season Receptions
+Travis Kelce Regular Season Receptions || Pro Football: Travis Kelce 2026-27 Regular Season Receptions
+Josh Allen Regular Season Passing TDs || Pro Football: Josh Allen 2026-27 Regular Season Passing Touchdowns
+Matthew Stafford Regular Season Passing TDs || Pro Football: Matthew Stafford 2026-27 Regular Season Passing Touchdowns
+Lamar Jackson Regular Season Passing TDs || Pro Football: Lamar Jackson 2026-27 Regular Season Passing Touchdowns
+Justin Herbert Regular Season Passing TDs || Pro Football: Justin Herbert 2026-27 Regular Season Passing Touchdowns
+Amon-Ra St. Brown Regular Season Receptions || Pro Football: Amon-Ra St. Brown 2026-27 Regular Season Receptions
+CeeDee Lamb Regular Season Receptions || Pro Football: CeeDee Lamb 2026-27 Regular Season Receptions
+Amon-Ra St. Brown Regular Season Receiving TDs || Pro Football: Amon-Ra St. Brown 2026-27 Regular Season Receiving Touchdowns
+Ja'Marr Chase Regular Season Receiving TDs || Pro Football: Ja'Marr Chase 2026-27 Regular Season Receiving Touchdowns
+Jaxon Smith-Njigba Regular Season Receiving TDs || Pro Football: Jaxon Smith-Njigba 2026-27 Regular Season Receiving Touchdowns
+Justin Jefferson Regular Season Receiving TDs || Pro Football: Justin Jefferson 2026-27 Regular Season Receiving Touchdowns
+Puka Nacua Regular Season Receiving TDs || Pro Football: Puka Nacua 2026-27 Regular Season Receiving Touchdowns
+Travis Kelce Regular Season Receiving TDs || Pro Football: Travis Kelce 2026-27 Regular Season Receiving Touchdowns
+Aaron Rodgers Regular Season Passing TDs || Pro Football: Aaron Rodgers 2026-27 Regular Season Passing Touchdowns
+Caleb Williams Regular Season Passing TDs || Pro Football: Caleb Williams 2026-27 Regular Season Passing Touchdowns
+Drake Maye Regular Season Passing TDs || Pro Football: Drake Maye 2026-27 Regular Season Passing Touchdowns
+Fernando Mendoza Regular Season Passing TDs || Pro Football: Fernando Mendoza 2026-27 Regular Season Passing Touchdowns
+Jayden Daniels Regular Season Passing TDs || Pro Football: Jayden Daniels 2026-27 Regular Season Passing Touchdowns
+Jalen Hurts Regular Season Passing TDs || Pro Football: Jalen Hurts 2026-27 Regular Season Passing Touchdowns
+Jaxson Dart Regular Season Passing TDs || Pro Football: Jaxson Dart 2026-27 Regular Season Passing Touchdowns
+Baker Mayfield Regular Season Passing TDs || Pro Football: Baker Mayfield 2026-27 Regular Season Passing Touchdowns
+Jordan Love Regular Season Passing TDs || Pro Football: Jordan Love 2026-27 Regular Season Passing Touchdowns
+Derrick Henry Regular Season Rushing TDs || Pro Football: Derrick Henry 2026-27 Regular Season Rushing Touchdowns
+Bijan Robinson Regular Season Rushing TDs || Pro Football: Bijan Robinson 2026-27 Regular Season Rushing Touchdowns
+Jonathan Taylor Regular Season Rushing TDs || Pro Football: Jonathan Taylor 2026-27 Regular Season Rushing Touchdowns
+Christian McCaffrey Regular Season Rushing TDs || Pro Football: Christian McCaffrey 2026-27 Regular Season Rushing Touchdowns
+Saquon Barkley Regular Season Rushing TDs || Pro Football: Saquon Barkley 2026-27 Regular Season Rushing Touchdowns
+A.J. Brown Regular Season Receptions || Pro Football: A.J. Brown 2026-27 Regular Season Receptions
+A.J. Brown Regular Season Receiving TDs || Pro Football: A.J. Brown 2026-27 Regular Season Receiving Touchdowns
+Brock Bowers Regular Season Receptions || Pro Football: Brock Bowers 2026-27 Regular Season Receptions
+Drake London Regular Season Receptions || Pro Football: Drake London 2026-27 Regular Season Receptions
+Garrett Wilson Regular Season Receptions || Pro Football: Garrett Wilson 2026-27 Regular Season Receptions
+Mike Evans Regular Season Receptions || Pro Football: Mike Evans 2026-27 Regular Season Receptions
+Nico Collins Regular Season Receptions || Pro Football: Nico Collins 2026-27 Regular Season Receptions
+Trey McBride Regular Season Receptions || Pro Football: Trey McBride 2026-27 Regular Season Receptions
+Brock Bowers Regular Season Receiving TDs || Pro Football: Brock Bowers 2026-27 Regular Season Receiving Touchdowns
+Drake London Regular Season Receiving TDs || Pro Football: Drake London 2026-27 Regular Season Receiving Touchdowns
+Mike Evans Regular Season Receiving TDs || Pro Football: Mike Evans 2026-27 Regular Season Receiving Touchdowns
+Nico Collins Regular Season Receiving TDs || Pro Football: Nico Collins 2026-27 Regular Season Receiving Touchdowns
+Ashton Jeanty Regular Season Rushing TDs || Pro Football: Ashton Jeanty 2026-27 Regular Season Rushing Touchdowns
+De'Von Achane Regular Season Rushing TDs || Pro Football: De'Von Achane 2026-27 Regular Season Rushing Touchdowns
+James Cook Regular Season Rushing TDs || Pro Football: James Cook 2026-27 Regular Season Rushing Touchdowns
+Josh Allen Regular Season Rushing TDs || Pro Football: Josh Allen 2026-27 Regular Season Rushing Touchdowns
+Lamar Jackson Regular Season Rushing TDs || Pro Football: Lamar Jackson 2026-27 Regular Season Rushing Touchdowns
+DeVonta Smith Regular Season Receptions || Pro Football: DeVonta Smith 2026-27 Regular Season Receptions
+DK Metcalf Regular Season Receptions || Pro Football: DK Metcalf 2026-27 Regular Season Receptions
+George Pickens Regular Season Receptions || Pro Football: George Pickens 2026-27 Regular Season Receptions
+DeVonta Smith Regular Season Receiving TDs || Pro Football: DeVonta Smith 2026-27 Regular Season Receiving Touchdowns
+DK Metcalf Regular Season Receiving TDs || Pro Football: DK Metcalf 2026-27 Regular Season Receiving Touchdowns
+George Pickens Regular Season Receiving TDs || Pro Football: George Pickens 2026-27 Regular Season Receiving Touchdowns
+Garrett Wilson Regular Season Receiving TDs || Pro Football: Garrett Wilson 2026-27 Regular Season Receiving Touchdowns
+Jeremiyah Love Regular Season Rushing TDs || Pro Football: Jeremiyah Love 2026-27 Regular Season Rushing Touchdowns
+Jalen Hurts Regular Season Rushing TDs || Pro Football: Jalen Hurts 2026-27 Regular Season Rushing Touchdowns
+Chris Olave Regular Season Receptions || Pro Football: Chris Olave 2026-27 Regular Season Receptions
+Marvin Harrison Jr. Regular Season Receptions || Pro Football: Marvin Harrison Jr. 2026-27 Regular Season Receptions
+Rashee Rice Regular Season Receptions || Pro Football: Rashee Rice 2026-27 Regular Season Receptions
+Chris Olave Regular Season Receiving TDs || Pro Football: Chris Olave 2026-27 Regular Season Receiving Touchdowns
+Marvin Harrison Jr. Regular Season Receiving TDs || Pro Football: Marvin Harrison Jr. 2026-27 Regular Season Receiving Touchdowns
+Breece Hall Regular Season Rushing TDs || Pro Football: Breece Hall 2026-27 Regular Season Rushing Touchdowns
+Chase Brown Regular Season Rushing TDs || Pro Football: Chase Brown 2026-27 Regular Season Rushing Touchdowns
+Cam Skattebo Regular Season Rushing TDs || Pro Football: Cameron Skattebo 2026-27 Regular Season Rushing Touchdowns
+Kenneth Walker III Regular Season Rushing TDs || Pro Football: Kenneth Walker III 2026-27 Regular Season Rushing Touchdowns
+Omarion Hampton Regular Season Rushing TDs || Pro Football: Omarion Hampton 2026-27 Regular Season Rushing Touchdowns
+Kyren Williams Regular Season Rushing TDs || Pro Football: Kyren Williams 2026-27 Regular Season Rushing Touchdowns
+Jaxson Dart Regular Season Rushing TDs || Pro Football: Jaxson Dart 2026-27 Regular Season Rushing Touchdowns
+Odell Beckham Jr Regular Season Receptions || Pro Football: Odell Beckham Jr. 2026-27 Regular Season Receptions
+Golden Globe Winner: Best Motion Picture  Animated || Golden Globes 2027: Best Motion Picture – Animated Winner
+Golden Globe Winner: Best Motion Picture  Musical or Comedy || Golden Globes 2027: Best Motion Picture – Musical or Comedy Winner
+Golden Globe Winner: Best Motion Picture  Drama || Golden Globes 2027: Best Motion Picture – Drama Winner
+Golden Globe Winner: Best Screenplay  Motion Picture || Golden Globes 2027: Best Screenplay – Motion Picture Winner
+Golden Globe Winner: Best Television Series  Comedy or Musical || Golden Globes 2027: Best Television Series – Comedy or Musical Winner
+Golden Globe Winner: Best Television Series  Drama || Golden Globes 2027: Best Television Series – Drama Winner
+Golden Globe Winner: Best Television Limited Series || Golden Globes 2027: Best Television Limited Series Winner
+Golden Globe Winner: Best Motion Picture - Non-English Language || Golden Globes 2027: Best Motion Picture - Non-English Language Winner
+Golden Globe Winner: Best Original Score  Motion Picture || Golden Globes 2027: Best Original Score – Motion Picture Winner
+Golden Globe Winner: Best Original Song  Motion Picture || Golden Globes 2027: Best Original Song – Motion Picture Winner
+Golden Globe Winner: Cinematic and Box Office Achievement || Golden Globes 2027: Cinematic and Box Office Achievement Winner
+Golden Globe Winner: Best Podcast || Golden Globes 2027: Best Podcast Winner
+Nigerian Presidential Election Winner || Nigerian Presidential Election Winner
+Conference to Win College Football National Championship || NCAA Football: Conference to Win National Championship
+Champions League League Phase Last Place Finisher || UEFA Champions League: League Phase Last Place
+Bank of Brazil Decision in January? || Bank of Brazil Decision in January?
+Bank of Canada Decision in January? || Bank of Canada Decision in January?
+Fed Decision in January || Fed Decision in January?
+Australian Open Women's Singles Winner || 2027 Women’s Australian Open Winner
+NFC Champion || Pro Football: 2027 NFC Champion 
+Australian Open Men's Singles Winner || 2027 Men's Australian Open Winner
+Highest 7-Day Average Ship Traffic through the Bab el-Mandeb Strait by Jan. 31? || Highest 7-day average ship traffic through the Bab el-Mandeb Strait by January 31?
+Highest 7-Day Average Ship Traffic through the Strait of Hormuz by Jan. 31? || Highest 7-day average ship traffic through the Strait of Hormuz by January 31?
+7-Day Average Ship Traffic through the Panama Canal on Jan. 31? || 7-day average ship traffic through the Panama Canal on January 31?
+7-Day Average Ship Traffic through the Suez Canal on Jan. 31? || 7-day average ship traffic through the Suez Canal on January 31?
+7-Day Average Ship Traffic through the Malacca Strait on Jan. 31? || 7-day average ship traffic through the Malacca Strait on January 31?
+7-Day Average Ship Traffic through the Bab el-Mandeb Strait on Jan. 31? || 7-day average ship traffic through the Bab el-Mandeb Strait on January 31?
+7-Day Average Ship Traffic through the Strait of Hormuz on Jan. 31? || 7-day average ship traffic through the Strait of Hormuz on January 31?
+Grammy Winner: Album of the Year || Grammys 2027: Album of the Year Winner
+Grammy Winner: Record of the Year || Grammys 2027: Record of the Year Winner
+Grammy Winner: Song of the Year || Grammys 2027: Song of the Year Winner
+Grammy Winner: Best New Artist || Grammys 2027: Best New Artist Winner
+Grammy Winner: Best Pop Solo Performance || Grammys 2027: Best Pop Solo Performance Winner
+Grammy Winner: Best Dance Pop Recording || Grammys 2027: Best Dance Pop Recording Winner
+Grammy Winner: Best Dance/Electronic Recording || Grammys 2027: Best Dance/Electronic Recording Winner
+Grammy Winner: Best Dance/Electronic Album || Grammys 2027: Best Dance/Electronic Album Winner
+Grammy Winner: Best Remixed Recording || Grammys 2027: Best Remixed Recording Winner
+Grammy Winner: Best R&B Solo Performance || Grammys 2027: Best R&B Solo Performance Winner
+Grammy Winner: Best R&B Collaboration or Duo/Group Performance || Grammys 2027: Best R&B Collaboration or Duo/Group Performance Winner
+Grammy Winner: Best Traditional R&B Performance || Grammys 2027: Best Traditional R&B Performance Winner
+Grammy Winner: Best R&B Song || Grammys 2027: Best R&B Song Winner
+Grammy Winner: Best R&B Album || Grammys 2027: Best R&B Album Winner
+Grammy Winner: Best Progressive R&B Album || Grammys 2027: Best Progressive R&B Album Winner
+Grammy Winner: Best Rap Performance || Grammys 2027: Best Rap Performance Winner
+Grammy Winner: Best Melodic Rap Performance || Grammys 2027: Best Melodic Rap Performance Winner
+Grammy Winner: Best Rap Song || Grammys 2027: Best Rap Song Winner
+Grammy Winner: Best Country Solo Performance || Grammys 2027: Best Country Solo Performance Winner
+Grammy Winner: Best Country Duo/Group Performance || Grammys 2027: Best Country Duo/Group Performance Winner
+Grammy Winner: Best Country Song || Grammys 2027: Best Country Song Winner
+Grammy Winner: Best Contemporary Country Album || Grammys 2027: Best Contemporary Country Album Winner
+Grammy Winner: Best Traditional Country Album || Grammys 2027: Best Traditional Country Album Winner
+Grammy Winner: Best Reggae Album || Grammys 2027: Best Reggae Album Winner
+Grammy Winner: Best African Music Performance || Grammys 2027: Best African Music Performance Winner
+Grammy Winner: Best Global Music Performance || Grammys 2027: Best Global Music Performance Winner
+Grammy Winner: Best Global Music Album || Grammys 2027: Best Global Music Album Winner
+Grammy Winner: Best Latin Pop Album || Grammys 2027: Best Latin Pop Album Winner
+Grammy Winner: Best Musica Urbana Album || Grammys 2027: Best Musica Urbana Album Winner
+Grammy Winner: Best Latin Rock or Alternative Album || Grammys 2027: Best Latin Rock or Alternative Album Winner
+Grammy Winner: Best Musica Mexicana Album (Including Tejano) || Grammys 2027: Best Musica Mexicana Album (Including Tejano) Winner
+Grammy Winner: Best Tropical Latin Album || Grammys 2027: Best Tropical Latin Album Winner
+Grammy Winner: Best Latin Song || Grammys 2027: Best Latin Song Winner
+Grammy Winner: Best Rap Album || Grammys 2027: Best Rap Album Winner
+Who Will Attend the 2027 Big Game || Who will attend the 2027 Big Game?
+Jay-Z's First Song at the 2027 Big Game Halftime Show? || First song at 2027 Big Game Halftime Show?
+Who Will Appear in the 2027 Big Game Halftime Show? || Who will be in the 2027 Big Game halftime show?
+Pro Football Defensive Player of the Year || Pro Football: 2026-27 AP Defensive Player of the Year Winner
+Pro Football Offensive Rookie of the Year || Pro Football: 2026-27 AP Offensive Rookie of the Year Winner
+Pro Football MVP || Pro Football: 2026 MVP Winner
+Pro Football Offensive Player of the Year || Pro Football: 2026-27 AP Offensive Player of the Year Winner
+Pro Football Comeback Player of the Year || Pro Football: 2026-27 AP Comeback Player of the Year Winner
+Pro Football Coach of the Year || Pro Football: 2026-27 AP Coach of the Year Winner
+Pro Football Defensive Rookie of the Year || Pro Football: 2026-27 AP Defensive Rookie of the Year Winner
+Pro Football Champion 2027 || Pro Football: 2027 Champion
+Top Dating App on the App Store the Day After Valentine's Day? || Top Dating App on the App Store the day after Valentine's Day?
+Chicago Mayoral Election First Round Winner || 2027 Chicago Mayoral Election First Round Winner
+Who will advance to the Chicago Mayoral Runoff? || 2027 Chicago Mayoral Election: Who Will Advance to the Runoff?
+El Salvador Presidential Election Winner || El Salvador Presidential Election Winner
+El Salvador Legislative Election Winner || El Salvador Legislative Election Winner
+Tampa Mayoral Election Winner || Tampa Mayoral Election
+Bank of Canada Decision in March? || Bank of Canada Decision in March?
+Estonia Parliamentary Election Winner || Estonia Parliamentary Election Winner
+Jacksonville Mayoral Election Winner || Jacksonville Mayoral Election
+Oscar Winner: Best Picture || Oscars 2027: Best Picture Winner
+Oscar Winner: Best Actress || Oscars 2027: Best Actress Winner
+Oscar Winner: Best Director || Oscars 2027: Best Director Winner
+Oscar Winner: Best Supporting Actress || Oscars 2027: Best Supporting Actress Winner
+Oscar Winner: Best Animated Feature Film || Oscars 2027: Best Animated Feature Film Winner
+Oscar Winner: Best Documentary Feature Film || Oscars 2027: Best Documentary Feature Film Winner
+Oscar Winner: Best Documentary Short Film || Oscars 2027: Best Documentary Short Film Winner
+Oscar Winner: Best Live Action Short Film || Oscars 2027: Best Live Action Short Film Winner
+Oscar Winner: Best Supporting Actor || Oscars 2027: Best Supporting Actor Winner
+Oscar Winner: Best Animated Short Film || Oscars 2027: Best Animated Short Film Winner
+Oscar Winner: Best Original Song || Oscars 2027: Best Original Song Winner
+Oscar Winner: Best Casting || Oscars 2027: Best Casting Winner
+Oscar Winner: Best Costume Design || Oscars 2027: Best Costume Design Winner
+Oscar Winner: Best Film Editing || Oscars 2027: Best Film Editing Winner
+Oscar Winner: Best Production Design || Oscars 2027: Best Production Design Winner
+Oscar Winner: Best Original Score || Oscars 2027: Best Original Score Winner
+Oscar Winner: Best Sound || Oscars 2027: Best Sound Winner
+Oscar Winner: Best Cinematography || Oscars 2027: Best Cinematography Winner
+Oscar Winner: Best International Feature Film || Oscars 2027: Best International Feature Film Winner
+Bank of Brazil Decision in March? || Bank of Brazil Decision in March?
+Fed Decision in March || Fed Decision in March?
+World Happiness Report 2027: 1st place || World Happiness Report 2027: 1st place
+World Happiness Report 2027: 2nd place || World Happiness Report 2027: 2nd place
+World Happiness Report 2027: last place || World Happiness Report 2027: last country
+US rank in World Happiness Report 2027 || US rank in World Happiness Report 2027
+US Birth Rate in 2026? (Per 1000 Women) || US Birth Rate in 2026? (Per 1000 Women)
+Next Senator in Blackburn's Tennessee Seat? || Next Senator in Blackburn's Tennessee seat?
+Next Spanish Minister of the Interior? || Next Spanish Minister of the Interior?
+Next Spanish Minister of Labour? || Next Spanish Minister of Labour?
+Next Spanish Minister of Defence? || Next Spanish Minister of Defence?
+Next Spanish Minister of Economy? || Next Spanish Minister of Economy?
+Next Spanish Minister of Foreign Affairs? || Next Spanish Minister of Foreign Affairs?
+Next Spanish Minister of Finance? || Next Spanish Minister of Finance?
+2027 Women's College Basketball National Champion || 2027 Women's College Basketball National Champion
+2027 Men's College Basketball National Champion || 2027 Men's College Basketball National Champion
+Naismith Men's College Player of the Year || 2026-2027 Naismith College Player of the Year
+2027 Wisconsin Supreme Court Election Winner || 2027 Wisconsin Supreme Court Election Winner
+Colorado Springs Mayoral Election Winner || Colorado Springs Mayoral Election
+Anchorage Mayoral Election Winner || Anchorage Mayoral Election
+Denver Mayoral Election Winner || Denver Mayoral Election
+NHL Presidents' Trophy Winner || NHL Presidents' Trophy Winner
+NHL Metropolitan Division Winner || NHL: 2026-27 Metropolitan Division Winner
+NHL Atlantic Division Winner || NHL: 2026-27 Atlantic Division Winner
+NHL Fewest Regular Season Points || NHL: Fewest Regular Season Points
+NBA Eastern Conference #1 Seed || NBA: 2026-27 Eastern Conference #1 Seed
+NBA Western Conference #1 Seed || NBA: 2026-27 Western Conference #1 Seed
+NBA Worst Regular Season Record || NBA: 2026-27 Worst Regular Season Record
+Finland Parliamentary Election Winner || Finland Parliamentary Election Winner
+Fed Decision in April || Fed Decision in April?
+Pro Football #1 Overall Pick in 2027 || 2027 Pro Football Draft: 1st Overall Pick
+NBA MVP || NBA: 2026-27 MVP
+Bundesliga Champion || Bundesliga: 2027 Champion
+Bundesliga Top 4 Finishers || Bundesliga Top 4 Finishers (2026-27)
+Bundesliga Top Goalscorer || Bundesliga: Top Goalscorer 2026-27
+NBA Eastern Conference Champion || NBA: 2027 Eastern Conference Champion
+NBA Western Conference Champion || NBA: 2027 Western Conference Champion
+NHL Eastern Conference Champion || NHL: 2027 Eastern Conference Champion
+NHL Western Conference Champion || NHL: 2027 Western Conference Champion
+Serie A Champion || Serie A: 2027 Champion
+LALIGA Champion || LALIGA: 2027 Champion
+LALIGA Top 2 Finishers || LaLiga Top 2 Finishers (2026-27)
+LALIGA Most Assists || LaLiga: Most Assists 2026-27
+LALIGA Top Goalscorer || LaLiga: Top Goalscorer 2026-27
+Serie A Top 4 Finishers || Serie A Top 4 Finishers (2026-27)
+English Premier League Top 5 Finishers || English Premier League Top 5 Finishers (2026-27)
+English Premier League Top 6 Finishers || English Premier League Top 6 Finishers (2026-27)
+English Premier League Last Place Finisher || English Premier League Last Place Finisher (2026-27)
+Serie A Top Goalscorer || Serie A: Top Goalscorer 2026-27
+English Premier League Top 10 Finishers || English Premier League Top 10 Finishers (2026-27)
+EPL Player Total Goals || EPL: 2026-27 Player Total Goals
+UEFA Conference League Winner || UEFA Conference League: 2027 Champion
+Champions League Most Assists || UEFA Champions League: Most Assists 2026-27
+Mexico Legislative Election Winner || Mexico Legislative Election Winner
+NHL Hart Memorial Trophy Winner || NHL Hart Memorial Trophy Winner
+NHL James Norris Memorial Trophy Winner || NHL James Norris Memorial Trophy Winner
+NHL Jack Adams Award Winner || NHL Jack Adams Award Winner
+2027 NBA Champion || NBA: 2027 Champion
+2027 Stanley Cup Champion || NHL: 2027 Champion
+NBA Coach of the Year || NBA: 2026-27 Coach of the Year
+Kansas City Mayoral Election Winner || Kansas City Mayoral Election
+Next UN Secretary-General? || Who will be the next Secretary-General of the UN?
+Who Will Be Impeached by June 30, 2027? || Who will be impeached by June 30, 2027?
+GTA VI Online Released By...? || GTA VI Online released by...?
+Which US Agencies Will Move Up Post-Quantum Deadlines by June 30, 2027? || Which agencies will move up post-quantum deadlines by June 30, 2027?
+Greek Parliamentary Election Winner || Next Greek Parliamentary Election: Party Winner
+Michigan Football Next Head Coach || Next Michigan Football Head Coach?
+2027 Mississippi Governor Democratic Nominee || 2027 Mississippi Governor Democratic Nominee
+2027 Mississippi Governor Republican Nominee || 2027 Mississippi Governor Republican Nominee
+Nashville Mayoral Election Winner || Nashville Mayoral Election
+2027 Minnesota Senate Republican Nominee || 2027 Minnesota Senate Republican Nominee
+2027 Minnesota Senate Democratic Nominee || 2027 Minnesota Senate Democratic Nominee
+2027 Ryder Cup Winner || 2027 Ryder Cup Winner
+2027 Louisiana Governor Election Winner || 2027 Louisiana Governor Election Winner
+Argentina Presidential Election Winner || Argentina Presidential Election Winner
+2027 World Series Champion || MLB World Series Champion 2027
+2027 Mississippi Governor Election Winner || 2027 Mississippi Governor Election Winner
+2027 Minnesota Senate Special Election Winner || 2027 Minnesota Senate Special Election Winner
+Columbus Mayoral Election Winner || Columbus Mayoral Election
+Houston Mayoral Election Winner || Houston Mayoral Election
+Orlando Mayoral Election Winner || Orlando Mayoral Election
+Indianapolis Mayoral Election Winner || Indianapolis Mayoral Election
+Philadelphia Mayoral Election Winner || Philadelphia Mayoral Election
+Salt Lake City Mayoral Election Winner || Salt Lake City Mayoral Election
+Who Will Announce a Presidential Run Before 2028? || Who will announce Presidential run before 2028?
+Next Bond Girl? || Next Bond girl?
+Next PSOE Secretary-General? || Next PSOE Secretary-General?
+Next General Secretary of the Chinese Communist Party? || Next General Secretary of the Chinese Communist Party?
+What Will Be in a US-Iran Deal Before 2028? || What will be in a US-Iran deal before 2028?
+Next Secretary of Defense? || Next Secretary of Defense?
+2028 South Carolina Democratic Presidential Primary Winner || South Carolina Presidential Democratic Primary Winner
+2028 Nevada Democratic Presidential Primary Winner || Nevada Democratic Presidential Primary Winner 2028
+Paraguay Presidential Election Winner || Paraguay Presidential Election Winner
+Next KMT Chairperson? || Next KMT Chairperson?
+2028 US Presidential Election Winner || Presidential Election Winner 2028
+2028 Presidential Election: Georgia Winner || 2028 Presidential Election: Georgia Winner
+2028 Presidential Election: North Carolina Winner || 2028 Presidential Election: North Carolina Winner
+2028 Presidential Election: Pennsylvania Winner || 2028 Presidential Election: Pennsylvania Winner
+2028 Presidential Election: Michigan Winner || 2028 Presidential Election: Michigan Winner
+2028 Presidential Election: Wisconsin Winner || 2028 Presidential Election: Wisconsin Winner
+2028 Presidential Election: Nevada Winner || 2028 Presidential Election: Nevada Winner
+2028 Presidential Election: Arizona Winner || 2028 Presidential Election: Arizona Winner
+2028 Presidential Election: Maine Winner || 2028 Presidential Election: Maine Winner
+2028 Presidential Election: Iowa Winner || 2028 Presidential Election: Iowa Winner
+2028 Presidential Election: Ohio Winner || 2028 Presidential Election: Ohio Winner
+2028 Presidential Election: Texas Winner || 2028 Presidential Election: Texas Winner
+2028 Presidential Election: New Mexico Winner || 2028 Presidential Election: New Mexico Winner
+2028 Presidential Election: Alaska Winner || 2028 Presidential Election: Alaska Winner
+2028 Presidential Election: New Hampshire Winner || 2028 Presidential Election: New Hampshire Winner
+2028 Presidential Election: Virginia Winner || 2028 Presidential Election: Virginia Winner
+2028 Presidential Election: New Jersey Winner || 2028 Presidential Election: New Jersey Winner
+2028 Presidential Election: Florida Winner || 2028 Presidential Election: Florida Winner
+2028 Presidential Election: Minnesota Winner || 2028 Presidential Election: Minnesota Winner
+2028 South Carolina Republican Presidential Primary Winner || South Carolina Republican Presidential Primary Winner 2028
+2028 Iowa Republican Presidential Caucus Winner || Iowa Republican Presidential Caucus Winner 2028
+2028 Presidential Election: Wyoming Winner || 2028 Presidential Election: Wyoming Winner
+2028 Presidential Election: West Virginia Winner || 2028 Presidential Election: West Virginia Winner
+2028 Presidential Election: Washington Winner || 2028 Presidential Election: Washington Winner
+2028 Presidential Election: Vermont Winner || 2028 Presidential Election: Vermont Winner
+2028 Presidential Election: Utah Winner || 2028 Presidential Election: Utah Winner
+2028 Presidential Election: Tennessee Winner || 2028 Presidential Election: Tennessee Winner
+2028 Presidential Election: South Dakota Winner || 2028 Presidential Election: South Dakota Winner
+2028 Presidential Election: Oregon Winner || 2028 Presidential Election: Oregon Winner
+2028 Presidential Election: New York Winner || 2028 Presidential Election: New York Winner
+2028 Presidential Election: Oklahoma Winner || 2028 Presidential Election: Oklahoma Winner
+2028 Presidential Election: North Dakota Winner || 2028 Presidential Election: North Dakota Winner
+2028 Presidential Election: Nebraska Winner || 2028 Presidential Election: Nebraska Winner
+2028 Presidential Election: Massachusetts Winner || 2028 Presidential Election: Massachusetts Winner
+2028 Presidential Election: Louisiana Winner || 2028 Presidential Election: Louisiana Winner
+2028 Presidential Election: Kentucky Winner || 2028 Presidential Election: Kentucky Winner
+2028 Presidential Election: Kansas Winner || 2028 Presidential Election: Kansas Winner
+2028 Presidential Election: Indiana Winner || 2028 Presidential Election: Indiana Winner
+2028 Presidential Election: Montana Winner || 2028 Presidential Election: Montana Winner
+2028 Presidential Election: Missouri Winner || 2028 Presidential Election: Missouri Winner
+2028 Presidential Election: Illinois Winner || 2028 Presidential Election: Illinois Winner
+2028 Presidential Election: Idaho Winner || 2028 Presidential Election: Idaho Winner
+2028 Presidential Election: Hawaii Winner || 2028 Presidential Election: Hawaii Winner
+2028 Presidential Election: Delaware Winner || 2028 Presidential Election: Delaware Winner
+2028 Presidential Election: Connecticut Winner || 2028 Presidential Election: Connecticut Winner
+2028 Presidential Election: California Winner || 2028 Presidential Election: California Winner
+2028 Presidential Election: Arkansas Winner || 2028 Presidential Election: Arkansas Winner
+2028 Presidential Election: Mississippi Winner || 2028 Presidential Election: Mississippi Winner
+2028 Presidential Election: Alabama Winner || 2028 Presidential Election: Alabama Winner
+2028 Presidential Election: Maryland Winner || 2028 Presidential Election: Maryland Winner
+2028 Presidential Election: Colorado Winner || 2028 Presidential Election: Colorado Winner
+2028 Presidential Election: Rhode Island Winner || 2028 Presidential Election: Rhode Island Winner
+2028 Presidential Election: South Carolina Winner || 2028 Presidential Election: South Carolina Winner
+Venezuelan Presidential Election Winner || Next Venezuelan Presidential Election Winner

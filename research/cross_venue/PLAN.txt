@@ -1,0 +1,116 @@
+Screen plan, idea 35: the same contract priced differently on polymarket.com and Polymarket US
+Written 2026-12-09 (Shanghai), before any order book of a matched pair was read. Only the two venues' market
+listings were read, to design the matching. A screen decides whether a backtest is worth a day; it is not a result.
+
+Question
+  How often can one buy YES on one venue and NO on the other for less than $1 after both venues' taker fees,
+  with enough size, for long enough to take it, and with the money back soon enough to be worth locking up?
+
+What the listings showed (2026-12-08, 22:00 UTC)
+  Polymarket US: 58,379 open markets, 34,052 quoted on both sides. Mostly sports (game winners, spreads, totals,
+  futures), then culture, politics, crypto, macro. Book prices are YES prices in dollars; buying NO trades against
+  the YES bid. No field links a market to polymarket.com.
+  polymarket.com: 16,772 open events, 123,926 open markets.
+  Fees, per share at price p: polymarket.com charges the market's feeSchedule rate x p(1-p) to takers (0.05 on
+  most markets, 0.01 to 0.03 on others). Polymarket US charges API takers 0.0695 x p(1-p), with 70% rebated from
+  2026-11-21 to 2026-12-31. At p = 0.5 the two legs cost about 3c a share at standard fees.
+
+Matching: identical contracts only
+  1. Game winners. Same sport, the same two teams, start times within 3 hours, the same outcome: a team to win,
+     or a draw where both venues list one (soccer). Team names are compared after normalising (case, accents,
+     punctuation, "FC", "CF" and similar), with an alias list built from the listings, not from prices.
+  2. Spreads and totals, only where the period, the line and the side are the same.
+  3. Futures, politics, culture and macro. A candidate is a polymarket.com market whose event title and outcome
+     name are close to the US question and outcome title (token-set similarity 0.85 or more) and whose end dates
+     are within 31 days. Each family of candidates (for example "NBA Champion 2027") is read by hand, rules and
+     dates included, and only families judged identical count.
+  Excluded: crypto, commodity and index price markets (Polymarket US settles them at 5pm ET, polymarket.com at
+  other times and from other sources), margins of victory, exact scores, and anything the hand check doubts.
+  Audit: 50 matched pairs drawn at random are read by hand before any book is read. More than two wrong means the
+  matching is fixed and audited again.
+
+Measure
+  A sweep reads both books of every matched pair: polymarket.com's from the CLOB in batches, Polymarket US's one
+  market at a time at no more than 20 requests a second. Each pair's two reads are stamped; a pair read more than
+  5 seconds apart is dropped from that sweep.
+  Edge, per share, of buying YES on venue X at its ask a and NO on venue Y against its YES bid b:
+      b - a - fee_X(a) - fee_Y(b),   fee(p) = rate x p(1-p)
+  using the standard schedules (Polymarket US 0.0695, polymarket.com the market's own rate). The edge at the
+  Polymarket US promotion is reported beside it, not used in the bar.
+  Size: the shares on both legs at the levels where the edge stays positive, capped at $500 a leg.
+  Episode: consecutive sweeps in which the same pair stays crossed the same way. It is counted once, at its best
+  sweep. Persistence is the number of sweeps it lasted.
+  Return on capital: the edge over what both legs cost (about $1 a share), per year to the later of the two
+  resolution dates. A gap in a market that resolves in eight months is worth much less than one tonight.
+  Games are reported before the start and in play separately. Mid prices are compared as well, for context.
+
+Window
+  Sweeps as fast as the US rate limit allows for the matched set (aimed at one a minute), for at least 6 hours
+  that include the evening's US games, from the US worker in Azure East US. Public endpoints only: no key, no
+  orders.
+
+Bar for "to backtest", fixed now
+  1. Locked profit after standard fees, from episodes whose return on capital is 20% a year or more, at the
+     measured sizes: at least $5 a day (the window's total scaled to 24 hours).
+  2. From at least 10 different pairs, with no pair more than half of it.
+  3. The median episode lasts two sweeps or more, so a poller of about a minute could take it.
+  4. If it passes only in play, the verdict is "waiting: needs a faster collector", not "to backtest".
+  Otherwise dropped at the screen, with what was found.
+
+Not criteria, reported with the result
+  Money must sit on both venues: USDC on Polygon for polymarket.com (the Hong Kong worker's wallet) and dollars at
+  Polymarket US, and moving it between them takes days. The legs are separate orders on separate venues, so one
+  can fill without the other. Whether one owner may hold accounts on both venues is the owner's to settle.
+
+Scripts and outputs
+  research/screens/cross_venue_match.py   both listings, the matched pairs, the census by category
+  research/screens/cross_venue_books.py    the sweeps, one JSON line per pair per sweep
+  research/screens/cross_venue_report.py   episodes, sizes, returns, the bar
+  reports/2026-12-09/cross-venue.txt
+
+Changed on 2026-12-09, before the first sweep (02:07 UTC)
+  The only book reads before this were about 100 pair reads in tests of the scripts, looked at for format.
+  1. Polymarket US's public gateway is behind Cloudflare. Its per-market endpoints (book, bbo) refuse more than
+     about 5 calls in 10 seconds from one address, so a per-market sweep at 20 a second is impossible. Its market
+     listing takes about one call a second and returns the best YES bid and ask, without sizes, of up to 100 named
+     markets per call. Listings are cached for 30 seconds, so every call carries a fresh parameter; checked against
+     the book, a fresh listing matched it except on a game in play that was moving.
+     So the collector runs two loops. Tops: every 20 seconds, games from 12 hours before the start to 5 hours after
+     it, plus a rotating slice of 400 of the other pairs; the listing call and the polymarket.com books call for
+     each 100 pairs fire together (median gap 0.1 s). Depth: one pair every 3 seconds, both full books together;
+     three reads in four go to the pair whose tops cross by the most, the fourth goes to a game drawn at random.
+  2. An episode is found and timed on the tops (sweeps 20 seconds apart). Its size and its edge after fees are
+     taken from the best depth read inside it; an episode with no depth read counts nothing towards the money. The
+     random census reads tell how many crossings the tops miss.
+  3. Bar point 3 becomes: the median episode lasts 60 seconds or more (the same intent: a poller of about a minute
+     could take it).
+  4. Fees: docs.polymarket.us/fees confirms 0.0695 for every API taker trade (0.11 to 0.0695 by volume in the app;
+     the markets' feeCoefficient field shows 0.11). The bar uses 0.0695; the result at 0.11 is reported beside it.
+  5. Games are excluded where the polymarket.com question still names a day more than 36 hours from the start (a
+     rescheduled match, which the venues may settle differently). 18 were.
+  6. Futures and the rest: a US question is a candidate only against its best-scoring polymarket.com event. The
+     families that pass the hand check are added to the running collector, so their window is shorter.
+  Audit of game pairs: 50 drawn at random, all 50 the same contract with YES on the same side.
+
+Changed on 2026-12-09 after the data were first read (10:20 UTC, 8 hours in)
+  Reading the pairs that carried the money, as the plan requires, found two kinds that are not arbitrage:
+  1. Wrong matches. Setka Cup table tennis players meet several times a day, and the 3-hour start window paired a
+     match on one venue with an earlier one on the other: one US market settled to the player whose polymarket.com
+     price had gone to 0.995. Table tennis now needs starts within 5 minutes (320 of 326 pairs agreed exactly), and a
+     US game takes the polymarket.com game with the nearest start among equal names. 6 pairs were dropped with their
+     lines; the collector got the corrected pairs at 10:23 UTC.
+  2. Different rules. An ATP match that did not start settled on Polymarket US at "the last fair market price"
+     (0.17) and on polymarket.com at 0.50, so YES on one and NO on the other did not pay $1. The report now fetches
+     how both venues settled each pair that would have made money (cross_venue_settle.py) and drops pairs that
+     settled differently; pairs not settled yet are counted but shown apart.
+  Also: a game counts as before its start only until 30 minutes before the scheduled start, and a depth read counts
+  only when it locks at least 5 shares, polymarket.com's minimum order. Every change here makes the bar harder.
+
+Changed on 2026-12-10 at the report (04:50 UTC), after the data were read
+  1. A Polymarket US market counts as settled only when it is resolved. The first settlement read took the bbo's
+     settlementPx for 38 markets still open or closed, and on an open market that is a running mark. One pair (Oscars
+     best director, Lance Oppenheim) moved from "settled differently" to "not settled yet". It was under 20% a year,
+     so the bar's total did not change.
+  2. The report lists the pairs that carry point 4 and the largest pairs in play, so that their rules can be read by
+     hand as this plan requires. Reading them found one rule difference, in the ship-traffic markets (see the report).
+  Neither change moved the bar's numbers.
