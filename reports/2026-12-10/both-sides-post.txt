@@ -1,0 +1,172 @@
+Screen of a post, 2026-12-10: "a bot that buys YES and NO of 5-minute markets whenever the two cost under $1"
+(idea 55; the account description is trial 41). A screen and a description, not a test of a rule.
+
+The post
+  A trader is said to have left a GitHub repository public for six hours; 34 people copied a bot that "only
+  buys both sides when YES + NO is under $1, never guesses a direction"; the account behind it, named in the
+  post, is said to have made $330,000 in 10,635 trades, with $43,000 of positions still running. The link to
+  the account carries a referral tag.
+
+Verdict: the story is not what the account did, and what the account did is no longer there.
+
+1. The account is real and has stopped
+   Account totals today: profit $996,490 on $176.8M bought in 1,225,314 trades, joined 2026-01-20.
+   Its newest fill is 2026-04-05. Nothing is open (unrealised $0.01). The post's screenshot (10,635
+   predictions, $330,669) is from February. Fees charged $614,184, of which $569,546 was refunded.
+
+2. It did not buy both sides under $1
+   Its last 70,000 fills (2026-03-26 to 2026-04-05, 9,550 resolved markets, $10.8M bought, no sells):
+   both sides held in 15% of markets, 5% of all shares in pairs, and a pair cost 1.058 on average.
+   Pairs lost $16,515. The side held in excess made $85,463. Profit before fees $68,948 (+0.64% of dollars).
+   The screenshot's own best trades are one-sided: "32,875.7 Down at 75.2c", "$251 at 4.6c paid $5,516".
+
+3. What it did
+   94% of its dollars or more bought a side at 0.95 or more (average 0.993, won 99.8%).
+   67% of its dollars were bought after the market's five minutes had ended: resting bids at 0.99 for the
+   side that had won, hit by holders who sell at once instead of waiting to redeem ($6.1M, +0.66c a share,
+   won 99.7%), and asks taken at 0.98 ($1.1M, +1.14c). That is $53,364 of the $68,948.
+   The rest: resting bids from a few seconds to two minutes before the end, about level (+$5,012 on $1.1M),
+   and taken fills in the last two minutes (+$443 on $1.9M).
+
+4. Both sides for under $1 today
+   This morning's record of the books (research/screens/updown_live.py, 44 minutes, 5- and 15-minute markets
+   of four coins, 8,842 reads of a market): the two asks together were never under 1.000. Lowest 1.001,
+   median 1.010; with fees 1.014 to 1.028. Resting bids on both sides was trial 33: every one of 20 cells lost.
+
+5. The winner after the end, today
+   (research/screens/after_end_buyers.py on the last 24 hours; after_end_live.py on 20 market ends)
+   Bitcoin 5-minute markets: resting buys of the winner at 0.99 or more after the end were $87,240 in a day,
+   $30,505 of it at 0.99 and $56,736 at 0.999. One minus the price on those shares is $365 a day for
+   everybody together. 96 wallets shared it; the largest ten took 76%. A fill is $18 at the median.
+   Ether $53 a day (17 wallets), Solana $7, XRP $1. All of it happens in the 30 seconds after the end;
+   then the book is gone.
+   The queue: at a Bitcoin market's end about 200,000 shares are bid at 0.99 or more for the winner
+   (81,000 already ten seconds before the end), and about 300 shares are sold into them. Ether: 117,000
+   shares bid. The winner was offered at 0.99 or less after the end in none of the 20 ends.
+   So a bid placed when the result is known stands behind 200,000 shares for 300 shares of selling. The
+   ones who are filled bid 0.99 before the result is certain, which is a bet on the last seconds at 99c.
+
+The three questions
+  Is the money real: yes for the account in the spring (about $5,700 a day after the end); today $365 a
+  day in all on Bitcoin. Is it there at $1,000: the fills are small enough, but the queue is 600 times the
+  flow. Who loses: holders who sell at 0.99 for cash 30 seconds sooner; they still do, to the same few bidders.
+
+Result: dropped. Nothing here to backtest: the rule in the post does not exist on the book, and the account's
+own rule is a place in a queue.
+
+=== ACCOUNT, LAST 70,000 FILLS (research/screens/updown_account.py, account_pairs.py; the wallet is an argument and is not stored) ===
+
+lifetime (account totals): profit $996,490 on $176,758,819 traded in 1,225,314 trades; fees charged $614,184, refunded $569,546, maker rebate $6,703, unrealised $0.01
+newest fill 2026-04-05; the sample is the last 70,000 fills, 2026-03-26 to 2026-04-05; sells among them: 0
+
+9,550 resolved markets on 11 days, $10,798,741 bought; taken $3,169,049 (29%), rested $7,629,692
+both sides held in 1,451 markets (15%); 5% of all shares are in pairs
+a pair cost on average 1.0578 (median market 1.0669); under 1.00 in 25% of those markets
+
+profit before fees $68,948 (+0.64% of dollars bought), t by day 3.8
+  from pairs (1 minus pair cost)      $     -16,515   t by day -3.4
+  from the side held in excess        $      85,463   t by day 4.7
+    the excess side: 9,495 markets, average price 0.908, won 91.5% of its shares
+fees its taken fills were charged then $1,050; the same fills at today's rate $2,938
+profit after the fees of then $67,898; after today's fees $66,011 (+0.61%)
+
+by dollars bought in a market:
+  $     0 to $          100:  4884 markets, $     69,466 bought, profit $     5,215, of it pairs $       633, excess $     4,583
+  $   100 to $        1,000:  2627 markets, $  1,038,854 bought, profit $     4,390, of it pairs $    -1,270, excess $     5,660
+  $ 1,000 to $       10,000:  1829 markets, $  5,868,909 bought, profit $    36,435, of it pairs $    -9,345, excess $    45,780
+  $10,000 to $1,000,000,000:   210 markets, $  3,821,513 bought, profit $    22,908, of it pairs $    -6,532, excess $    29,441
+
+5- and 15-minute markets, by how the fill was made and when (profit before fees, held to resolution):
+  price 0.50 to 0.80   all                 123 fills $     14,752  average price 0.630  won 79.5%  profit $    3,871 (+16.53c a share)
+  price 0.80 to 0.95   all                  79 fills $     70,958  average price 0.908  won 97.0%  profit $    4,835 (+6.19c a share)
+  price 0.95 and over  all               51576 fills $ 10,116,661  average price 0.993  won 99.8%  profit $   53,162 (+0.52c a share)
+  price under 0.50     all               14904 fills $     42,284  average price 0.034  won 3.5%  profit $    1,809 (+0.15c a share)
+  rested               all               56726 fills $  7,221,881  average price 0.931  won 93.8%  profit $   49,625 (+0.64c a share)
+  rested               earlier            1565 fills $      1,235  average price 0.010  won 4.1%  profit $    3,859 (+3.13c a share)
+  rested               1 to 2 min left    1950 fills $    181,597  average price 0.661  won 66.1%  profit $        2 (+0.00c a share)
+  rested               30 to 60 s left    2827 fills $    310,813  average price 0.782  won 78.3%  profit $      582 (+0.15c a share)
+  rested               10 to 30 s left    4683 fills $    342,555  average price 0.711  won 72.1%  profit $    4,645 (+0.96c a share)
+  rested               last 10 s          2523 fills $    254,340  average price 0.882  won 88.2%  profit $     -217 (-0.08c a share)
+  rested               after the end     43178 fills $  6,131,341  average price 0.991  won 99.7%  profit $   40,754 (+0.66c a share)
+  taken                all                9956 fills $  3,022,774  average price 0.800  won 80.4%  profit $   14,052 (+0.37c a share)
+  taken                earlier            5756 fills $     37,107  average price 0.174  won 17.9%  profit $      998 (+0.47c a share)
+  taken                1 to 2 min left     609 fills $    475,774  average price 0.769  won 77.3%  profit $    1,977 (+0.32c a share)
+  taken                30 to 60 s left     707 fills $    564,704  average price 0.786  won 78.9%  profit $    2,166 (+0.30c a share)
+  taken                10 to 30 s left     911 fills $    631,057  average price 0.736  won 73.0%  profit $   -5,337 (-0.62c a share)
+  taken                last 10 s           315 fills $    229,739  average price 0.870  won 87.6%  profit $    1,637 (+0.62c a share)
+  taken                after the end      1658 fills $  1,084,395  average price 0.981  won 99.3%  profit $   12,610 (+1.14c a share)
+
+=== BUYERS AFTER THE END, LAST 24 HOURS (research/screens/after_end_buyers.py) ===
+
+288 resolved btc-updown-5m markets, the last 24.0 hours
+resting buys of the winner at 0.99 or more after the end: $87,240 in 196 markets ($87,240 a day)
+  at 0.99            $   30,505    347 fills  1 minus price on those shares $ 308.13 ($308 a day)
+  at 0.999           $   56,736    181 fills  1 minus price on those shares $  56.79 ($57 a day)
+a fill is $18 at the median; all levels together pay $365 a day before the 0.3% or so of ends that go the other way
+when: {'0 to 10 s': 52236, '10 to 30 s': 34990, '30 to 120 s': 15}
+wallets on the buying side: 96; the largest took 20%, the largest three 48%, the largest ten 76%
+resting buys at 0.90 or more of the side that lost, after the end: $28
+
+288 resolved eth-updown-5m markets, the last 24.0 hours
+resting buys of the winner at 0.99 or more after the end: $5,348 in 13 markets ($5,348 a day)
+  at 0.99            $    5,254     41 fills  1 minus price on those shares $  53.07 ($53 a day)
+  at 0.999           $       94      4 fills  1 minus price on those shares $   0.09 ($0 a day)
+a fill is $52 at the median; all levels together pay $53 a day before the 0.3% or so of ends that go the other way
+when: {'0 to 10 s': 5185, '10 to 30 s': 163}
+wallets on the buying side: 17; the largest took 48%, the largest three 83%, the largest ten 99%
+resting buys at 0.90 or more of the side that lost, after the end: $0
+
+288 resolved sol-updown-5m markets, the last 24.0 hours
+resting buys of the winner at 0.99 or more after the end: $759 in 16 markets ($759 a day)
+  at 0.99            $      704     39 fills  1 minus price on those shares $   7.11 ($7 a day)
+  at 0.999           $       55      5 fills  1 minus price on those shares $   0.05 ($0 a day)
+a fill is $6 at the median; all levels together pay $7 a day before the 0.3% or so of ends that go the other way
+when: {'0 to 10 s': 667, '10 to 30 s': 92}
+wallets on the buying side: 17; the largest took 43%, the largest three 72%, the largest ten 96%
+resting buys at 0.90 or more of the side that lost, after the end: $0
+
+288 resolved xrp-updown-5m markets, the last 24.0 hours
+resting buys of the winner at 0.99 or more after the end: $129 in 7 markets ($129 a day)
+  at 0.99            $      105      7 fills  1 minus price on those shares $   1.06 ($1 a day)
+  at 0.999           $       24      3 fills  1 minus price on those shares $   0.02 ($0 a day)
+a fill is $8 at the median; all levels together pay $1 a day before the 0.3% or so of ends that go the other way
+when: {'0 to 10 s': 98, '10 to 30 s': 31}
+wallets on the buying side: 3; the largest took 81%, the largest three 100%, the largest ten 100%
+resting buys at 0.90 or more of the side that lost, after the end: $0
+
+=== BOOKS AROUND 20 MARKET ENDS (research/screens/after_end_live.py) ===
+
+20 market ends, 139 reads. The winner is taken to be the side bid at 0.90 or more one to ten seconds after the end.
+coin  seconds from end  ends | shares bid at 0.99+ for the winner: median (lowest, highest) | ends with the winner offered at 0.99 or less, median shares there | ends with any bid left
+btc      -10              5 |    81,429 (18,251, 115,931) |   0        0 |   5
+btc       -3              5 |   101,041 (44,129, 122,469) |   0        0 |   5
+btc        1              5 |   198,626 (52,656, 260,568) |   0        0 |   5
+btc        3              5 |   206,028 (152,820, 270,998) |   0        0 |   5
+btc        6              5 |   205,358 (152,819, 270,313) |   0        0 |   5
+btc       10              5 |   205,161 (152,819, 270,097) |   0        0 |   5
+btc       20              4 |   228,528 (152,809, 269,147) |   0        0 |   4
+eth      -10              5 |    15,543 (9,203, 20,336) |   0        0 |   5
+eth       -3              5 |    17,442 (14,000, 20,942) |   0        0 |   5
+eth        1              5 |    73,822 (14,239, 117,962) |   0        0 |   5
+eth        3              5 |   117,324 (111,993, 120,784) |   0        0 |   5
+eth        6              5 |   117,329 (111,993, 120,789) |   0        0 |   5
+eth       10              5 |   117,121 (111,993, 120,580) |   0        0 |   5
+eth       20              4 |   116,183 (111,993, 120,380) |   0        0 |   4
+sol      -10              5 |     3,337 (2,150, 3,584) |   0        0 |   5
+sol       -3              5 |     6,546 (4,340, 6,633) |   0        0 |   5
+sol        1              5 |    49,966 (6,351, 75,081) |   0        0 |   5
+sol        3              5 |    75,019 (73,522, 75,130) |   0        0 |   5
+sol        6              5 |    75,024 (73,527, 75,135) |   0        0 |   5
+sol       10              5 |    74,816 (73,318, 74,927) |   0        0 |   5
+sol       20              4 |    74,635 (73,198, 74,801) |   0        0 |   4
+sol       30              1 |         0 (0, 0) |   0        0 |   0
+sol       45              1 |         0 (0, 0) |   0        0 |   0
+sol       90              1 |         0 (0, 0) |   0        0 |   0
+xrp      -10              5 |     2,307 (1,691, 2,663) |   0        0 |   5
+xrp       -3              5 |     4,456 (3,203, 5,034) |   0        0 |   5
+xrp        1              5 |    49,888 (5,000, 74,113) |   0        0 |   5
+xrp        3              5 |    74,168 (72,612, 74,313) |   0        0 |   5
+xrp        6              5 |    74,173 (72,616, 74,318) |   0        0 |   5
+xrp       10              5 |    73,965 (72,408, 74,110) |   0        0 |   5
+xrp       20              4 |    73,563 (72,606, 73,995) |   0        0 |   4
+
