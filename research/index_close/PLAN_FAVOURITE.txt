@@ -1,0 +1,44 @@
+Trial 40. Daily "close" markets on shares and indexes: buying Polymarket's own favourite in the last ten
+minutes, on the days before trial 39's (idea 53)
+Plan written 2026-12-10, after trial 39 and before any tape earlier than 2026-09-01 was pulled, and before any
+market that ended earlier than 2026-09-16 was scored.
+
+Why
+  Trial 39 failed: the side the share's own price favours made +0.55c a share (t 0.11). The line printed beside
+  it, the side Polymarket itself priced above 0.50, made +5.23c on 89 bets (t 1.20, halves +5.99c and +4.41c),
+  and the same cut was +4.3c on the 19 days of the screen. Two separate periods of the same sign and size, and
+  neither tells it from zero. The line needs no outside price, so it can be run on every day these markets
+  have traded: about 11,000 markets from 2025-10 to 2026-09-15, none of them scored by the screen or by
+  trial 39 (the days 2026-09-01 to 2026-09-15 were pulled for trial 39 and dropped unscored, for want of bars).
+  If it is real the losers are the takers selling the leader, or buying the trailing side, ten minutes before
+  the bell: a bet on a late reversal that comes less often than they pay for.
+
+Data
+  The 31 series trial 39 used (index and share "up or down" and "above strike" markets that end on the 16:00
+  New York close), every closed market that ended before 2026-09-16, as far back as the public tape reaches.
+  Taker trades from Polymarket's public tape. No outside prices.
+  Left out: markets not resolved to 0 or 1, markets whose own end time is not 16:00 New York, and the
+  half-days 2025-11-28, 2025-12-24 and 2026-07-02, when the session closed at 13:00 and a trade at 15:50 is a
+  trade after the result.
+
+Rule (trial 39's comparison line, unchanged)
+  For each market, the bet is the first taker buy stamped in the ten minutes before the close (15:50:00 to
+  15:59:59 New York time) at a price above 0.50 and at most 0.90. One share a market, held to resolution.
+  A market with no such trade is no bet.
+  Cost = that price plus the fee at today's rate for these markets, 0.05 x price x (1 - price), whatever the
+  market charged then, because that is what a bet placed now would pay.
+
+Pass
+  Mean profit a share above zero with t of 3 or more clustered by trading day, and above zero in both halves
+  of the trading days. With fewer than 60 trading days that hold a bet the trial is undecided, not failed.
+  Printed beside it, none of them the test: the same with each market's own fee; each kind of market; calendar
+  quarters; the dollars of the fills used and the profit a day at $100 a market; trial 39's 34 days; and the
+  two together.
+
+What a pass would and would not mean
+  The price is one a taker got, stamped to the second; whether the same price is there for a second buyer is
+  not in the tape. The fills are small (a median of $14 in trial 39), so a pass is about $5 to $10 a day at
+  $100 a market, not more. A pass goes to a paper kind that watches these books in the last ten minutes: the
+  code as a pull request for the operator. A failure drops the idea.
+
+Tries: one rule. It is one of trial 39's two lines, chosen after seeing both, on top of the screen's 30 cells.
