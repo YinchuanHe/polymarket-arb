@@ -47,6 +47,7 @@ from .api import Api
 from .paper import Paper
 from .promotion import Trial, next_tier
 from .source import DEFAULT, LOG, Snapshot, open_source
+from .closefav import CloseConfig, CloseFav
 from .midwindow import MidConfig, MidWindow
 from .risk import RiskConfig, RiskTaker
 from .strategy import Config
@@ -85,6 +86,10 @@ def _midwin(api: Api, cfg: MidConfig, out: Path, version: str, **deps) -> MidWin
     return MidWindow(api, cfg, out, version=version, **deps)
 
 
+def _closefav(api: Api, cfg: CloseConfig, out: Path, version: str, **deps) -> CloseFav:
+    return CloseFav(api, cfg, out, version=version, **deps)
+
+
 MAKER = ("api.py", "fills.py", "markout.py", "paper.py", "strategy.py")
 KINDS = {
     "options": Kind(TakerConfig, ("api.py", "fair.py", "fills.py", "taker.py"), _options,
@@ -93,6 +98,8 @@ KINDS = {
     "optrisk": Kind(RiskConfig, ("api.py", "fair.py", "fills.py", "risk.py", "taker.py"), _risk),
     # Mid-window bets on 5-minute Bitcoin markets from Binance seconds (trial 27). Paper only. Its models are data, and part of the version.
     "midwin": Kind(MidConfig, ("api.py", "fills.py", "midwindow.py", "midwindow_model.json"), _midwin),
+    # Following a taker into the favourite in the last ten minutes of daily share and index markets (trial 40). Paper only.
+    "closefav": Kind(CloseConfig, ("api.py", "closefav.py", "fills.py"), _closefav),
     "farm": Kind(Config, MAKER, _maker),
     "spread": Kind(Config, MAKER, _maker),
 }
