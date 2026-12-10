@@ -26,6 +26,8 @@ Everything that has been tested, including what failed. The more things are trie
 
 **Tally at 2026-12-11: 41 directions. `mid1`, trial 27 on paper, was retired by the owner after 49 hours at -$198 on 645 bets. In paper now: `risk1`, `stop1`, `farm2`; `close1` waits for the worker's deploy.**
 
+**Tally at 2026-12-11, later: 41 directions. `close1`, trial 40 on paper, runs since 07:11 Shanghai time; its trial `close1-w1` ends on 2026-12-25.**
+
 | # | Direction | Variants tried | Result | Status |
 |---|---|---|---|---|
 | 1 | Structural arbitrage in multi-outcome events (buy all YES, buy NO sets) | 2 set types over 16,134 events | $0.72 after fees in total | Dropped |
