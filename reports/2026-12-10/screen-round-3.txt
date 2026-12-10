@@ -1,0 +1,889 @@
+Discovery funnel, round 3, 2026-12-10. Screens are not results: they decide what earns a backtest.
+Scripts in research/screens/, research/mid_window/ and research/index_close/.
+Nine ideas looked at side by side, four backtests run to plans committed before their data. One passed: trial 40.
+
+=== VERDICT ===
+
+One rule passed the bar written before its data and goes to paper: in the last ten minutes before the New York
+close, buy the side that daily share and index "close" markets already price above 0.50, at 0.90 or less
+(trial 40: +4.88c a share after today's fee on 627 bets in 193 trading days, t 3.37, both halves).
+It is small: about $4 a day following the first fill at $100 a market, about $15 a day if every later fill at
+the same limits could be had too. Nothing else of the round is worth paper or real money.
+The finding that looked like an opening (some short markets still charge a fee rate of 0.01 where Bitcoin's
+5- and 15-minute markets charge 0.05) was tested twice and does not carry the mid-window rule: trials 37 and 38.
+
+=== BACKTESTS (plans written before the data) ===
+
+Trial 37. The mid-window rule (trial 27, unchanged) on Ether, Solana and XRP 5-minute markets (idea 41)
+   Plan research/mid_window/PLAN_COINS.txt. 120 days, fitted on the first 70, tested on the last 50, fee 0.01.
+   Ether 20,321 bets +0.32c a share (t +0.8), halves +1.29c / -0.55c. Solana 14,075 bets -0.02c (t -0.0).
+   XRP 10,068 bets +0.00c (t +0.0). All three 44,464 bets +0.14c (t +0.4), halves +0.79c / -0.43c.
+   Verdict: FAIL. Full output in reports/2026-12-10/mid-window-coins.txt.
+
+Trial 38. The mid-window rule on hourly Bitcoin markets (idea 37)
+   Plan research/mid_window/PLAN_HOURLY.txt with one amendment made before any outcome was read: the series is
+   29 days old, so the model was fitted on Binance hours before it and tested on all 529 real markets.
+   1,241 bets (42 a day), won 54.6% at 0.563: -1.65c a share (t -0.8), halves +0.68c / -4.00c.
+   Verdict: FAIL. Full output in reports/2026-12-10/mid-window-coins.txt.
+
+Trial 39. Daily index and share "close" markets in the last ten minutes of the session (idea 24)
+   Plan research/index_close/PLAN.txt. The screen's best cell of about 30 (last ten minutes, +6.1c, t 3.1 by
+   day on 19 days) run on 41 earlier trading days the screen did not use (2026-09-16 to 2026-11-11).
+   Side the outside price favours: 88 bets on 34 days, paid 0.624, won 64%: +0.55c a share (t 0.11),
+   halves +0.32c / +0.83c. Polymarket's own favourite, the comparison: 89 bets, +5.23c (t 1.20).
+   Verdict: FAIL. The outside price adds nothing to Polymarket's own price. Full output below.
+
+Trial 40. The comparison line of trial 39 on its own: Polymarket's favourite in the last ten minutes (idea 53)
+   Plan research/index_close/PLAN_FAVOURITE.txt, committed before any tape earlier than 2026-09-01 was pulled.
+   The line needs no outside price, so it ran on every day these markets have traded before trial 39's days:
+   10,952 markets on 230 trading days, 2025-10-15 to 2026-09-15, none scored by the screen or by trial 39.
+   Rule: the first taker buy in 15:50:00 to 15:59:59 New York time at a price above 0.50 and at most 0.90,
+   one share a market, held to resolution, fee 0.05 x p x (1 - p) on every bet (today's rate).
+   627 bets on 193 days (2.7 a day), paid 0.745, won 80%: +4.88c a share (t 3.37 by trading day),
+   halves +6.76c / +3.53c, 132 of 193 days above zero. At each market's own fee +5.25c (t 3.61).
+   Verdict: PASS. With trial 39's 34 days: 716 bets, +4.90c (t 3.56).
+   By kind: share above strike +7.62c (t 3.2), share up or down +5.46c (t 2.5), index above strike +9.47c
+   on 26 bets, index up or down -6.73c on 76 bets (t -1.1). By quarter: +6.7c, +7.6c, +2.8c, +3.8c.
+   Checks made after the result (research/index_close/favourite_checks.py; not the test):
+     the next buy of the same side 2, 5, 15 and 60 seconds later, same limits: +5.7c to +6.0c (t 2.7 to 3.0),
+       so the price was not there for the first buyer only;
+     bets bought 5c or more under that side's last earlier price: +2.1c (t 0.7); the rest +5.5c (t 3.3),
+       so it is not a matter of catching dips or stale quotes;
+     every buy at these limits weighted by dollars: +2.0c (t 0.6). The large buys do not show it.
+   Size: the bet's fill is a median $17; all buys of its side at the limits in the window a median $67.
+   Following the first fill up to $100: $4.27 a trading day. Following every such fill up to $100 a market:
+   $195 a day put on, $14.92 a day made on the days with a bet, about $260 a month. That is the ceiling the
+   tape shows, and it assumes our orders get the prices other takers got.
+   What it is not yet: a price we were offered. The tape shows what takers paid, not what rested on the book
+   for a second order of our size. The paper run measures that.
+   Who loses: whoever sells the leader, or bids for the trailing side, ten minutes before the bell. The
+   leader at 0.75 went on to win 80% of the time.
+
+=== SCREENS: the three questions ===
+(is the money real / is it there at $1,000 / who loses to us and why would they keep losing)
+
+Idea 24. Daily index and share "up or down" and "close above" markets against an outside price
+   Money: $75k a day over about 64 markets, fee 0.05. At $1,000: thin, $17 to $184 at the best ask, about $250
+   within 3c. Who loses: nobody found. After the close the winner costs 0.99; before the open and in the last
+   hour the favoured side loses or is noise. One cell, the last ten minutes, was +3.9c to +6.1c: to backtest
+   as trial 39, which failed. The 15-minute and hourly share and index markets listed on 2026-11-23 trade
+   $194 a day in all, with books 98c wide.
+   -> dropped after trial 39.
+
+Idea 26. GPU rental monthly markets against the GPU perpetuals on the same index
+   Money: real, $298k to $562k a day a series. The two venues agree within 1%: the monthly market prices the
+   rest of December at +0.9% against the last index value, the perpetual at +0.5%. A perpetual's funding is
+   about one times its premium a day, so its price is the index expected a day ahead, not the month's mean;
+   there is no date on which the two must meet, and so nothing to hold against the other.
+   -> dropped. (The monthly bins carry maker rewards of $885 a day on one event: pool line 52.)
+
+Idea 27. Weekly AI ranking markets (OpenRouter share, best model on the arena)
+   Money: $51k and $19k to $36k a week, fee 0.05, about $100 at the ask. Thirteen independent weeks.
+   Buying the favourite a day before: -2.39c a share; six hours before: -1.08c. Buying last week's holder
+   five and three days before: +9c and +11c on 30 and 33 markets in 13 weeks, which is 13 observations.
+   83% of taker money buys sides already near certain.
+   -> dropped: too small and too few weeks to tell anything from zero.
+
+Idea 38. The 5-minute and 15-minute market of one coin ending together: buy the pair that cannot pay under $1
+   Both settle on the same feed, so when the two references differ one pair of sides always pays at least $1.
+   44 minutes of books, 12 coin-windows on four coins, 1,310 reads: the pair cost a median 1.498 and never
+   less than 1.019 after fees. The two markets are priced as one.
+   -> dropped.
+
+Idea 39. The last 90 seconds of 5-minute markets
+   Money: real, $9.9M in five days on Bitcoin in those seconds, $0.84M on Ether. 1,500 markets each.
+   70 cells: 7 prices paid by 5 times left, two coins. Buyers of the long shot under 0.20 with 30 to 90
+   seconds left lose 1.5c and 2.6c a share on Bitcoin (t -1.5, -2.9), which pays whoever rests on the other
+   side, not a taker. Buying the favourite at 0.90 to 0.98 with 30 to 90 seconds left: +0.1c to +1.6c on
+   Bitcoin (t 0.1 to 1.1), -1.5c to +1.0c on Ether. With under 30 seconds left the Bitcoin favourite cells
+   are all above zero (+1.1c to +5.1c, t up to 2.1 where the cell has losers at all) on $12k to $119k a cell
+   in five days: the buyers there know most of the closing average already, and the stamp is a second late.
+   -> dropped as a blind rule: no cell beats its noise. The late cells are the shape trial 27 found at its
+   last checkpoint, so they go to the pool as a later checkpoint for that rule (idea 54), behind mid1's result.
+
+Ideas 37 and 41. Short markets that still charge 0.01
+   One read of fees and volumes on 2026-12-10. Fee rates: Bitcoin 5m and 15m 0.05; Bitcoin hourly 0.01;
+   Ether, Solana and XRP 5m and 15m 0.01. Volume in 24 hours: Bitcoin 5m $15.8M, 15m $2.9M, hourly $0.70M;
+   Ether 5m $0.97M, 15m $0.51M; Solana 5m $0.45M; XRP 5m $0.26M. Books: Bitcoin 5m 367 shares on the smaller
+   side at a 1c spread; Ether, Solana and XRP 10 to 32 shares.
+   -> both to backtest (trials 37 and 38): failed.
+
+Idea 42. Kalshi's 15-minute Bitcoin and Ether markets against Polymarket's
+   Money: real on Kalshi (5.4M contracts a window on Bitcoin). The cheaper pair of opposite sides costs a
+   median $1.015 and $1.012 after fees. It is under $1 in 6.6% and 6.9% of reads, for one read (2 seconds),
+   for a median 87 and 6 shares. The two venues settle on different averages and disagreed in 3 of 287
+   windows each (1%), all of them windows that ended within 2 basis points of the reference; of the eight
+   Bitcoin windows that ended within 1 basis point, three disagreed. A pair bought there loses both legs.
+   -> dropped: a cent now and then for one read, and the whole stake about one time in a hundred.
+
+Idea 43. Sweep of series listed since 2026-10-25, and of exchange changes (a source, not a strategy)
+   326 series created, 157 of them new events: $1.93M a day, of which the four GPU rental series are $1.64M.
+   The rest that recur: women's cricket $153k a day, oil, gas and gold "up or down" $4k to $6k a day at 0.01,
+   five weekly ship-traffic series $1k to $3k a day each, a weekly market on the odds of another market $7k.
+   Exchange changes, as the sweep read them from the exchange's public documents (not checked a second time):
+     2026-11-20  fee rates by category: 0.05 crypto short markets, finance and tech; 0.01 most others; 0 geopolitics
+     2026-12-01  new markets are created under the version 2 protocol
+     2026-12-03  30 seconds of book history public on the perpetuals
+     2026-12-09  holding rewards 3.25% to 5%; three pre-IPO perpetuals listed
+     2026-12-10  15 perpetuals delisted at 17:00 UTC
+     2026-12-14  matching engine moved; after any restart two minutes are post-only
+     2026-12-18  the delay on crypto taker orders goes from 150 ms to 100 ms
+     rebates start at $200k of 30-day volume; builder rewards $10k a week
+   It produced pool lines 44 to 51. One correction: the round 1 census overstated reward pools.
+
+=== FUNNEL AFTER THE ROUND ===
+
+Pool 20 (ideas 1, 10, 11, 12, 16, 17, 23, 28, 35, 40, 44 to 46, 48 to 54): 35 is going to backtest and 53
+has passed its backtest and waits for a paper run.
+In backtest 1 (idea 25). In paper 3 runs (mid1, risk1, stop1). Live 1 (opt1, at the tier the owner approved).
+Tries counted: trials 37 to 40 and the screens above; about 30 cells in the screen of idea 24, 70 in idea 39.
+
+=== TRIAL 40 OUTPUT (research/index_close/favourite.py) ===
+
+Trial 40. Markets pulled: 11063; kept 10959, tapes on disk 10959, with no taker trade at all 7
+Dropped: {'half-day': 101, 'not resolved to 0 or 1': 3}
+Markets with a tape: 10952 on 230 trading days (2025-10-15 to 2026-09-15) {'index above strike': 1117, 'index up or down': 921, 'share above strike': 5966, 'share up or down': 2948}
+
+                                    bets days  /day   paid   won  mean c      t  half 1  half 2    days>0  med $   $ /day   $100/d
+THE TEST: fee 0.05 on every bet      627  193   2.7  0.745   80%   +4.88   3.37   +6.76   +3.53  132/193      17      230     4.27
+each market's own fee                627  193   2.7  0.745   80%   +5.25   3.61   +7.60   +3.55  133/193      17      230     4.67
+  index above strike                  26   26   0.1  0.743   85%   +9.47   1.46    +nan   +9.47   22/26       31       11     0.94
+  index up or down                    76   51   0.3  0.756   70%   -6.73  -1.09   -3.98  -10.31   36/51       17       33    -1.57
+  share above strike                 214  122   0.9  0.747   83%   +7.62   3.18  +14.23   +3.90   91/122      22      115     4.88
+  share up or down                   311  161   1.4  0.740   80%   +5.46   2.54   +5.97   +5.02  113/161      13       71     0.01
+  2025 Q4                             64   32   0.3  0.736   81%   +6.72   1.45   +6.72    +nan   23/32       21       18     1.24
+  2026 Q1                            188   57   0.8  0.750   84%   +7.60   3.26   +7.60    +nan   43/57       12       35     0.78
+  2026 Q2                            226   57   1.0  0.751   79%   +2.80   1.15   -7.28   +3.31   33/57       20       74    -0.15
+  2026 Q3                            149   47   0.6  0.731   78%   +3.84   1.15    +nan   +3.84   33/47       17      103     2.40
+  paid 0.50 to 0.60                  108   79   0.5  0.556   61%   +4.28   0.91   +4.85   +3.95   47/79       14       35     1.60
+  paid 0.60 to 0.70                  130   87   0.6  0.651   80%  +13.75   3.51  +14.64  +13.04   65/87       16       35     2.61
+  paid 0.70 to 0.80                  128   99   0.6  0.758   75%   -1.68  -0.44   +5.63   -7.18   69/99       18       48    -1.69
+  paid 0.80 to 0.90                  261  136   1.1  0.863   91%   +3.93   2.29   +3.88   +3.97  113/136      20      112     1.75
+trial 39's days, fee 0.05             89   34   2.6  0.716   78%   +4.98   1.15   +5.99   +3.90   24/34       14      358     6.68
+both trials, fee 0.05                716  227   2.7  0.741   80%   +4.90   3.56   +6.93   +3.30  156/227      17      247     4.58
+
+'med $' and '$ /day' are the dollars of the fills used; '$100/d' is profit in dollars a day at $100 a market (or the fill's dollars if smaller). t is clustered by trading day. Halves are halves of the trading days.
+VERDICT by the plan's pass mark (mean > 0, t >= 3, both halves > 0, fee 0.05): PASS
+
+=== TRIAL 40, CHECKS AFTER THE RESULT (research/index_close/favourite_checks.py; halves here are halves of the days with a bet) ===
+
+627 markets with a bet on 193 days. Columns: bets, days, cents a share at fee 0.05, t by day, halves.
+the bet (first buy at 0.50 to 0.90)                          627  193   +4.88   3.37   +6.40   +3.62
+next buy of the same side 2+ seconds later, same limits      372  168   +6.01   2.97   +7.53   +4.60
+next buy of the same side 5+ seconds later, same limits      363  167   +5.92   2.92   +7.90   +4.01
+next buy of the same side 15+ seconds later, same limits     346  162   +5.66   2.66   +7.49   +3.92
+next buy of the same side 60+ seconds later, same limits     297  147   +5.89   2.66   +8.35   +3.41
+every buy in the window at 0.50 to 0.90, by dollars         3621  193   +2.01   0.55   +0.88   +2.92
+following every buy of the bet's side up to $100 a market   1599  193   +5.41   3.15   +8.02   +3.33
+   that is $195 a day put on and $14.92 a day made, on the 193 days with a bet
+the bet, when stamped 300 to 600 seconds before the close    444  172   +4.55   2.57   +6.70   +2.82
+the bet, when stamped 120 to 300 seconds before the close    140  102   +3.80   1.17   +3.28   +4.24
+the bet, when stamped 30 to 120 seconds before the close      31   28  +14.79   3.43  +14.23  +15.47
+the bet, when stamped 0 to 30 seconds before the close        12   12   +4.36   0.35   +7.64   +1.08
+the bet, bought 5c or more under that side's last buy before the window   159  101   +2.05   0.65   +5.29   -0.77
+the bet, otherwise                                           459  179   +5.54   3.29   +6.79   +4.49
+median dollars of the bet's fill: 17 ; median dollars of all buys of that side in the window at the limits: 67
+
+=== TRIAL 39 OUTPUT (research/index_close/backtest.py) ===
+
+Trial 39. Markets pulled: 3241 closed 'close' markets on 51 days (2026-09-01 to 2026-11-11), tapes 3241; 5-minute bars begin 2026-09-16
+Markets kept: 2605 on 41 trading days (2026-09-16 to 2026-11-11) {'index above strike': 451, 'index up or down': 164, 'share above strike': 1334, 'share up or down': 656}
+Dropped: {'no 5-minute bars that day (before the bars begin, or a Yahoo gap)': 635, 'not resolved to 0 or 1 (50-50, or never traded)': 1}
+Kept markets where Yahoo's daily close disagrees with the resolution (kept, not dropped): 10
+
+version / kind                     bets days  /day   paid   won  mean c     t  half 1  half 2   days>0   med $   $ /day   $100/d
+OUTSIDE PRICE FAVOURS                88   34   2.1  0.624   64%   +0.55  0.11   +0.32   +0.83   19/34       14      210    -9.04
+  index above strike                 12   12   0.3  0.701   83%  +12.54  1.33  +29.13   -4.05    9/12       46       20     0.69
+  index up or down                   11    8   0.3  0.666   64%   -3.92 -0.17   -3.92    +nan    5/8         7        7     0.64
+  share above strike                 37   25   0.9  0.589   51%   -8.25 -1.24  -10.03   -6.56   11/25       20      167    -7.33
+  share up or down                   28   20   0.7  0.620   71%   +8.80  1.06   +4.94  +12.14   13/20       10       16    -3.04
+POLYMARKET FAVOURITE (comparison)    89   34   2.2  0.716   78%   +5.23  1.20   +5.99   +4.41   21/34       14      297     5.84
+  index above strike                 14   14   0.3  0.722   79%   +5.63  0.49  +13.96   -2.70   11/14       55       27    -0.34
+  index up or down                   10    7   0.2  0.736   50%  -24.52 -1.07  -24.52    +nan    4/7         8        3    -0.91
+  share above strike                 36   20   0.9  0.702   81%   +9.69  1.67   +6.81  +11.99   14/20       38      256     6.65
+  share up or down                   29   21   0.7  0.724   83%   +9.75  1.45  +24.16   -1.96   16/21        7       12     0.44
+
+'med $' and '$ /day' are the dollars of the fills used; '$100/d' is profit in dollars a day at $100 a market (or the fill's dollars if smaller). t is clustered by trading day.
+VERDICT by the plan's pass mark (mean > 0, t >= 3, both halves > 0, above the comparison): FAIL
+
+=== SCREEN OUTPUT, IDEA 24 (research/screens/index_updown.py, index_updown_report.py) ===
+
+closed markets in the sample: 2803 over 19 days; skipped: {'Yahoo close disagrees with resolution': 7}
+
+1. Size by kind (dollars = price x shares from the trade tape; Gamma's 'volume' on these markets is shares)
+kind                           days mkts/day    $ /day  shares/day   $ /mkt  fee rate, min order
+index close up/down              19      4.0    30,847      62,907    7,712  [0.05], [5]
+index close above strike         19     11.0    15,215      27,823    1,383  [0.05], [5]
+share close above strike         19     32.7    14,285      25,872      436  [0.05], [5]
+share close up/down              19     16.0    14,253      23,848      891  [0.05], [5]
+index open up/down               19      1.9     4,654       7,122    2,390  [0.05], [5]
+intraday 15m/1h (Chainlink)       6    259.2       194         326        1  [0.01], [5]
+
+2. Open books at 2026-12-10 06:08 UTC (one snapshot; for each market the dearer side's best ask)
+index close above strike       open  11, two-sided  11: median spread 6.0c, median $ at best ask 17, median $ within 3c of it 276
+index close up/down            open   4, two-sided   4: median spread 52.5c, median $ at best ask 184, median $ within 3c of it 317
+index open up/down             open   2, two-sided   1: median spread 4.0c, median $ at best ask 9, median $ within 3c of it 243
+share close above strike       open  43, two-sided  37: median spread 6.0c, median $ at best ask 19, median $ within 3c of it 248
+share close up/down            open  16, two-sided  16: median spread 3.5c, median $ at best ask 61, median $ within 3c of it 213
+intraday 15m/1h (Chainlink)    open 341, two-sided 340: median spread 98.0c, median $ at best ask 99, median $ within 3c of it 99
+perpetual index against Yahoo's last regular-session price (shows the index keeps moving out of hours): {'spx': ('7210.02827', 7258.07), 'nvda': ('132.945', 132.82), 'tsla': ('351.68', 349.02)}
+
+3. Taker buys on resolved markets: cost, wins and result net of the fee (cents a share, weighted by shares)
+
+== index close up/down: leading side on Polymarket (paid 0.55+)
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)     1158    53   19    62,582   3,294  0.804   69%  -11.8 |      -10.4   12/19  -1.0
+60-30 min before close                  317    33   15    21,706   1,447  0.876   33%  -54.7 |      -12.8   12/15  -1.4
+30-10 min before close                   98    33   18     3,901     217  0.927   95%   +2.0 |       -9.8   15/18  -1.4
+last 10 min                             189    40   16     6,641     415  0.849   80%   -5.2 |       +2.8   15/16   0.9
+0-5 min after close                      80    39   16    18,119   1,132  0.988  100%   +1.1 |       +1.2   16/16   1.6
+5+ min after close                       47    17   10    15,193   1,519  0.997  100%   +0.3 |       +0.6   10/10   2.9
+
+== index close up/down: side the outside price favours
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)      382    19   19    12,485     657  0.813   74%   -8.2 |       -6.4   13/19  -0.6
+60-30 min before close                  318    32   15    21,679   1,445  0.876   34%  -54.5 |      -12.2   12/15  -1.3
+30-10 min before close                  101    33   18     3,925     218  0.922   95%   +2.5 |       -8.5   15/18  -1.2
+last 10 min                             191    41   16     6,536     409  0.839   80%   -4.3 |       +4.0   15/16   1.0
+0-5 min after close                      80    39   16    18,119   1,132  0.988  100%   +1.1 |       +1.2   16/16   1.6
+5+ min after close                       47    17   10    15,193   1,519  0.997  100%   +0.3 |       +0.6   10/10   2.9
+
+== index close up/down: outside fair value beats price+fee by 5c+
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)      179    13   13     3,173     244  0.307   82%  +50.7 |      +10.6    7/13   0.9
+60-30 min before close                  188    13    7     3,189     456  0.162   66%  +49.7 |      +11.7    3/7    0.5
+30-10 min before close                   22     5    4     1,359     340  0.649   85%  +19.8 |       +1.6    2/4    0.0
+last 10 min                              73     9    5     2,175     435  0.795   45%  -35.2 |      +10.0    4/5    0.5
+0-5 min after close                       9     2    2       899     449  0.862  100%  +13.2 |      +11.6    2/2    nan
+5+ min after close                        1     1    1        55      55  0.700  100%  +29.0 |      +29.0    1/1    nan
+
+== share close up/down: leading side on Polymarket (paid 0.55+)
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)      703   152   19    22,008   1,158  0.822   72%  -10.7 |      -11.3   10/19  -1.5
+60-30 min before close                  298   125   19     9,339     492  0.909   97%   +5.9 |       +3.5   14/19   1.5
+30-10 min before close                  274   146   19     8,705     458  0.895   94%   +4.3 |       -1.1   15/19  -0.4
+last 10 min                             439   160   19    11,611     611  0.920   98%   +5.9 |       +3.9   17/19   2.2
+0-5 min after close                     112    94   17     2,388     140  0.994  100%   +0.6 |       +0.5   17/17   2.2
+5+ min after close                        7     7    2       670     335  0.999  100%   +0.1 |       +0.1    2/2    nan
+
+== share close up/down: side the outside price favours
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)      697   152   19    22,339   1,176  0.807   74%   -7.6 |       -8.1   12/19  -1.0
+60-30 min before close                  302   128   18     8,444     469  0.852   96%   +9.9 |       +3.6   14/18   1.3
+30-10 min before close                  289   148   19     9,059     477  0.866   88%   +0.5 |       -2.8   14/19  -0.8
+last 10 min                             425   159   19    11,237     591  0.884   93%   +4.1 |       +1.4   15/19   0.6
+0-5 min after close                     108    90   17     2,261     133  0.994  100%   +0.5 |       +0.4   17/17   1.9
+5+ min after close                        7     7    2       670     335  0.999  100%   +0.1 |       +0.1    2/2    nan
+
+== share close up/down: outside fair value beats price+fee by 5c+
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)      116    47   11     2,652     241  0.769   94%  +16.1 |      +13.4   10/11   1.8
+60-30 min before close                   45    20   14     1,059      76  0.259   36%   +8.9 |       +7.6    7/14   0.8
+30-10 min before close                   50    13    9     2,206     245  0.750   94%  +18.2 |      +17.8    7/9    1.4
+last 10 min                              60    16   11     2,503     228  0.564   71%  +13.9 |      +10.2    8/11   1.3
+0-5 min after close                       0
+5+ min after close                        0
+
+== index close above strike: leading side on Polymarket (paid 0.55+)
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)      554   139   19    58,026   3,054  0.952   88%   -7.2 |       -5.2   14/19  -0.9
+60-30 min before close                  199    58   18    19,915   1,106  0.834   87%   +3.4 |       +3.3   15/18   0.5
+30-10 min before close                  155    80   17    23,600   1,388  0.884   94%   +5.2 |       +6.8   15/17   2.9
+last 10 min                             142    55   18    17,869     993  0.875   89%   +1.2 |       +0.9   16/18   0.2
+0-5 min after close                     110    73   18     7,242     402  0.998  100%   +0.2 |       +0.3   18/18   3.9
+5+ min after close                       10     4    2       500     250  0.999  100%   +0.1 |       +0.1    2/2    nan
+
+== index close above strike: side the outside price favours
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)      560   141   19    57,959   3,050  0.952   88%   -7.3 |       -5.6   14/19  -1.0
+60-30 min before close                  207    58   18    20,043   1,114  0.830   86%   +2.5 |       +2.4   15/18   0.4
+30-10 min before close                  153    80   17    23,573   1,387  0.884   94%   +5.1 |       +3.8   14/17   2.0
+last 10 min                             132    55   18    16,589     922  0.904  100%   +9.2 |       +5.7   18/18   4.2
+0-5 min after close                     110    73   18     7,242     402  0.998  100%   +0.2 |       +0.3   18/18   3.9
+5+ min after close                       10     4    2       500     250  0.999  100%   +0.1 |       +0.1    2/2    nan
+
+== index close above strike: outside fair value beats price+fee by 5c+
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)       72    25   11     1,054      96  0.383   60%  +21.4 |      +17.2    7/11   1.9
+60-30 min before close                   90    22   14     2,263     162  0.309   21%  -10.7 |       +4.5    4/14   0.5
+30-10 min before close                   55    14   13    10,598     815  0.654   66%   +0.3 |       -4.6    3/13  -0.6
+last 10 min                              30    13   12     6,265     522  0.636   65%   +0.4 |       +6.0    7/12   0.8
+0-5 min after close                       0
+5+ min after close                        0
+
+== share close above strike: leading side on Polymarket (paid 0.55+)
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)      986   229   19    49,392   2,600  0.917   91%   -0.6 |       +1.8   15/19   0.4
+60-30 min before close                  152    72   17    12,769     751  0.905   73%  -17.8 |       -0.5   13/17  -0.1
+30-10 min before close                  294   170   19     8,388     441  0.863   66%  -21.2 |      -10.0   15/19  -1.4
+last 10 min                             326   164   18    13,889     772  0.860   98%  +11.6 |       +5.8   17/18   3.8
+0-5 min after close                     220   152   17    19,504   1,147  0.996  100%   +0.4 |       +1.5   17/17   1.3
+5+ min after close                        7     7    3        80      27  0.999  100%   +0.1 |       +0.1    3/3    nan
+
+== share close above strike: side the outside price favours
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)      975   231   19    48,502   2,553  0.902   89%   -1.2 |       +1.1   15/19   0.2
+60-30 min before close                  151    72   17    12,771     751  0.905   73%  -17.8 |       -1.0   12/17  -0.2
+30-10 min before close                  292   170   19     8,370     441  0.863   66%  -21.1 |       -9.6   15/19  -1.3
+last 10 min                             296   157   18    11,565     642  0.859   96%   +9.8 |       +4.8   16/18   3.0
+0-5 min after close                     221   153   17    19,505   1,147  0.989   99%   +0.4 |       +1.5   16/17   1.3
+5+ min after close                        7     7    3        80      27  0.999  100%   +0.1 |       +0.1    3/3    nan
+
+== share close above strike: outside fair value beats price+fee by 5c+
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)      126    49   12     2,555     213  0.611   62%   +0.6 |      +13.8   10/12   1.8
+60-30 min before close                   43    20   11     1,349     123  0.369   21%  -16.1 |       -3.5    4/11  -0.3
+30-10 min before close                   52    17    9     1,052     117  0.587   60%   +0.5 |       +6.5    6/9    1.0
+last 10 min                              71    24   12     5,930     494  0.790   91%  +11.0 |       +9.1    9/12   2.1
+0-5 min after close                       5     3    3        98      33  0.371   45%   +7.7 |      +10.5    2/3    1.7
+5+ min after close                        0
+
+== all: leading side on Polymarket (paid 0.55+)
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)     3401   573   19   192,008  10,106  0.875   80%   -7.6 |       -7.8   10/19  -1.3
+60-30 min before close                  966   288   19    63,729   3,354  0.873   68%  -20.0 |       -8.6   12/19  -1.2
+30-10 min before close                  821   429   19    44,595   2,347  0.886   89%   -0.4 |       +0.6   11/19   0.3
+last 10 min                            1096   419   19    50,009   2,632  0.877   92%   +4.3 |       +5.2   16/19   1.9
+0-5 min after close                     522   358   19    47,253   2,487  0.993  100%   +0.7 |       +1.1   19/19   2.0
+5+ min after close                       71    35   10    16,443   1,644  0.997  100%   +0.3 |       +0.5   10/10   3.0
+
+== all: side the outside price favours
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)     2614   543   19   141,285   7,436  0.896   85%   -5.3 |       -5.3   10/19  -1.1
+60-30 min before close                  978   290   19    62,937   3,312  0.863   67%  -19.8 |       -8.1   12/19  -1.1
+30-10 min before close                  835   431   19    44,927   2,365  0.880   87%   -1.0 |       +0.3   13/19   0.1
+last 10 min                            1044   412   19    45,926   2,417  0.878   94%   +6.1 |       +5.8   16/19   3.1
+0-5 min after close                     519   355   19    47,128   2,480  0.990  100%   +0.7 |       +1.1   19/19   2.0
+5+ min after close                       71    35   10    16,443   1,644  0.997  100%   +0.3 |       +0.5   10/10   3.0
+
+== all: outside fair value beats price+fee by 5c+
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)      493   134   18     9,434     524  0.456   77%  +30.9 |      +17.8   13/18   3.0
+60-30 min before close                  366    75   17     7,860     462  0.226   48%  +25.3 |       +3.6    6/17   0.4
+30-10 min before close                  179    49   17    15,214     895  0.661   71%   +4.4 |       +7.3    9/17   1.1
+last 10 min                             234    62   18    16,873     937  0.688   72%   +2.1 |       +6.9   11/18   1.4
+0-5 min after close                      14     5    5       997     199  0.764   89%  +12.1 |      +11.0    4/5    3.2
+5+ min after close                        1     1    1        55      55  0.700  100%  +29.0 |      +29.0    1/1    nan
+
+== all: outside favours it AND paid 0.90 or less
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)     1750   364   19    35,536   1,870  0.731   66%   -7.6 |       -2.7   11/19  -0.4
+60-30 min before close                  434    95   19    31,993   1,684  0.784   67%  -12.4 |       -7.7   11/19  -0.9
+30-10 min before close                  276    61   16    16,641   1,040  0.774   71%   -7.6 |       -2.1    9/16  -0.3
+last 10 min                             277    63   17    25,281   1,487  0.809   91%   +9.9 |      +11.9   14/17   4.5
+0-5 min after close                      13     4    4       897     224  0.751   88%  +12.3 |      +11.3    3/4    2.6
+5+ min after close                        1     1    1        55      55  0.700  100%  +29.0 |      +29.0    1/1    nan
+
+== all: side the outside price favours, outside bar ended at most 90 seconds before the trade
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)      861   303   19    45,053   2,371  0.880   82%   -6.1 |       -5.8   11/19  -1.1
+60-30 min before close                  619   212   18    44,147   2,453  0.860   54%  -32.4 |       -8.5   11/18  -1.0
+30-10 min before close                  429   252   19    21,791   1,147  0.897   91%   +1.1 |       +0.2   16/19   0.1
+last 10 min                             557   207   19    28,093   1,479  0.853   92%   +6.4 |       +4.8   15/19   1.7
+0-5 min after close                     519   355   19    47,128   2,480  0.990  100%   +0.7 |       +1.1   19/19   2.0
+5+ min after close                       71    35   10    16,443   1,644  0.997  100%   +0.3 |       +0.5   10/10   3.0
+
+== all: outside fair value beats price+fee by 5c+, outside price at most 90 seconds old
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)      173    61   17     3,485     205  0.428   81%  +37.2 |      +23.4   13/17   3.0
+60-30 min before close                  253    46   14     5,978     427  0.232   58%  +34.3 |       +7.2    5/14   0.7
+30-10 min before close                   96    31   13    11,037     849  0.718   77%   +4.9 |      +11.9    7/13   1.4
+last 10 min                             164    49   16    15,410     963  0.705   72%   +0.8 |       +6.8    9/16   1.2
+0-5 min after close                      14     5    5       997     199  0.764   89%  +12.1 |      +11.0    4/5    3.2
+5+ min after close                        1     1    1        55      55  0.700  100%  +29.0 |      +29.0    1/1    nan
+
+== all: outside fair value 0.90+ AND paid 0.90 or less
+window                               trades  mkts days    $ paid   $/day   paid   won  net c | day mean c  days>0     t
+pre-market (09:00 UTC to the open)      301    70   16     7,161     448  0.797   88%   +7.9 |       +9.5   14/16   5.2
+60-30 min before close                   36    15    8     2,551     319  0.864   61%  -26.4 |       +1.0    6/8    0.1
+30-10 min before close                   52    14    8     2,478     310  0.849   51%  -35.0 |       +1.4    7/8    0.1
+last 10 min                             118    29   12    12,241   1,020  0.855   91%   +4.6 |      +13.7   11/12   4.8
+0-5 min after close                      13     4    4       897     224  0.751   88%  +12.3 |      +11.3    3/4    2.6
+5+ min after close                        1     1    1        55      55  0.700  100%  +29.0 |      +29.0    1/1    nan
+
+4. Every taker buy by price paid, one vote a market (is any price band mispriced?): markets, days, paid, won, net c, t by day
+pre-market (09:00 UTC to the open)
+  0.03-0.20:  160  19 0.119  19%   +5.8   0.6
+  0.20-0.45:  213  19 0.312  31%   -0.7  -0.7
+  0.45-0.55:   94  19 0.495  44%   -3.6  -1.2
+  0.55-0.70:  190  19 0.636  62%   -5.6  -0.7
+  0.70-0.80:  161  19 0.747  68%   -6.3  -0.6
+  0.80-0.90:  186  19 0.846  81%   -4.1  -0.7
+  0.90-0.97:  142  19 0.938  89%   -4.6  -1.6
+  0.97-1.00:  153  19 0.984  98%   -0.5  -0.4
+60-30 min before close
+  0.03-0.20:   76  18 0.115  11%   -1.5  -0.6
+  0.20-0.45:   48  19 0.274  38%   +9.1   0.4
+  0.45-0.55:   19  12 0.503  53%   +8.5   0.4
+  0.55-0.70:   30  16 0.632  50%  -14.4  -1.3
+  0.70-0.80:   39  17 0.755  59%  -17.4  -1.3
+  0.80-0.90:   53  17 0.848  87%   +1.3   0.4
+  0.90-0.97:   67  19 0.931  94%   +0.6   0.5
+  0.97-1.00:  183  19 0.987  98%   -1.0  -0.8
+30-10 min before close
+  0.03-0.20:   40  16 0.095  10%   +0.0  -0.3
+  0.20-0.45:   32  15 0.316  25%   -9.1  -1.0
+  0.45-0.55:    7   5 0.480  43%  -11.4  -1.6
+  0.55-0.70:   22  12 0.636  68%   +3.3   0.2
+  0.70-0.80:   23  12 0.749  74%   +2.0  -0.1
+  0.80-0.90:   40  14 0.843  78%   -7.5  -1.2
+  0.90-0.97:   43  16 0.938  91%   -3.3  -0.5
+  0.97-1.00:  347  19 0.995  99%   -0.4  -1.0
+last 10 min
+  0.03-0.20:   46  17 0.116  13%   +0.9  -0.8
+  0.20-0.45:   33  14 0.281  39%   +7.3   0.4
+  0.45-0.55:   11   7 0.484  55%   +4.4  -0.3
+  0.55-0.70:   25  16 0.619  60%   -3.1  -0.0
+  0.70-0.80:   28  13 0.756  82%  +11.1   0.5
+  0.80-0.90:   47  17 0.847  89%   +4.1   0.6
+  0.90-0.97:   46  16 0.933  91%   -2.3   0.2
+  0.97-1.00:  373  19 0.994 100%   +0.5   9.1
+
+5. A small account in the last 10 minutes: follow each taker buy of the outside-favoured side at 0.90 or less, up to a cap of dollars a market
+cap $50: 63 markets on 17 of 19 days, $126 a day put on, net $264 in all ($13.9 a day), worst day -45, best +80, days up 13
+cap $100: 63 markets on 17 of 19 days, $213 a day put on, net $471 in all ($24.8 a day), worst day -58, best +158, days up 13
+cap $250: 63 markets on 17 of 19 days, $401 a day put on, net $1,043 in all ($54.9 a day), worst day -113, best +387, days up 14
+
+=== SCREEN OUTPUT, IDEA 26 (research/screens/gpu_perp.py) ===
+
+fetched 2026-12-10 05:55 UTC
+
+1. GPU perpetuals (there is no H200 perpetual). Funding is hourly; negative = shorts pay longs.
+   H100: mark 2.914 index 2.900 premium +0.48%; funding now +0.475%/day (+173%/yr); history 327 hours: mean +0.239%/day (+87%/yr), last 72h +0.292%/day, hours negative 37%
+      open interest 2,463 units = $7,178 (26 long / 23 short accounts); 24h volume $123,589; book 2.915/2.916 (spread 0.03%); within 0.5% of mark: bids $23,068 asks $21,789; taker fee 0.025%, max leverage 3x
+      funding now is 0.99 x the premium a day, so the mark is the index expected about a day ahead, not a month ahead; index daily change sd 5.5% (public 90 days)
+      since listing (13.6 days): a long was paid -3.3% funding and the last trade went 3.165 -> 2.917 (-7.8%), long total -11.1%; median day's funding +0.30%, extreme days 11-29 -0.48% and 11-28 +1.80%
+   B200: mark 8.590 index 8.618 premium -0.32%; funding now -0.302%/day (-110%/yr); history 302 hours: mean -0.561%/day (-205%/yr), last 72h -0.176%/day, hours negative 79%
+      open interest 3,126 units = $26,854 (20 long / 12 short accounts); 24h volume $92,021; book 8.586/8.594 (spread 0.09%); within 0.5% of mark: bids $15,429 asks $17,675; taker fee 0.025%, max leverage 3x
+      funding now is 0.94 x the premium a day, so the mark is the index expected about a day ahead, not a month ahead; index daily change sd 2.0% (public 90 days)
+      since listing (12.6 days): a long was paid +7.1% funding and the last trade went 9.742 -> 8.586 (-11.9%), long total -4.8%; median day's funding -0.29%, extreme days 11-29 -2.59% and 11-28 +0.40%
+   B300: mark 10.691 index 10.720 premium -0.27%; funding now -0.255%/day (-93%/yr); history 302 hours: mean -0.641%/day (-234%/yr), last 72h -0.264%/day, hours negative 75%
+      open interest 882 units = $9,429 (10 long / 10 short accounts); 24h volume $18,320; book 10.688/10.694 (spread 0.06%); within 0.5% of mark: bids $23,552 asks $22,581; taker fee 0.025%, max leverage 3x
+      funding now is 0.93 x the premium a day, so the mark is the index expected about a day ahead, not a month ahead; index daily change sd 3.9% (public 90 days)
+      since listing (12.6 days): a long was paid +8.1% funding and the last trade went 10.895 -> 10.697 (-1.8%), long total +6.2%; median day's funding -0.31%, extreme days 11-29 -4.38% and 12-04 -0.01%
+
+2. Monthly markets. 'needs' = what the days not yet printed must average for the bin to pay (mean rounded to the cent must exceed K).
+
+   H100 2026-12: 9 of 31 days printed, mean so far 2.926; last index value 2.9 (2026-12-09); event volume $3,820,277, 24h $274,620
+      market-implied month mean 2.92 (median 2.91, quartiles 2.82-3.01) -> the 22 unprinted days must average 2.92 = +0.9% against the last value; perpetual mark 2.914 = +0.5%
+      in the public 90 days the mean of the next 22 days was -11.6% .. +2.6% .. +20.2% (min, median, max of 68 overlapping windows) against the day's value
+        above   2.4: bid 0.984 x    500  ask 0.990 x    575  fee/share 0.0000  needs   2.19 (-24.4%)  24h $     613  maker reward $0/day  BELOW history min
+        above   2.5: bid 0.980 x    500  ask 0.989 x    460  fee/share 0.0000  needs   2.33 (-19.6%)  24h $     238  maker reward $0/day  BELOW history min
+        above   2.6: bid 0.966 x     29  ask 0.971 x    292  fee/share 0.0000  needs   2.47 (-14.7%)  24h $     164  maker reward $5/day  BELOW history min
+        above   2.7: bid 0.900 x    434  ask 0.920 x    100  fee/share 0.0000  needs   2.61 ( -9.8%)  24h $   7,105  maker reward $5/day  
+        above   2.8: bid 0.790 x    194  ask 0.800 x    792  fee/share 0.0000  needs   2.76 ( -5.0%)  24h $  12,888  maker reward $5/day  
+        above   2.9: bid 0.520 x    600  ask 0.530 x     21  fee/share 0.0000  needs   2.90 ( -0.1%)  24h $ 112,766  maker reward $142/day  
+        above   3.0: bid 0.260 x  6,387  ask 0.270 x    484  fee/share 0.0000  needs   3.04 ( +4.7%)  24h $  64,277  maker reward $285/day  
+        above   3.1: bid 0.150 x  1,366  ask 0.160 x  1,399  fee/share 0.0000  needs   3.18 ( +9.6%)  24h $  36,728  maker reward $285/day  
+        above   3.2: bid 0.078 x  1,387  ask 0.079 x     45  fee/share 0.0000  needs   3.32 (+14.5%)  24h $  39,035  maker reward $142/day  
+        above   3.3: bid 0.035 x    166  ask 0.040 x  2,073  fee/share 0.0000  needs   3.46 (+19.3%)  24h $     275  maker reward $5/day  
+        above   3.4: bid 0.021 x    133  ask 0.035 x     46  fee/share 0.0000  needs   3.60 (+24.2%)  24h $      17  maker reward $5/day  ABOVE history max
+        above   3.5: bid 0.012 x      5  ask 0.023 x    161  fee/share 0.0000  needs   3.74 (+29.0%)  24h $     514  maker reward $5/day  ABOVE history max
+      strikes out of order (free money): none; bins already certain by arithmetic: none; maker rewards on the event $885/day
+      widest price on a bin outside the 90-day range: buy YES above 2.6 at 0.971 x292 pays +3.0% unless the unprinted days average -14.7% from here (90 days is about three separate windows: a guide, not a bound)
+
+   H100 2027-01: 0 of 31 days printed; last index value 2.9 (2026-12-09); event volume $3,488,849, 24h $249,844
+      market-implied month mean 2.94 (median 2.87, quartiles 2.62-3.19) -> the 31 unprinted days must average 2.94 = +1.4% against the last value; perpetual mark 2.914 = +0.5%
+      in the public 90 days the mean of the next 31 days was -12.4% .. +4.7% .. +22.9% (min, median, max of 59 overlapping windows) against the day's value
+        above   1.5: bid 0.981 x    500  ask 0.982 x     16  fee/share 0.0000  needs   1.50 (-48.1%)  24h $     170  maker reward $0/day  BELOW history min
+        above   2.1: bid 0.971 x    200  ask 0.979 x    444  fee/share 0.0000  needs   2.10 (-27.4%)  24h $       0  maker reward $5/day  BELOW history min
+        above   2.3: bid 0.920 x  1,571  ask 0.930 x     20  fee/share 0.0000  needs   2.30 (-20.5%)  24h $       0  maker reward $5/day  BELOW history min
+        above   2.4: bid 0.880 x    360  ask 0.890 x    201  fee/share 0.0000  needs   2.40 (-17.1%)  24h $     118  maker reward $5/day  BELOW history min
+        above   2.5: bid 0.830 x    301  ask 0.840 x    345  fee/share 0.0000  needs   2.50 (-13.6%)  24h $     190  maker reward $5/day  BELOW history min
+        above   2.6: bid 0.760 x    166  ask 0.770 x    350  fee/share 0.0000  needs   2.60 (-10.2%)  24h $   8,270  maker reward $5/day  
+        above   2.7: bid 0.700 x  4,051  ask 0.710 x    153  fee/share 0.0000  needs   2.71 ( -6.7%)  24h $ 104,284  maker reward $285/day  
+        above   2.8: bid 0.580 x    577  ask 0.590 x    561  fee/share 0.0000  needs   2.80 ( -3.3%)  24h $  13,643  maker reward $142/day  
+        above   2.9: bid 0.450 x  2,005  ask 0.460 x    217  fee/share 0.0000  needs   2.90 ( +0.2%)  24h $  61,400  maker reward $285/day  
+        above   3.0: bid 0.370 x  1,661  ask 0.380 x    189  fee/share 0.0000  needs   3.00 ( +3.6%)  24h $  16,954  maker reward $142/day  
+        above   3.1: bid 0.300 x  1,208  ask 0.310 x    308  fee/share 0.0000  needs   3.10 ( +7.1%)  24h $  14,553  maker reward $142/day  
+        above   3.2: bid 0.240 x  3,355  ask 0.250 x 16,960  fee/share 0.0000  needs   3.21 (+10.5%)  24h $  23,408  maker reward $285/day  
+        above   3.3: bid 0.190 x    873  ask 0.200 x 15,730  fee/share 0.0000  needs   3.30 (+14.0%)  24h $   3,350  maker reward $142/day  
+        above   3.4: bid 0.150 x    439  ask 0.160 x     73  fee/share 0.0000  needs   3.40 (+17.4%)  24h $   1,659  maker reward $5/day  
+        above   3.5: bid 0.120 x    216  ask 0.130 x    191  fee/share 0.0000  needs   3.50 (+20.9%)  24h $     420  maker reward $5/day  
+        above   3.6: bid 0.080 x    651  ask 0.090 x     96  fee/share 0.0000  needs   3.60 (+24.3%)  24h $     305  maker reward $5/day  ABOVE history max
+        above   3.7: bid 0.070 x    480  ask 0.080 x    137  fee/share 0.0000  needs   3.71 (+27.8%)  24h $       0  maker reward $5/day  ABOVE history max
+        above   3.9: bid 0.060 x    447  ask 0.070 x    109  fee/share 0.0000  needs   3.90 (+34.7%)  24h $     200  maker reward $5/day  ABOVE history max
+        above   4.5: bid 0.030 x    559  ask 0.031 x    160  fee/share 0.0000  needs   4.50 (+55.3%)  24h $     919  maker reward $5/day  ABOVE history max
+      strikes out of order (free money): none; bins already certain by arithmetic: none; maker rewards on the event $1,480/day
+      widest price on a bin outside the 90-day range: buy YES above 2.5 at 0.840 x345 pays +19.0% unless the unprinted days average -13.6% from here (90 days is about three separate windows: a guide, not a bound)
+
+   H200 2026-12: 9 of 31 days printed, mean so far 6.260; last index value 6.54 (2026-12-09); event volume $2,593,533, 24h $156,654
+      market-implied month mean 6.36 (median 6.35, quartiles 6.01-6.72) -> the 22 unprinted days must average 6.40 = -2.1% against the last value; no perpetual
+      in the public 90 days the mean of the next 22 days was -14.9% .. +4.1% .. +22.2% (min, median, max of 68 overlapping windows) against the day's value
+        above   5.0: bid 0.989 x     31  ask 0.991 x      5  fee/share 0.0000  needs   4.49 (-31.3%)  24h $   1,504  maker reward $0/day  BELOW history min
+        above  5.25: bid 0.974 x    312  ask 0.985 x    617  fee/share 0.0000  needs   4.84 (-25.9%)  24h $   3,670  maker reward $5/day  BELOW history min
+        above   5.5: bid 0.930 x    393  ask 0.940 x     33  fee/share 0.0000  needs   5.20 (-20.5%)  24h $   1,506  maker reward $5/day  BELOW history min
+        above  5.75: bid 0.880 x    100  ask 0.890 x     20  fee/share 0.0000  needs   5.55 (-15.2%)  24h $   2,613  maker reward $5/day  BELOW history min
+        above   6.0: bid 0.740 x    276  ask 0.770 x    897  fee/share 0.0000  needs   5.90 ( -9.8%)  24h $  35,924  maker reward $285/day  
+        above  6.25: bid 0.570 x    423  ask 0.600 x    150  fee/share 0.0000  needs   6.25 ( -4.4%)  24h $  47,253  maker reward $285/day  
+        above   6.5: bid 0.370 x    520  ask 0.380 x  1,400  fee/share 0.0000  needs   6.61 ( +1.0%)  24h $  38,434  maker reward $142/day  
+        above  6.75: bid 0.230 x    654  ask 0.240 x  3,015  fee/share 0.0000  needs   6.96 ( +6.4%)  24h $  23,831  maker reward $142/day  
+        above   7.0: bid 0.080 x    257  ask 0.100 x    350  fee/share 0.0000  needs   7.31 (+11.8%)  24h $   1,024  maker reward $5/day  
+        above  7.25: bid 0.040 x    526  ask 0.060 x    325  fee/share 0.0000  needs   7.66 (+17.2%)  24h $     547  maker reward $5/day  
+        above   7.5: bid 0.027 x    100  ask 0.040 x    109  fee/share 0.0000  needs   8.01 (+22.5%)  24h $     200  maker reward $5/day  ABOVE history max
+        above  7.75: bid 0.012 x    316  ask 0.018 x     53  fee/share 0.0000  needs   8.37 (+27.9%)  24h $     127  maker reward $0/day  ABOVE history max
+        above   8.0: bid 0.012 x    396  ask 0.016 x      1  fee/share 0.0000  needs   8.72 (+33.3%)  24h $      20  maker reward $5/day  ABOVE history max
+      strikes out of order (free money): none; bins already certain by arithmetic: none; maker rewards on the event $890/day
+      widest price on a bin outside the 90-day range: buy YES above 5.75 at 0.890 x20 pays +12.4% unless the unprinted days average -15.2% from here (90 days is about three separate windows: a guide, not a bound)
+
+   H200 2027-01: 0 of 31 days printed; last index value 6.54 (2026-12-09); event volume $1,747,149, 24h $197,285
+      market-implied month mean 6.39 (median 6.32, quartiles 5.58-7.03) -> the 31 unprinted days must average 6.39 = -2.4% against the last value; no perpetual
+      in the public 90 days the mean of the next 31 days was -8.9% .. +8.2% .. +25.1% (min, median, max of 59 overlapping windows) against the day's value
+        above   4.0: bid 0.971 x    134  ask 0.972 x    500  fee/share 0.0000  needs   4.00 (-38.8%)  24h $     172  maker reward $0/day  BELOW history min
+        above   4.5: bid 0.910 x    166  ask 0.920 x    184  fee/share 0.0000  needs   4.50 (-31.1%)  24h $     267  maker reward $0/day  BELOW history min
+        above   5.0: bid 0.860 x    573  ask 0.870 x    150  fee/share 0.0000  needs   5.00 (-23.5%)  24h $     747  maker reward $0/day  BELOW history min
+        above   5.5: bid 0.770 x    155  ask 0.780 x  3,540  fee/share 0.0000  needs   5.50 (-15.8%)  24h $   2,280  maker reward $0/day  BELOW history min
+        above   6.0: bid 0.610 x  1,606  ask 0.620 x  2,832  fee/share 0.0000  needs   6.00 ( -8.2%)  24h $  78,003  maker reward $285/day  
+        above   6.5: bid 0.430 x    596  ask 0.440 x  1,139  fee/share 0.0000  needs   6.50 ( -0.5%)  24h $  38,005  maker reward $142/day  
+        above   7.0: bid 0.250 x    209  ask 0.260 x    807  fee/share 0.0000  needs   7.00 ( +7.1%)  24h $  75,903  maker reward $285/day  
+        above   7.5: bid 0.150 x    372  ask 0.160 x    480  fee/share 0.0000  needs   7.50 (+14.8%)  24h $     500  maker reward $0/day  
+        above   8.0: bid 0.100 x    196  ask 0.110 x    145  fee/share 0.0000  needs   8.01 (+22.4%)  24h $     615  maker reward $0/day  
+        above   8.5: bid 0.050 x    317  ask 0.060 x    247  fee/share 0.0000  needs   8.51 (+30.0%)  24h $     100  maker reward $0/day  ABOVE history max
+        above   9.0: bid 0.050 x    307  ask 0.060 x    843  fee/share 0.0000  needs   9.01 (+37.7%)  24h $     400  maker reward $0/day  ABOVE history max
+        above   9.5: bid 0.041 x     98  ask 0.042 x    667  fee/share 0.0000  needs   9.51 (+45.3%)  24h $     152  maker reward $0/day  ABOVE history max
+        above  10.0: bid 0.030 x    359  ask 0.031 x    540  fee/share 0.0000  needs  10.01 (+53.0%)  24h $     140  maker reward $0/day  ABOVE history max
+      strikes out of order (free money): none; bins already certain by arithmetic: none; maker rewards on the event $712/day
+      widest price on a bin outside the 90-day range: buy YES above 5.5 at 0.780 x3,540 pays +28.2% unless the unprinted days average -15.8% from here (90 days is about three separate windows: a guide, not a bound)
+
+   B200 2026-12: 9 of 31 days printed, mean so far 8.729; last index value 8.62 (2026-12-09); event volume $3,933,845, 24h $131,451
+      market-implied month mean 8.69 (median 8.65, quartiles 8.43-8.90) -> the 22 unprinted days must average 8.67 = +0.6% against the last value; perpetual mark 8.590 = -0.3%
+      in the public 90 days the mean of the next 22 days was -6.0% .. +1.1% .. +22.6% (min, median, max of 68 overlapping windows) against the day's value
+        above   6.2: bid 0.985 x    500  ask 0.999 x    275  fee/share 0.0000  needs   5.17 (-40.0%)  24h $     631  maker reward $0/day  BELOW history min
+        above   7.4: bid 0.981 x    500  ask 0.990 x     10  fee/share 0.0000  needs   6.86 (-20.4%)  24h $     278  maker reward $0/day  BELOW history min
+        above   7.8: bid 0.972 x     54  ask 0.989 x    200  fee/share 0.0000  needs   7.43 (-13.8%)  24h $   1,151  maker reward $0/day  BELOW history min
+        above   8.0: bid 0.910 x    704  ask 0.940 x    200  fee/share 0.0000  needs   7.71 (-10.6%)  24h $     622  maker reward $5/day  BELOW history min
+        above   8.2: bid 0.850 x    200  ask 0.870 x    243  fee/share 0.0000  needs   7.99 ( -7.3%)  24h $      53  maker reward $5/day  BELOW history min
+        above   8.4: bid 0.760 x     31  ask 0.800 x    137  fee/share 0.0000  needs   8.27 ( -4.0%)  24h $   1,422  maker reward $5/day  
+        above   8.6: bid 0.550 x     32  ask 0.580 x     60  fee/share 0.0000  needs   8.55 ( -0.8%)  24h $  30,309  maker reward $142/day  
+        above   8.8: bid 0.310 x  4,210  ask 0.330 x  1,654  fee/share 0.0000  needs   8.84 ( +2.5%)  24h $  22,501  maker reward $142/day  
+        above   9.0: bid 0.170 x    868  ask 0.180 x  1,482  fee/share 0.0000  needs   9.12 ( +5.8%)  24h $  21,963  maker reward $142/day  
+        above   9.2: bid 0.090 x    100  ask 0.100 x  1,767  fee/share 0.0000  needs   9.40 ( +9.0%)  24h $   2,662  maker reward $285/day  
+        above   9.4: bid 0.050 x    823  ask 0.070 x  2,849  fee/share 0.0000  needs   9.68 (+12.3%)  24h $   4,585  maker reward $285/day  
+        above   9.6: bid 0.053 x     78  ask 0.058 x      5  fee/share 0.0000  needs   9.96 (+15.6%)  24h $  44,302  maker reward $285/day  
+        above   9.8: bid 0.033 x    400  ask 0.048 x    512  fee/share 0.0000  needs  10.25 (+18.9%)  24h $     119  maker reward $285/day  
+        above  10.0: bid 0.036 x     19  ask 0.037 x  3,803  fee/share 0.0000  needs  10.53 (+22.1%)  24h $      21  maker reward $5/day  
+        above  10.2: bid 0.017 x     80  ask 0.029 x    200  fee/share 0.0000  needs  10.81 (+25.4%)  24h $     391  maker reward $5/day  ABOVE history max
+        above  10.4: bid 0.016 x    200  ask 0.022 x    700  fee/share 0.0000  needs  11.09 (+28.7%)  24h $      90  maker reward $5/day  ABOVE history max
+        above  10.6: bid 0.017 x    206  ask 0.018 x    445  fee/share 0.0000  needs  11.37 (+31.9%)  24h $     345  maker reward $5/day  ABOVE history max
+        above  11.8: bid 0.010 x    195  ask 0.011 x     66  fee/share 0.0000  needs  13.06 (+51.5%)  24h $       5  maker reward $5/day  ABOVE history max
+      strikes out of order (free money): none; bins already certain by arithmetic: none; maker rewards on the event $1,608/day
+      widest price on a bin outside the 90-day range: buy YES above 8.2 at 0.870 x243 pays +14.9% unless the unprinted days average -7.3% from here (90 days is about three separate windows: a guide, not a bound)
+
+   B200 2027-01: 0 of 31 days printed; last index value 8.62 (2026-12-09); event volume $1,619,730, 24h $128,856
+      market-implied month mean 8.72 (median 8.68, quartiles 7.94-9.48) -> the 31 unprinted days must average 8.72 = +1.2% against the last value; perpetual mark 8.590 = -0.3%
+      in the public 90 days the mean of the next 31 days was -6.7% .. +4.8% .. +25.1% (min, median, max of 59 overlapping windows) against the day's value
+        above   4.0: bid 0.968 x  1,172  ask 0.969 x     50  fee/share 0.0000  needs   4.00 (-53.5%)  24h $       0  maker reward $0/day  BELOW history min
+        above   7.0: bid 0.908 x    208  ask 0.909 x    367  fee/share 0.0000  needs   7.00 (-18.7%)  24h $     100  maker reward $0/day  BELOW history min
+        above   7.5: bid 0.860 x    152  ask 0.870 x    334  fee/share 0.0000  needs   7.50 (-12.9%)  24h $      29  maker reward $0/day  BELOW history min
+        above   8.0: bid 0.730 x    131  ask 0.740 x    715  fee/share 0.0000  needs   8.01 ( -7.1%)  24h $     131  maker reward $0/day  BELOW history min
+        above   8.5: bid 0.570 x    507  ask 0.580 x 18,574  fee/share 0.0000  needs   8.51 ( -1.3%)  24h $     408  maker reward $142/day  
+        above   9.0: bid 0.360 x    259  ask 0.370 x  2,078  fee/share 0.0000  needs   9.01 ( +4.5%)  24h $  64,299  maker reward $285/day  
+        above   9.5: bid 0.240 x 14,133  ask 0.250 x  3,265  fee/share 0.0000  needs   9.51 (+10.3%)  24h $  63,520  maker reward $142/day  
+        above  10.0: bid 0.180 x  1,686  ask 0.190 x    728  fee/share 0.0000  needs  10.01 (+16.1%)  24h $      80  maker reward $285/day  
+        above  10.5: bid 0.130 x    186  ask 0.140 x    465  fee/share 0.0000  needs  10.51 (+21.9%)  24h $     200  maker reward $0/day  
+        above  11.0: bid 0.080 x    500  ask 0.090 x    275  fee/share 0.0000  needs  11.01 (+27.7%)  24h $      87  maker reward $0/day  ABOVE history max
+        above  11.5: bid 0.050 x    745  ask 0.060 x  1,304  fee/share 0.0000  needs  11.51 (+33.5%)  24h $       2  maker reward $0/day  ABOVE history max
+        above  12.0: bid 0.050 x    346  ask 0.060 x  2,020  fee/share 0.0000  needs  12.01 (+39.3%)  24h $       0  maker reward $0/day  ABOVE history max
+        above  13.0: bid 0.006 x    500  ask 0.007 x    104  fee/share 0.0000  needs  13.01 (+50.9%)  24h $       0  maker reward $0/day  ABOVE history max
+        above  15.5: bid 0.003 x    150  ask 0.008 x    100  fee/share 0.0000  needs  15.51 (+79.9%)  24h $       0  maker reward $0/day  ABOVE history max
+      strikes out of order (free money): none; bins already certain by arithmetic: none; maker rewards on the event $855/day
+      widest price on a bin outside the 90-day range: buy YES above 8.0 at 0.740 x715 pays +35.1% unless the unprinted days average -7.1% from here (90 days is about three separate windows: a guide, not a bound)
+
+   B300 2026-12: 9 of 31 days printed, mean so far 10.663; last index value 10.72 (2026-12-09); event volume $1,784,398, 24h $34,453
+      market-implied month mean 10.63 (median 10.71, quartiles 10.16-11.20) -> the 22 unprinted days must average 10.61 = -1.0% against the last value; perpetual mark 10.691 = -0.3%
+      in the public 90 days the mean of the next 22 days was -15.4% .. +1.0% .. +16.6% (min, median, max of 68 overlapping windows) against the day's value
+        above   6.5: bid 0.994 x     20  ask 0.996 x      6  fee/share 0.0000  needs   4.80 (-55.2%)  24h $       0  maker reward $0/day  BELOW history min
+        above   9.5: bid 0.930 x    200  ask 0.940 x    104  fee/share 0.0000  needs   9.03 (-15.8%)  24h $       0  maker reward $0/day  BELOW history min
+        above  10.0: bid 0.810 x     87  ask 0.820 x      6  fee/share 0.0000  needs   9.74 ( -9.2%)  24h $   1,461  maker reward $0/day  
+        above  10.5: bid 0.610 x    174  ask 0.620 x    110  fee/share 0.0000  needs  10.44 ( -2.6%)  24h $     289  maker reward $0/day  
+        above  11.0: bid 0.330 x     25  ask 0.350 x  1,832  fee/share 0.0000  needs  11.14 ( +4.0%)  24h $  29,406  maker reward $285/day  
+        above  11.5: bid 0.110 x      0  ask 0.120 x  3,490  fee/share 0.0000  needs  11.85 (+10.5%)  24h $   1,529  maker reward $142/day  
+        above  12.0: bid 0.033 x    200  ask 0.038 x     20  fee/share 0.0000  needs  12.55 (+17.1%)  24h $     555  maker reward $285/day  ABOVE history max
+        above  12.5: bid 0.020 x      7  ask 0.028 x     32  fee/share 0.0000  needs  13.26 (+23.7%)  24h $       0  maker reward $0/day  ABOVE history max
+        above  13.0: bid 0.011 x    254  ask 0.017 x    324  fee/share 0.0000  needs  13.96 (+30.3%)  24h $     428  maker reward $0/day  ABOVE history max
+        above  13.5: bid 0.010 x    200  ask 0.017 x    500  fee/share 0.0000  needs  14.67 (+36.8%)  24h $     395  maker reward $0/day  ABOVE history max
+        above  14.0: bid 0.010 x    215  ask 0.016 x    500  fee/share 0.0000  needs  15.37 (+43.4%)  24h $     380  maker reward $0/day  ABOVE history max
+        above  14.5: bid 0.015 x      1  ask 0.016 x    701  fee/share 0.0000  needs  16.08 (+50.0%)  24h $      10  maker reward $0/day  ABOVE history max
+      strikes out of order (free money): none; bins already certain by arithmetic: none; maker rewards on the event $712/day
+      widest price on a bin outside the 90-day range: buy YES above 9.5 at 0.940 x104 pays +6.4% unless the unprinted days average -15.8% from here (90 days is about three separate windows: a guide, not a bound)
+
+   B300 2027-01: 0 of 31 days printed; last index value 10.72 (2026-12-09); event volume $2,761,877, 24h $141,208
+      market-implied month mean 10.73 (median 10.67, quartiles 9.47-11.78) -> the 31 unprinted days must average 10.73 = +0.1% against the last value; perpetual mark 10.691 = -0.3%
+      in the public 90 days the mean of the next 31 days was -16.1% .. +0.2% .. +14.5% (min, median, max of 59 overlapping windows) against the day's value
+        above   6.0: bid 0.966 x    574  ask 0.970 x    167  fee/share 0.0000  needs   6.00 (-44.0%)  24h $     364  maker reward $5/day  BELOW history min
+        above   9.0: bid 0.840 x    257  ask 0.850 x    125  fee/share 0.0000  needs   9.01 (-16.0%)  24h $     889  maker reward $5/day  
+        above   9.5: bid 0.740 x    751  ask 0.750 x    465  fee/share 0.0000  needs   9.51 (-11.3%)  24h $  10,651  maker reward $5/day  
+        above  10.0: bid 0.650 x    265  ask 0.660 x     51  fee/share 0.0000  needs  10.01 ( -6.7%)  24h $   1,134  maker reward $5/day  
+        above  10.5: bid 0.540 x    145  ask 0.550 x  1,782  fee/share 0.0000  needs  10.51 ( -2.0%)  24h $  68,127  maker reward $285/day  
+        above  11.0: bid 0.410 x  3,608  ask 0.420 x    779  fee/share 0.0000  needs  11.01 ( +2.7%)  24h $  14,623  maker reward $142/day  
+        above  11.5: bid 0.290 x  5,351  ask 0.300 x    574  fee/share 0.0000  needs  11.51 ( +7.3%)  24h $  13,579  maker reward $142/day  
+        above  12.0: bid 0.210 x  5,634  ask 0.220 x  2,818  fee/share 0.0000  needs  12.01 (+12.0%)  24h $  25,959  maker reward $285/day  
+        above  12.5: bid 0.150 x    861  ask 0.160 x  7,944  fee/share 0.0000  needs  12.51 (+16.7%)  24h $       0  maker reward $142/day  ABOVE history max
+        above  13.0: bid 0.120 x    276  ask 0.130 x    192  fee/share 0.0000  needs  13.01 (+21.3%)  24h $     512  maker reward $5/day  ABOVE history max
+        above  13.5: bid 0.090 x    300  ask 0.100 x    800  fee/share 0.0000  needs  13.51 (+26.0%)  24h $       0  maker reward $5/day  ABOVE history max
+        above  14.0: bid 0.060 x    574  ask 0.070 x    259  fee/share 0.0000  needs  14.01 (+30.6%)  24h $       0  maker reward $5/day  ABOVE history max
+        above  14.5: bid 0.040 x     58  ask 0.050 x    752  fee/share 0.0000  needs  14.51 (+35.3%)  24h $   2,000  maker reward $5/day  ABOVE history max
+        above  15.0: bid 0.033 x    200  ask 0.040 x    149  fee/share 0.0000  needs  15.01 (+40.0%)  24h $   3,267  maker reward $5/day  ABOVE history max
+        above  15.5: bid 0.030 x    499  ask 0.039 x     97  fee/share 0.0000  needs  15.51 (+44.6%)  24h $       0  maker reward $5/day  ABOVE history max
+        above  18.5: bid 0.030 x    425  ask 0.031 x    500  fee/share 0.0000  needs  18.50 (+72.6%)  24h $     106  maker reward $5/day  ABOVE history max
+      strikes out of order (free money): none; bins already certain by arithmetic: none; maker rewards on the event $1,052/day
+      widest price on a bin outside the 90-day range: buy NO above 12.5 at 0.850 x861 pays +17.6% unless the unprinted days average +16.7% from here (90 days is about three separate windows: a guide, not a bound)
+
+3. Perpetual against monthly market, same index. Daily drift read from the perpetual = its premium (funding per day), held flat for the days left.
+   H100 2026-12: monthly market implies month mean 2.92; index flat from here gives 2.91; perpetual's drift (+0.48%/day) extrapolated gives 3.03
+   H100 2027-01: monthly market implies month mean 2.94; index flat from here gives 2.90; perpetual's drift (+0.48%/day) extrapolated gives 3.50
+   B200 2026-12: monthly market implies month mean 8.69; index flat from here gives 8.65; perpetual's drift (-0.32%/day) extrapolated gives 8.43
+   B200 2027-01: monthly market implies month mean 8.72; index flat from here gives 8.62; perpetual's drift (-0.32%/day) extrapolated gives 7.61
+   B300 2026-12: monthly market implies month mean 10.63; index flat from here gives 10.70; perpetual's drift (-0.27%/day) extrapolated gives 10.47
+   B300 2027-01: monthly market implies month mean 10.73; index flat from here gives 10.72; perpetual's drift (-0.27%/day) extrapolated gives 9.63
+
+=== SCREEN OUTPUT, IDEA 27 (research/screens/ai_share.py) ===
+
+OpenRouter weekly history: 2025-12-08 to 2026-12-07 (last is the running week)
+  rank 1 lab same as the week before: 48/51 weeks; last 13: 11/13
+  rank 2 lab same as the week before: 43/51 weeks; last 13: 8/13
+  rank 3 lab same as the week before: 37/51 weeks; last 13: 9/13
+
+openrouter-ai-market-share: 39 resolved events in 13 weeks, $51,355 traded per week, last 8 weeks $60,976
+  resolution matches my reading of the source: 39 / 39
+     5d before: n=30 winner cost 72.9c; favourite won 23/30 at avg 79.2c, P&L after fee -3.05c/share; last week's holder won 24/30 at avg 70.5c, P&L +9.05c; favourite under 90c: 14 (won 8, P&L -59c total)
+     3d before: n=33 winner cost 77.8c; favourite won 30/33 at avg 83.5c, P&L after fee +6.99c/share; last week's holder won 27/33 at avg 70.3c, P&L +11.13c; favourite under 90c: 14 (won 13, P&L +371c total)
+     2d before: n=39 winner cost 79.0c; favourite won 33/39 at avg 86.0c, P&L after fee -1.87c/share; last week's holder won 29/39 at avg 71.1c, P&L +2.84c; favourite under 90c: 16 (won 12, P&L +57c total)
+     1d before: n=39 winner cost 84.7c; favourite won 35/39 at avg 91.9c, P&L after fee -2.39c/share; last week's holder won 29/39 at avg 74.7c, P&L -0.59c; favourite under 90c: 9 (won 7, P&L +23c total)
+  0.25d before: n=39 winner cost 90.8c; favourite won 37/39 at avg 95.8c, P&L after fee -1.08c/share; last week's holder won 29/39 at avg 77.1c, P&L -2.90c; favourite under 90c: 5 (won 5, P&L +100c total)
+
+best-ai-model: 22 resolved events in 22 weeks, $36,275 traded per week, last 8 weeks $18,828
+     5d before: n=22 winner cost 77.9c; favourite won 20/22 at avg 82.2c, P&L after fee +8.25c/share; favourite under 90c: 8 (won 7, P&L +198c total)
+     3d before: n=22 winner cost 91.9c; favourite won 21/22 at avg 92.0c, P&L after fee +3.13c/share; favourite under 90c: 3 (won 2, P&L -21c total)
+     2d before: n=22 winner cost 95.6c; favourite won 22/22 at avg 95.6c, P&L after fee +4.17c/share; favourite under 90c: 1 (won 1, P&L +12c total)
+     1d before: n=22 winner cost 97.2c; favourite won 22/22 at avg 97.2c, P&L after fee +2.62c/share; favourite under 90c: 0 (won 0, P&L +0c total)
+  0.25d before: n=22 winner cost 98.0c; favourite won 22/22 at avg 98.0c, P&L after fee +1.92c/share; favourite under 90c: 0 (won 0, P&L +0c total)
+
+taker fills, last 4 OpenRouter weeks: 6149 fills $206,236 cash, 545 wallets, top 5 wallets 35% of cash
+  cash at a YES price between 5c and 95c: $34,718 (17%), 218 wallets; rest is buying near-certain sides
+  in that band: takers buying the eventual winner $14,231 at avg 66c; buying an eventual loser $7,784
+
+live books; running OpenRouter week 2026-12-07 so far: deepseek 31.0%, openai 17.9%, google 13.4%, zai 9.6%, anthropic 8.1%
+  Best AI model on December 14?                Gemini 4 Carbon (High) bid 0.890 ask 0.900 spread 1.0c  $7 at ask  fee 0.45c
+  Best AI model on December 14?                Other                  bid 0.060 ask 0.110 spread 5.0c  $56 at ask  fee 0.49c
+  #1 AI lab by OpenRouter market share week of DeepSeek               bid 0.951 ask 0.980 spread 2.9c  $82 at ask  fee 0.10c
+  #3 AI lab by OpenRouter market share week of Google                 bid 0.900 ask 0.980 spread 8.0c  $151 at ask  fee 0.10c
+  #2 AI lab by OpenRouter market share week of OpenAI                 bid 0.830 ask 0.970 spread 14.0c  $96 at ask  fee 0.15c
+
+=== SCREEN OUTPUT, IDEA 38 (research/screens/updown_live.py, updown_pairs_report.py) ===
+
+1312 reads over 44 minutes; 12 coin-windows with both markets and both references
+cost of the pair that cannot pay less than $1, fees in: median 1.498, lowest 1.019; reads under 1.00: 0.00%, under 0.99: 0.00%
+  btc: 315 reads in 3 windows, lowest 1.258; under 1.00 in 0 reads (0 windows)
+  eth: 345 reads in 3 windows, lowest 1.019; under 1.00 in 0 reads (0 windows)
+  sol: 336 reads in 3 windows, lowest 1.123; under 1.00 in 0 reads (0 windows)
+  xrp: 295 reads in 3 windows, lowest 1.030; under 1.00 in 0 reads (0 windows)
+
+books by coin and window: median spread of the Up token in cents, median size at the best ask in shares (either side)
+  btc 5m: spread 1.0c, smaller side 367, larger side 2159
+  btc 15m: spread 1.0c, smaller side 169, larger side 1195
+  eth 5m: spread 1.0c, smaller side 18, larger side 188
+  eth 15m: spread 1.0c, smaller side 32, larger side 159
+  sol 5m: spread 1.0c, smaller side 20, larger side 90
+  sol 15m: spread 1.0c, smaller side 10, larger side 55
+  xrp 5m: spread 1.0c, smaller side 16, larger side 68
+  xrp 15m: spread 1.0c, smaller side 15, larger side 53
+
+=== SCREEN OUTPUT, IDEA 39 (research/screens/updown_last.py, updown_last_report.py) ===
+
+=== btc 5-minute markets ===
+1500 markets, 2026-12-05T00:30:00 to 2026-12-10T05:25:00; 439762 taker trades worth $9,864,937 from 90 seconds before the end; fee rates [0.05]
+final price against the reference: median 0.154% apart, under 0.01% in 3.4% of markets
+rows: the price paid for the side bought; columns: seconds left when the trade was stamped (the stamp is 1 to 2 seconds late).
+each cell: trades, markets, dollars, share that won, profit in cents a share after the fee (t by market)
+ 0.01-0.200: 90-60s: 37752/1130 $593,139 won 8.0% -1.48c (t -1.5) | 60-30s: 35684/962 $640,541 won 5.5% -2.64c (t -2.9) | 30-15s: 9738/585 $195,654 won 5.7% -1.42c (t -1.0) | 15-5s: 3084/420 $78,534 won 5.1% -0.23c (t -0.1) | 5-0s: 742/234 $19,788 won 5.3% +2.30c (t +0.5) | 0--60s: 704/296 $43,815 won 0.9% -0.61c (t -0.7)
+ 0.20-0.500: 90-60s: 46670/576 $417,788 won 35.5% -0.14c (t -0.1) | 60-30s: 27551/370 $263,968 won 32.2% -2.86c (t -1.5) | 30-15s: 4641/114 $47,739 won 34.8% +0.31c (t +0.1) | 15-5s: 779/29 $9,960 won 34.7% -0.11c (t -0.0) | 5-0s: 63/5 $750 won 19.0% -11.40c (t -0.8) | 0--60s: 2 trades
+ 0.50-0.800: 90-60s: 50364/556 $694,115 won 65.2% -1.40c (t -0.9) | 60-30s: 30718/348 $403,406 won 68.1% +1.28c (t +0.8) | 30-15s: 4565/105 $59,425 won 66.8% -0.40c (t -0.1) | 15-5s: 863/28 $12,227 won 66.5% -1.24c (t -0.2) | 5-0s: 118/5 $1,166 won 82.2% +10.00c (t +0.7) | 0--60s: 1 trades
+ 0.80-0.900: 90-60s: 25583/619 $405,390 won 87.2% +1.44c (t +0.9) | 60-30s: 18282/452 $295,035 won 88.4% +2.77c (t +1.6) | 30-15s: 3379/136 $55,668 won 85.6% -0.21c (t -0.0) | 15-5s: 702/39 $10,125 won 84.8% -1.52c (t -0.2) | 5-0s: 123/7 $5,110 won 67.5% -19.26c (t -0.7) | 0--60s: 15 trades
+ 0.90-0.950: 90-60s: 22492/573 $402,190 won 93.4% +0.90c (t +0.7) | 60-30s: 16707/489 $299,466 won 94.2% +1.59c (t +1.1) | 30-15s: 3470/160 $57,384 won 95.9% +3.33c (t +2.0) | 15-5s: 679/49 $11,903 won 93.7% +1.05c (t +0.3) | 5-0s: 92/9 $3,438 won 97.8% +5.10c (t +2.1) | 0--60s: 7 trades
+ 0.95-0.980: 90-60s: 20180/573 $551,821 won 97.1% +0.84c (t +1.1) | 60-30s: 18898/550 $535,598 won 96.5% +0.12c (t +0.1) | 30-15s: 3900/175 $118,605 won 97.7% +1.32c (t +0.8) | 15-5s: 1119/59 $34,698 won 98.5% +2.16c (t +1.9) | 5-0s: 101/11 $4,656 won 100.0% +3.95c (t +21.4) | 0--60s: 4 trades
+ 0.98-0.995: 90-60s: 20485/648 $1,359,281 won 98.6% -0.04c (t -0.1) | 60-30s: 22661/659 $1,695,493 won 99.0% +0.34c (t +0.8) | 30-15s: 4686/208 $366,994 won 98.5% -0.11c (t -0.1) | 15-5s: 1817/77 $137,630 won 99.6% +0.84c (t +1.9) | 5-0s: 335/17 $22,860 won 100.0% +1.29c (t +20.8) | 0--60s: 6 trades
+=== eth 5-minute markets ===
+1500 markets, 2026-12-05T00:30:00 to 2026-12-10T05:25:00; 75719 taker trades worth $843,836 from 90 seconds before the end; fee rates [0.01]
+final price against the reference: median 0.150% apart, under 0.01% in 4.3% of markets
+rows: the price paid for the side bought; columns: seconds left when the trade was stamped (the stamp is 1 to 2 seconds late).
+each cell: trades, markets, dollars, share that won, profit in cents a share after the fee (t by market)
+ 0.01-0.200: 90-60s: 5040/894 $31,374 won 6.1% -3.13c (t -3.5) | 60-30s: 5456/734 $34,826 won 8.9% -0.04c (t -0.0) | 30-15s: 1703/311 $13,533 won 8.6% +0.35c (t +0.2) | 15-5s: 486/136 $4,076 won 1.0% -5.51c (t -6.1) | 5-0s: 137/53 $1,631 won 5.1% +0.58c (t +0.1) | 0--60s: 42/36 $3,127 won 0.0% -1.01c (t -32674081897478692.0)
+ 0.20-0.500: 90-60s: 6825/531 $39,181 won 35.3% +0.70c (t +0.4) | 60-30s: 5242/360 $31,878 won 33.8% -0.86c (t -0.4) | 30-15s: 1087/111 $5,824 won 33.8% +0.19c (t +0.0) | 15-5s: 182/25 $1,619 won 20.9% -12.01c (t -1.9) | 5-0s: 60/7 $826 won 43.3% +13.37c (t +0.6) | 0--60s: 9 trades
+ 0.50-0.800: 90-60s: 6236/501 $55,606 won 65.1% -0.23c (t -0.1) | 60-30s: 5344/325 $43,242 won 64.6% -0.74c (t -0.4) | 30-15s: 1172/107 $10,145 won 68.9% +2.60c (t +0.9) | 15-5s: 233/27 $2,417 won 79.0% +11.90c (t +2.3) | 5-0s: 34/6 $379 won 44.1% -23.21c (t -1.3) | 0--60s: 5 trades
+ 0.80-0.900: 90-60s: 3115/543 $32,463 won 88.5% +2.88c (t +1.7) | 60-30s: 3234/415 $32,445 won 84.9% -0.49c (t -0.2) | 30-15s: 825/138 $8,112 won 81.8% -3.66c (t -0.8) | 15-5s: 231/40 $2,695 won 90.5% +4.84c (t +0.9) | 5-0s: 25 trades | 0--60s: 6 trades
+ 0.90-0.950: 90-60s: 3494/555 $37,516 won 93.3% +1.02c (t +0.8) | 60-30s: 3336/443 $36,649 won 91.0% -1.49c (t -0.8) | 30-15s: 798/158 $9,787 won 91.2% -1.08c (t -0.4) | 15-5s: 235/45 $3,008 won 94.5% +2.26c (t +0.5) | 5-0s: 24 trades | 0--60s: 1 trades
+ 0.95-0.980: 90-60s: 4359/584 $56,959 won 96.5% +0.27c (t +0.3) | 60-30s: 4773/519 $71,150 won 96.5% +0.28c (t +0.3) | 30-15s: 908/157 $14,651 won 95.6% -0.58c (t -0.3) | 15-5s: 347/64 $7,111 won 99.1% +3.02c (t +3.5) | 5-0s: 47/9 $1,042 won 100.0% +3.91c (t +20.9) | 0--60s: 1 trades
+ 0.98-0.995: 90-60s: 4449/593 $104,581 won 97.8% -0.79c (t -1.0) | 60-30s: 4678/611 $110,818 won 98.6% +0.03c (t +0.1) | 30-15s: 1039/199 $23,232 won 98.9% +0.30c (t +0.4) | 15-5s: 460/77 $9,312 won 100.0% +1.38c (t +33.7) | 5-0s: 40/12 $1,352 won 100.0% +1.50c (t +13.1) | 0--60s: 1 trades
+
+=== SCREEN OUTPUT, IDEA 42 (research/screens/kalshi15_books.py, kalshi15_report.py) ===
+
+== settled windows: do the two venues agree? ==
+btc: 287 windows over 3.0 days, disagree 3 = 1.0%
+  |window move| bps: median 21.4, 10% of windows under 3.30, 5% under 1.51;  |Polymarket reference - Kalshi reference| bps: median 0.49, 90th 1.76, max 4.54
+  per window: Kalshi volume median 5,390,594 contracts, open interest 1,477,464; Polymarket volume median $25,734
+  disagree 12-07 20:30: Kalshi no move -0.43 bps, Polymarket yes move +0.58 bps
+  disagree 12-09 16:45: Kalshi yes move +0.04 bps, Polymarket no move -0.19 bps
+  disagree 12-09 21:00: Kalshi no move -0.47 bps, Polymarket yes move +0.93 bps
+  windows that ended within 1 bp of the Kalshi reference: 8, of which disagree 3
+eth: 287 windows over 3.0 days, disagree 3 = 1.0%
+  |window move| bps: median 20.5, 10% of windows under 3.52, 5% under 1.89;  |Polymarket reference - Kalshi reference| bps: median 0.92, 90th 2.54, max 5.76
+  per window: Kalshi volume median 251,169 contracts, open interest 96,648; Polymarket volume median $4,800
+  disagree 12-07 15:45: Kalshi no move -1.56 bps, Polymarket yes move +0.85 bps
+  disagree 12-08 05:15: Kalshi yes move +0.21 bps, Polymarket no move -1.63 bps
+  disagree 12-09 21:30: Kalshi no move -0.80 bps, Polymarket yes move +1.16 bps
+  windows that ended within 1 bp of the Kalshi reference: 6, of which disagree 2
+
+== recorded books ==
+btc: 788 ticks over 39.9 min (4 windows), one tick = 2.5 s
+  Kalshi spread median 0.010, top size median 2,633; Polymarket spread median 0.010, top size median 179
+  Polymarket mid - Kalshi mid: mean +0.0052, mean abs 0.0137, 5th -0.028, 95th +0.030, min -0.065, max +0.145
+  cheaper pair after fees: median 1.0146, 5th 0.9971, min 0.8970
+  under 1.00: 52 ticks = 6.6% of the time, 43 runs, run median 2 s max 10 s, shares on both legs median 87; of these with over 3 min left 30
+  under 0.99: 17 ticks = 2.2% of the time, 17 runs, run median 2 s max 2 s, shares on both legs median 42; of these with over 3 min left 11
+  under 0.98: 9 ticks = 1.1% of the time, 9 runs, run median 2 s max 2 s, shares on both legs median 35; of these with over 3 min left 6
+  window 05:45: 176 ticks, Polymarket reference - Kalshi reference +1.05 bps (pair A loses both legs in between), mean mid difference -0.0007, A (Up + Kalshi No) min 0.965 under 1.00 6.8%, B (Down + Kalshi Yes) min 0.897 under 1.00 1.1%
+  window 06:00: 301 ticks, Polymarket reference - Kalshi reference +0.52 bps (pair A loses both legs in between), mean mid difference +0.0033, A (Up + Kalshi No) min 0.983 under 1.00 5.6%, B (Down + Kalshi Yes) min 0.920 under 1.00 2.7%
+  window 06:15: 309 ticks, Polymarket reference - Kalshi reference -0.34 bps (pair B loses both legs in between), mean mid difference +0.0105, A (Up + Kalshi No) min 0.985 under 1.00 1.0%, B (Down + Kalshi Yes) min 0.967 under 1.00 2.9%
+  window 06:30: 2 ticks, Polymarket reference - Kalshi reference +0.26 bps (pair A loses both legs in between), mean mid difference -0.0250, A (Up + Kalshi No) min 0.997 under 1.00 50.0%, B (Down + Kalshi Yes) min 1.047 under 1.00 0.0%
+  all ticks: Coinbase spot within 16.7 bps of the Kalshi reference (median), 3% within 3 bps; minutes left median 6.8
+  ticks with a pair under 1.00: Coinbase spot within 8.8 bps of the Kalshi reference (median), 12% within 3 bps; minutes left median 3.2
+  ticks with a pair under 0.99: Coinbase spot within 7.5 bps of the Kalshi reference (median), 25% within 3 bps; minutes left median 3.3
+  |mid difference| by minutes left:  12-15: 0.017 (95th 0.030)  9-12: 0.017 (95th 0.030)  6-9: 0.010 (95th 0.030)  3-6: 0.011 (95th 0.040)  1-3: 0.018 (95th 0.045)  0-1: 0.008 (95th 0.019)
+  pair cost under 0.99 by minutes left: 12-15: 0.0%  9-12: 0.0%  6-9: 1.0%  3-6: 4.4%  1-3: 4.8%  0-1: 0.0%
+eth: 759 ticks over 38.3 min (3 windows), one tick = 2.5 s
+  Kalshi spread median 0.010, top size median 37; Polymarket spread median 0.010, top size median 35
+  Polymarket mid - Kalshi mid: mean -0.0034, mean abs 0.0101, 5th -0.025, 95th +0.020, min -0.070, max +0.055
+  cheaper pair after fees: median 1.0121, 5th 0.9984, min 0.9587
+  under 1.00: 52 ticks = 6.9% of the time, 24 runs, run median 2 s max 22 s, shares on both legs median 6; of these with over 3 min left 16
+  under 0.99: 10 ticks = 1.3% of the time, 7 runs, run median 2 s max 8 s, shares on both legs median 10; of these with over 3 min left 1
+  under 0.98: 4 ticks = 0.5% of the time, 3 runs, run median 2 s max 5 s, shares on both legs median 10; of these with over 3 min left 0
+  window 05:45: 172 ticks, Polymarket reference - Kalshi reference +0.84 bps (pair A loses both legs in between), mean mid difference -0.0142, A (Up + Kalshi No) min 0.959 under 1.00 12.2%, B (Down + Kalshi Yes) min 0.987 under 1.00 0.6%
+  window 06:00: 290 ticks, Polymarket reference - Kalshi reference -0.26 bps (pair B loses both legs in between), mean mid difference +0.0032, A (Up + Kalshi No) min 0.996 under 1.00 4.1%, B (Down + Kalshi Yes) min 0.996 under 1.00 4.5%
+  window 06:15: 297 ticks, Polymarket reference - Kalshi reference -1.98 bps (pair B loses both legs in between), mean mid difference -0.0035, A (Up + Kalshi No) min 0.995 under 1.00 1.3%, B (Down + Kalshi Yes) min 0.999 under 1.00 0.3%
+  all ticks: Coinbase spot within 17.9 bps of the Kalshi reference (median), 0% within 3 bps; minutes left median 7.2
+  ticks with a pair under 1.00: Coinbase spot within 19.7 bps of the Kalshi reference (median), 0% within 3 bps; minutes left median 2.6
+  ticks with a pair under 0.99: Coinbase spot within 7.2 bps of the Kalshi reference (median), 0% within 3 bps; minutes left median 1.9
+  |mid difference| by minutes left:  12-15: 0.014 (95th 0.020)  9-12: 0.007 (95th 0.015)  6-9: 0.007 (95th 0.020)  3-6: 0.012 (95th 0.030)  1-3: 0.013 (95th 0.040)
+  pair cost under 0.99 by minutes left: 12-15: 0.0%  9-12: 0.0%  6-9: 0.0%  3-6: 0.5%  1-3: 8.9%
+
+=== SWEEP OUTPUT, IDEA 43 (research/screens/new_series.py) ===
+
+Series created since 2026-10-25: 326. Taken 2026-12-10 06:04 UTC. The date shown is the series' first event.
+
+New: the first event is also since 2026-10-25 (157 series, $1,926,123 a day, 83 with volume this week)
+name                                         recur    created       $ a day  mkts/d  open spread   fee   rew/d  settles on
+h100-average-rental-price                    monthly  2026-11-23     561945     0.0   128   0.01     0    3988  https://data.ornn.com/markets/h100-sxm
+h200-average-rental-price                    monthly  2026-11-26     394207     0.0    83   0.01     0    2355  https://data.ornn.com/markets/h200
+b200-average-rental-price                    monthly  2026-11-23     388375     0.0   129   0.01     0    4328  https://data.ornn.com/markets/b200
+b300-average-rental-price                    monthly  2026-11-23     298268     0.0   130   0.01     0    3198  https://data.ornn.com/markets/b300
+cricwbbl-games                               daily    2026-10-27     153022     1.1     1  0.038  0.05       0  https://www.bigbash.com.au/
+us-x-iran-effective-ceasefire-begins         -        2026-11-08      48894     0.0     2  0.004     0      60  This market will resolve to “Yes” if a continuous 14-day period during which the United St
+ant-kpis                                     -        2026-11-26       7832     0.0    33   0.02  0.05    3672  This market will resolve to “Yes” if Anthropic's revenue (total “Revenue” in its statement
+utr-games                                    daily    2026-11-30       7560   109.1   268   0.92  0.05       0  https://www.utrsports.net
+democratic-2028-presidential-odds            weekly   2026-11-03       7414     0.9     6  0.036  0.01     100  This market will resolve according to the range that contains the Democratic Party's hourl
+wti-up-or-down-15m                           15m      2026-11-16       5891    65.0    92   0.02  0.01       0  https://data.chain.link/streams/ny-usoil-usd-futuresprice-streams
+kim-jong-un-visits-china                     monthly  2026-12-01       5790     0.0     2  0.026  0.01       0  If Supreme Leader of North Korea Kim Jong Un visits China between market creation and the 
+russia-ukraine-eu-trilateral-diplomatic-meet -        2026-11-13       4817     0.0     3   0.14     0      47  On November 10–11, 2026, Russian and Ukrainian delegations led by Vladimir Medinsky and Ru
+gold-up-or-down-1h                           hourly   2026-10-28       4323    15.7    23   0.08  0.01       0  https://data.chain.link/streams/xau-usd-forexprice-streams
+natgas-up-or-down-15m                        15m      2026-11-16       4032    65.0    92   0.02  0.01       0  https://data.chain.link/streams/natgas-usd-futuresprice-streams
+russia-ukraine-senior-diplomatic-meeting     monthly  2026-11-12       3277     0.0     4  0.035     0      11  This market will resolve to “Yes” if there is a direct or indirect senior-level diplomatic
+peak-daily-ship-traffic-strait-of-hormuz     weekly   2026-11-14       3216     0.9     6   0.06  0.01     120  https://portwatch.imf.org/pages/cb5856222a5b4105adc6ee7e880a1730
+gpt-astra-released-on                        -        2026-11-03       3179     0.0    24  0.068  0.05      80  This market will resolve according to the calendar date (ET) on which OpenAI's next GPT As
+weekly-total-suez-canal                      weekly   2026-11-14       2282     0.9     6  0.135  0.01      57  https://portwatch.imf.org/pages/c57c79bf612b4372b08a9c6ea9c97ef0
+gemini-krypton-released-by                   -        2026-11-11       2134     0.0     4  0.075  0.05      33  On November 9, 2026, OfficeChai reported that Google was internally testing a Gemini 4 che
+russia-x-ukraine-major-prisoner-exchange     monthly  2026-11-13       1837     0.0     2  0.026     0     104  On November 11, 2026, following US-mediated talks in Abu Dhabi, Russia and Ukraine agreed 
+syria-targets-israel                         -        2026-12-07       1525     0.0     3  0.015     0       8  This market will resolve to “Yes” if Syria targets Israel through a qualifying military ac
+peak-daily-ship-traffic-bab-el-mandeb-strait weekly   2026-11-14       1387     0.9     6  0.078  0.01      25  https://portwatch.imf.org/pages/6b1814d64903461b98144a6cc25eb79c
+weekly-total-panama-canal                    weekly   2026-11-14       1367     0.9     6   0.05  0.01      19  https://portwatch.imf.org/pages/44d73fd00bbc4f73a16d46d5beb11b4d
+which-math-problems-will-be-solved           annual   2026-11-30       1361     0.0    26  0.255  0.05      26  Rules
+russia-x-ukraine-prisoner-exchange           monthly  2026-11-12       1247     0.0     2  0.052     0      74  On November 11, 2026, following US-mediated talks in Abu Dhabi, Russia and Ukraine agreed 
+gemini-krypton-hle-diamond-debut             -        2026-11-11       1116     0.0     7   0.14  0.05      33  https://agi.safe.ai/
+weekly-total-malacca-strait                  weekly   2026-11-14       1051     0.9     6   0.06  0.01      22  https://portwatch.imf.org/pages/5f51a0d85ac44a6bad02561e25899c4a
+wti-up-or-down-1h                            hourly   2026-11-16        923    15.7    23   0.08  0.01       0  https://data.chain.link/streams/ny-usoil-usd-futuresprice-streams
+natgas-up-or-down-1h                         hourly   2026-11-16        801    15.7    23   0.08  0.01       0  https://data.chain.link/streams/natgas-usd-futuresprice-streams
+silver-up-or-down-1h                         hourly   2026-10-28        737    15.7    23   0.08  0.01       0  https://data.chain.link/streams/xag-usd-forexprice-streams
+gemini-carbon-released-on                    -        2026-11-14        687     0.0    24  0.005  0.05       0  This market will resolve according to the calendar date (ET) on which Google's next Gemini
+qwen-max-model-text-arena-debut              -        2026-11-07        532     0.0     4  0.094  0.05      18  https://arena.ai/leaderboard/text/overall-no-style-control
+highest-7-day-avg-bab-el-mandeb-strait       monthly  2026-11-14        501     0.0    12  0.065  0.01      34  https://portwatch.imf.org/pages/6b1814d64903461b98144a6cc25eb79c
+highest-7-day-avg-strait-of-hormuz           monthly  2026-11-14        465     0.0    12  0.043  0.01      52  https://portwatch.imf.org/pages/cb5856222a5b4105adc6ee7e880a1730
+major-airlines-suspend-ben-gurion-flights    -        2026-10-29        461     0.0     2  0.025     0      10  This market will resolve to “Yes” if Qualifying Suspensions by at least 3 of the 5 Basket 
+democratic-2028-presidential-odds-up-or-down weekly   2026-11-12        366     0.1     1   0.64  0.01      20  This market will resolve to "Up" if the Democratic Party's hourly odds value in the "2028 
+gpt-astra-text-arena-rank-debut              -        2026-10-28        349     0.6     4  0.025  0.05      82  https://arena.ai/leaderboard/text/overall-no-style-control
+avg-suez-canal                               monthly  2026-11-14        337     0.0    12  0.071  0.01     150  https://portwatch.imf.org/pages/c57c79bf612b4372b08a9c6ea9c97ef0
+claude-opus-released-on                      monthly  2026-10-28        327     0.0    24  0.074  0.05       3  This market will resolve according to the calendar date (ET) on which Anthropic's next Cla
+next-gemini-neon-released-by                 monthly  2026-11-19        262     0.0     3   0.53  0.05      15  This market will resolve to "Yes" if Google's next Gemini Neon model (4.1+) is made availa
+avg-panama-canal                             monthly  2026-11-14        215     0.0    12   0.05  0.01      49  https://portwatch.imf.org/pages/44d73fd00bbc4f73a16d46d5beb11b4d
+claude-sonnet-released-on                    monthly  2026-11-28        205     0.0    24  0.119  0.05       3  This market will resolve according to the calendar date (ET) on which Anthropic's next Cla
+claude-sonnet-model-text-arena-debut         -        2026-11-28        153     0.0     4  0.153  0.05      31  https://arena.ai/leaderboard/text/overall-no-style-control
+avg-malacca-strait                           monthly  2026-11-14        149     0.0    12   0.03  0.01      38  https://portwatch.imf.org/pages/5f51a0d85ac44a6bad02561e25899c4a
+gemini-hydrogen-released-by                  monthly  2026-11-11        142     0.4     2  0.017  0.05       2  On November 5, 2026, OfficeChai reported that Google was internally testing a Gemini 4 Fla
+hy4-text-arena-debut                         -        2026-11-06        138     0.0     4   0.07  0.05      18  https://arena.ai/leaderboard/text/overall-no-style-control
+claude-opus-model-text-arena-rank-debut      -        2026-11-27        104     0.0     4   0.14  0.05      21  https://arena.ai/leaderboard/text/overall-no-style-control
+highest-score-on-hle-diamond                 annual   2026-11-27         99     0.0     5   0.01  0.05      21  https://agi.safe.ai/
+claude-sonnet-output-token-price-debut       -        2026-11-28         89     0.0     4   0.02  0.05      13  https://platform.claude.com/docs/en/about-claude/pricing
+next-gemini-carbon-released-by               monthly  2026-11-19         87     0.0     3   0.19  0.05       5  This market will resolve to "Yes" if Google's next Gemini Carbon model (4.1+) is made avai
+next-grok-model-4-8-released-on              monthly  2026-10-28         79     0.0    30  0.119  0.05       3  This market will resolve according to the calendar date (ET) on which SpaceXAI's next Grok
+rtx-6000-rental-price                        -        2026-11-03         65     0.0     6   0.09     0      10  https://data.ornn.com/markets/rtx-pro-6000
+gemini-krypton-text-arena-debut              -        2026-11-11         65     0.0     4   0.13  0.05       0  https://arena.ai/leaderboard/text/overall-no-style-control
+another-commercial-vessel-struck-in-black-se monthly  2026-11-07         61     0.4     3   0.09     0      38  This market will resolve to "Yes" if a kinetic strike is conducted on a commercial ship wi
+what-will-the-next-gemini-model-family-be-na -        2026-11-14         58     4.6     5   0.12  0.05       3  This market will resolve according to the model family name of the next model Google relea
+googl-up-or-down-15m                         15m      2026-11-23         44    15.4    25   0.98  0.01       0  https://data.chain.link/streams/googl-usd-regularhoursequityprice-streams
+mu-up-or-down-15m                            15m      2026-11-23         41    15.4    25   0.98  0.01       0  https://data.chain.link/streams/mu-usd-regularhoursequityprice-streams
+nvda-up-or-down-15m                          15m      2026-11-23         41    15.4    25   0.98  0.01       0  https://data.chain.link/streams/nvda-usd-regularhoursequityprice-streams
+spcx-up-or-down-15m                          15m      2026-11-23         41    15.4    25   0.98  0.01       0  https://data.chain.link/streams/spcx-usd-regularhoursequityprice-streams
+tsla-up-or-down-15m                          15m      2026-11-23         40    15.4    25   0.98  0.01       0  https://data.chain.link/streams/tsla-usd-regularhoursequityprice-streams
+crwv-kpis                                    -        2026-11-26         11     0.0    11   0.13  0.05      11  This market will resolve to “Yes” if CoreWeave's remaining performance obligations (RPO) a
+crwv-earnings                                monthly  2026-11-05         11     0.0     1   0.04  0.01       5  https://seekingalpha.com/symbol/CRWV/earnings
+usa100-up-or-down-1h                         hourly   2026-11-23          8     3.7     6   0.98  0.01       0  https://data.chain.link/streams/us100-usd-regularhoursequityprice-streams
+usa500-up-or-down-1h                         hourly   2026-11-23          8     3.7     6   0.98  0.01       0  https://data.chain.link/streams/us500-usd-regularhoursequityprice-streams
+usa30-up-or-down-15m                         15m      2026-11-23          7    15.4    25   0.98  0.01       0  https://data.chain.link/streams/us30-usd-regularhoursequityprice-streams
+tsla-up-or-down-1h                           hourly   2026-11-23          6     3.7     6   0.98  0.01       0  https://data.chain.link/streams/tsla-usd-regularhoursequityprice-streams
+usa100-up-or-down-15m                        15m      2026-11-23          6    15.4    25   0.98  0.01       0  https://data.chain.link/streams/us100-usd-regularhoursequityprice-streams
+usa500-up-or-down-15m                        15m      2026-11-23          6    15.4    25   0.98  0.01       0  https://data.chain.link/streams/us500-usd-regularhoursequityprice-streams
+ant-up-or-down-1h                            hourly   2026-11-23          6     3.7     6   0.98  0.01       0  https://data.chain.link/streams/ant-usd-regularhoursequityprice-streams
+japan225-up-or-down-15m                      15m      2026-11-23          6    13.4    20   0.96  0.01       0  https://data.chain.link/streams/225.jp-jpy-equityprice-streams
+
+Regrouped: a new series around events that already existed (169 series, $2,396,894 a day)
+name                                         recur    created       $ a day  mkts/d  open spread   fee   rew/d  settles on
+2026-time-poty                               annual   2026-05-26    1132089     0.0    66  0.005  0.01    8650  This market will resolve to “Yes” if the listed person, group, entity, or thing is TIME Pe
+russia-military-action-against-eu-country    -        2026-09-19     304485     0.0     2  0.011     0       7  This market will resolve to "Yes" if Russia takes a qualifying military action against an 
+israel-x-iran-ceasefire-continues            -        2026-07-16     206630     0.0    16   0.01     0     208  This market will resolve to "Yes" if a state of ceasefire remains in effect between Israel
+us-announces-end-of-iranian-blockade         -        2026-07-13     136139     0.0     5   0.01     0     195  On July 13, 2026, Trump announced the United States would reinstate its naval blockade of 
+venezuela-leader-end-of-year                 annual   2026-01-04     114085     0.0    57  0.001  0.01      50  https://www.un.org/dgacm/en/content/protocol/hshgnfa
+1-searched-person-on-google                  annual   2026-07-17      80441    13.3     0         0.01       0  This market will resolve according to the individual ranked #1 in Google’s official Year i
+which-math-problems-will-ai-solve            annual   2026-09-09      67572     0.0    14  0.007  0.05     118  https://huggingface.co/spaces/TIGER-Lab/MMLU-Pro
+iran-full-airspace-closure                   -        2026-06-25      46796     0.0     6   0.01     0      36  This market will resolve to “Yes” if Iran initiates a general closure of its airspace, tha
+india-military-action-against-pakistan       monthly  2025-10-13      43368     0.0     1  0.056     0       0  This market will resolve to "Yes" if India initiates a drone, missile, or air strike on Pa
+will-reza-pahlavi-enter-iran-by              -        2026-01-02      40996     0.0     3   0.01     0       7  If Reza Pahlavi visits Iran between market creation and June 30, 2026 11:59 PM ET, this ma
+zelenskyy-speak-to-putin                     monthly  2025-11-24      26644     0.0     5   0.07     0       0  This market will resolve to "Yes" if Volodymyr Zelenskyy and Vladimir Putin talk by Novemb
+bab-el-mandeb-strait-effectively-closed      monthly  2026-03-16      16286     0.0     5   0.03     0      15  This market will resolve to “Yes” if IMF PortWatch publishes a 7-day moving average of tra
+1-searched-person-on-google-in-the-us        annual   2026-07-31      14423    14.7     0         0.01       0  This market will resolve according to the individual ranked #1 in Google’s official Year i
+1-searched-movie-on-google                   annual   2026-07-31      13704     6.6     0         0.01       0  This market will resolve according to the movie ranked #1 in Google’s official Year in Sea
+us-take-a-stake-in                           annual   2026-02-03      13296     0.0    34  0.389  0.01      10  This market will resolve to “Yes” if the U.S. federal government takes a stake in the list
+us-iran-hormuz-agreement                     -        2026-08-04       9715     0.0     5   0.01     0      14  This market will resolve to “Yes” if a diplomatic agreement between the United States and 
+1-searched-passing-on-google                 annual   2026-07-17       9282    10.0     0         0.01       0  This market will resolve according to the individual ranked #1 in Google’s official Year i
+us-invades-cuba                              annual   2026-01-04       9139     0.0     1  0.002     0       6  This market will resolve to "Yes" if the United States commences a military offensive inte
+cuban-regime-falls                           annual   2026-03-10       8842     0.0     3  0.017     0     203  This market will resolve to “Yes” if the Communist Party of Cuba (PCC) ceases to exercise 
+1-searched-actor-on-google                   annual   2026-07-18       7642     0.0    78  0.002  0.01     200  This market will resolve according to the individual ranked #1 in Google’s official Year i
+1-searched-tv-show-on-google                 annual   2026-07-31       7576    11.9     0         0.01       0  This market will resolve according to the show ranked #1 in Google’s official Year in Sear
+houthis-enter-aden                           -        2026-09-10       6789     0.0     4   0.02     0      18  This market will resolve to "Yes" if Houthi military forces enter any part of Aden, Yemen 
+1-searched-passing-on-google-in-the-us       annual   2026-07-31       6606    10.0     0         0.01       0  This market will resolve according to the individual ranked #1 in Google’s official Year i
+how-many-more-millennium-prize-problems-will annual   2026-09-09       6098     0.0     6  0.011  0.05       5  https://www.claymath.org/millennium-problems/
+how-low-10-year-treasury                     monthly  2025-02-25       5619     0.0    16  0.013  0.01       6  This market will resolve to "Yes" if the Treasury 10-year yield is lower than the listed v
+
+By recurrence: none 113 ($857,773 a day), annual 74 ($1,508,271 a day), monthly 52 ($1,762,311 a day), hourly 28 ($6,834 a day), 15m 27 ($10,165 a day), weekly 9 ($17,082 a day), 4h 8 ($0 a day), 5m 8 ($0 a day), daily 7 ($160,582 a day)
+
+Families of 3 or more open events created since 2026-10-25 outside any series (from the 2100 open events with the most volume this week)
+name                                         recur    created       $ a day  mkts/d  open spread   fee   rew/d  settles on
+cloudflare ceo s encryption (3)              -        2026-12-03      46898     0.0    16   0.03  0.05     570  This market will resolve to "Yes" if it is publicly confirmed that the briefing described 
+serbia presidential election first (4)       -        2026-12-02       8934     0.0    68  0.008  0.01      12  A presidential election is scheduled to take place in Serbia on December 27, 2026.
+
+This m
+french presidential election first (9)       -        2026-11-18       3337     0.0    51   0.06  0.01     221  The first round of the presidential election is scheduled to take place in Provence-Alpes-
+next gpt sol model (3)                       -        2026-12-08       2598     0.0    12   0.02  0.05     401  https://agi.safe.ai/
+next spanish minister of (4)                 -        2026-12-02       2552     0.0    30  0.065  0.01     303  This market will resolve to the individual who first assumes office as Spanish Minister of
+critics choice awards best (5)               -        2026-11-18       1238     0.0    34  0.041  0.01       5  The Critics Choice Awards are presented annually by the Critics Choice Association. For th
+will russia capture all (3)                  -        2026-11-27        952     0.0     8  0.165     0      33  This market will resolve to “Yes” if, according to the ISW map, Russia captures the entire
+total commitments for the (3)                -        2026-12-04        917     0.0    18  0.077  0.01     528  This market will resolve to "Yes" if total commitments to the official TownSquare public s
+

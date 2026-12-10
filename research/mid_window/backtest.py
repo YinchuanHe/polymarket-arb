@@ -1,9 +1,14 @@
 """Trial 27: buying during the window of 5-minute Bitcoin markets. See PLAN.txt.
 
-    python research/mid_window/backtest.py WORKDIR
+    python research/mid_window/backtest.py WORKDIR                                   # trial 27, 5-minute Bitcoin
+    python research/mid_window/backtest.py WORKDIR SECONDS OPENS [WINDOW CHECKS one]  # trials 37 and 38
 
-Needs seconds.npz (first_seconds/pull_seconds.py), set_btc5.npz (first_seconds/build.py, for the starts and
+Trial 27 needs seconds.npz (first_seconds/pull_seconds.py), set_btc5.npz (first_seconds/build.py, for the starts and
 outcomes of the fitting markets) and opens_btc5_mid.json (gp15/pull_opens.py with ranges around the checkpoints).
+With SECONDS and OPENS named, the fitting markets come from OPENS too. WINDOW is the market's length in seconds,
+CHECKS the checkpoints as 300,600,... and "one" fits a single model for all checkpoints (PLAN_HOURLY.txt).
+"fit=2026-11-10" fits on every window before that day with the outcome the rule gives on Binance's own price, and
+tests on every market in OPENS.
 """
 import json
 import sys
@@ -48,8 +53,8 @@ class Seconds:
         i = start - self.t0
         return (i >= 3700) & (i + WINDOW + 60 <= len(self.close))
 
-    def inputs(self, start, check):
-        """What is known one second after the checkpoint, for each market start."""
+    def inputs(self, start, check, gone=False):
+        """What is known one second after the checkpoint, for each market start. `gone` adds the share of the window gone."""
         s = start - self.t0
         i = s + check  # the second that begins at the checkpoint
         span = lambda c, k: c[i + 1] - c[i + 1 - k]  # noqa: E731  sum over the last k seconds
@@ -62,21 +67,23 @@ class Seconds:
                    + [np.log(px / self.close[i - k]) for k in (5, 15, 60, 300, 900)] + [vol[60], vol[900], vol[3600]]
                    + [(2 * span(self.c_buy, k) - span(self.c_vol, k)) / np.maximum(span(self.c_vol, k), 1e-9) for k in (15, 60, 300)]
                    + [span(self.c_vol, 60) / 60 / np.maximum(span(self.c_vol, 3600) / 3600, 1e-9), np.sin(hour), np.cos(hour)])
-        return np.column_stack(columns)
+        return np.column_stack(columns + ([np.full(len(s), check / WINDOW)] if gone else []))
 
 
 def prices(market, check):
-    """Last Up price in the 20 seconds before the checkpoint; first taker buy price of Up and of Down 2 to 10 seconds after it."""
+    """Last Up price in the 20 seconds before the checkpoint; first taker buy price of Up and of Down 2 to 10 seconds
+    after it; the dollars of the smaller of those two buys."""
     before = up = down = np.nan
+    paid = [np.nan, np.nan]
     for dt, long_up, up_price, usd in market["trades"]:
         if check - 20 <= dt < check:
             before = up_price
         elif check + 2 <= dt < check + 10 and 0.01 < up_price < 0.99:
             if long_up and np.isnan(up):
-                up = up_price
+                up, paid[0] = up_price, usd
             if not long_up and np.isnan(down):
-                down = 1 - up_price
-    return before, up, down
+                down, paid[1] = 1 - up_price, usd
+    return before, up, down, min(paid)
 
 
 def bets(chance, won_up, price_up, price_down, rate, margin):
@@ -99,37 +106,54 @@ def line(label, day, profit, won, cost, days):
             f"profit a share {mean:+.4f} (t {t:+.1f} by day), halves {first:+.4f} {second:+.4f}")
 
 
-def main():
-    work = Path(sys.argv[1])
-    seconds = Seconds(work / "seconds.npz")
-    known = np.load(work / "set_btc5.npz")
-    cut = int(known["start"][0]) + FIT_DAYS * DAY
-    fit = (known["start"] < cut) & seconds.usable(known["start"])
-    fit_start, fit_up = known["start"][fit], known["up"][fit]
-    markets = sorted(json.loads((work / "opens_btc5_mid.json").read_text()), key=lambda m: m["start"])
+def fit_model(x, up):
+    model = lgb.LGBMClassifier(n_estimators=300, learning_rate=0.03, num_leaves=16, min_child_samples=200,
+                               subsample=0.7, subsample_freq=1, colsample_bytree=0.7, verbose=-1, random_state=1)
+    return model.fit(x, up)
+
+
+def run(work, seconds_file="seconds.npz", opens_file="opens_btc5_mid.json", set_file="set_btc5.npz", one=False, fit_until=None):
+    """Fit on the early markets, bet the late ones, print every line of the plan. Returns the verdict and, for the
+    plan's margin, the day and profit of every bet (and of the same bets at the 0.05 rate)."""
+    seconds = Seconds(work / seconds_file)
+    markets = sorted(json.loads((work / opens_file).read_text()), key=lambda m: m["start"])
+    if fit_until:  # no market to fit on: every window before `fit_until`, with the outcome its rule gives on Binance's price
+        known_start = np.arange(seconds.t0 - seconds.t0 % -WINDOW + 2 * WINDOW, fit_until - WINDOW, WINDOW)
+        mean60 = lambda at: (seconds.c_close[at - seconds.t0] - seconds.c_close[at - seconds.t0 - 60]) / 60  # noqa: E731
+        known_up = (mean60(known_start + WINDOW) >= mean60(known_start)).astype(float)
+    elif set_file:
+        known = np.load(work / set_file)
+        known_start, known_up = known["start"], known["up"]
+    else:
+        known_start, known_up = np.array([m["start"] for m in markets]), np.array([m["up"] for m in markets], float)
+    span = (known_start[-1] - known_start[0]) / DAY
+    cut = fit_until or int(known_start[0]) + (FIT_DAYS * DAY if span >= 119 else int(span * FIT_DAYS / 120) * DAY)
+    fit = (known_start < cut) & seconds.usable(known_start)
+    fit_start, fit_up = known_start[fit], known_up[fit]
     markets = [m for m in markets if m["start"] >= cut and seconds.usable(np.array(m["start"]))]
     start = np.array([m["start"] for m in markets])
     won_up = np.array([m["up"] for m in markets], float)
     rate = np.array([m["fee"][0] or 0.0 for m in markets])
     day = start // DAY
     days = (start[-1] - start[0]) / DAY
-    print(f"fitted on {fit.sum()} markets before {np.datetime64(cut, 's')}, tested on {len(markets)} over {days:.0f} days")
+    print(f"fitted on {fit.sum()} markets before {np.datetime64(cut, 's')}, tested on {len(markets)} over {days:.0f} days; "
+          f"fee rates charged in the test: {dict(zip(*np.unique(rate, return_counts=True)))}")
     pooled = {margin: [] for margin in (0.0, MARGIN, 0.05)}
     at5 = []
+    shared = fit_model(np.vstack([seconds.inputs(fit_start, c, True) for c in CHECKS]), np.tile(fit_up, len(CHECKS))) if one else None
     for check in CHECKS:
-        model = lgb.LGBMClassifier(n_estimators=300, learning_rate=0.03, num_leaves=16, min_child_samples=200,
-                                   subsample=0.7, subsample_freq=1, colsample_bytree=0.7, verbose=-1, random_state=1)
-        model.fit(seconds.inputs(fit_start, check), fit_up)
-        x = seconds.inputs(start, check)
+        model = shared or fit_model(seconds.inputs(fit_start, check), fit_up)
+        x = seconds.inputs(start, check, one)
         chance = model.predict_proba(x)[:, 1]
-        before, price_up, price_down = (np.array(v) for v in zip(*(prices(m, check) for m in markets)))
+        before, price_up, price_down, paid = (np.array(v) for v in zip(*(prices(m, check) for m in markets)))
         seen = np.isfinite(before)
         both = np.isfinite(price_up) & np.isfinite(price_down)
         print(f"\n{check} seconds in: calling the outcome (0.5 a coin, 1.0 perfect): Polymarket's price {auc(before[seen], won_up[seen]):.3f}, "
               f"the model {auc(chance, won_up):.3f}, the price against the starting mean alone {auc(x[:, 1], won_up):.3f}; "
               f"right side called: price {((before[seen] > 0.5) == won_up[seen]).mean():.1%}, model {((chance > 0.5) == won_up).mean():.1%}; "
               f"a share of each side costs {(price_up + price_down)[both].mean():.3f} before fees; "
-              f"the price is a median {np.median(np.abs(before[seen] - 0.5)):.2f} away from 0.50")
+              f"the price is a median {np.median(np.abs(before[seen] - 0.5)):.2f} away from 0.50; "
+              f"both sides bought in the eight seconds in {both.mean():.0%} of markets, the smaller buy a median ${np.nanmedian(paid[both]):.0f}")
         for margin in pooled:
             k, profit, won, cost = bets(chance, won_up, price_up, price_down, rate, margin)
             pooled[margin].append((day[k], profit[k], won[k], cost[k]))
@@ -144,10 +168,25 @@ def main():
         if margin == MARGIN and len(profit) >= 20:
             mean, t, first, second = clustered(profit, d)
             verdict = mean > 0 and t >= 3 and first > 0 and second > 0
-            late = d >= 20778  # 2026-11-21, the first whole day at the 0.05 rate
+            late = d >= 20778  # 2026-11-21, the first whole day at Bitcoin's 0.05 rate
+            d5, p5 = (np.concatenate([p[j] for p in at5]) for j in range(2))
             print(f"    since 2026-11-21: {profit[late].mean():+.4f} on {late.sum()} bets; "
-                  f"every bet at the 0.05 rate: {np.concatenate([p[1] for p in at5]).mean():+.4f} on {sum(len(p[1]) for p in at5)} bets")
+                  f"every bet at the 0.05 rate: {p5.mean():+.4f} on {len(p5)} bets (t {clustered(p5, d5)[1]:+.1f})")
+            kept = (d, profit, d5, p5)
     print(f"Verdict at a margin of {MARGIN}: {'PASS' if verdict else 'FAIL'}")
+    return verdict, kept
+
+
+def main():
+    global WINDOW, CHECKS
+    work = Path(sys.argv[1])
+    if len(sys.argv) == 2:
+        run(work)
+        return
+    if len(sys.argv) > 4:
+        WINDOW, CHECKS = int(sys.argv[4]), tuple(int(c) for c in sys.argv[5].split(","))
+    until = [int(np.datetime64(a[4:], "s").astype(int)) for a in sys.argv[6:] if a.startswith("fit=")]
+    run(work, sys.argv[2], sys.argv[3], None, "one" in sys.argv[6:], until[0] if until else None)
 
 
 if __name__ == "__main__":

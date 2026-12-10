@@ -1,0 +1,37 @@
+Trial 37. Trial 27's mid-window rule on the 5-minute markets of Ether, Solana and XRP (idea 41)
+Plan written 2026-12-10, before any trade or outcome of these markets was pulled. Known so far, from the live
+listing only: the three series exist, they traded $0.97M, $0.45M and $0.26M in the last 24 hours, and their
+taker fee rate is 0.01 where Bitcoin's has been 0.05 since 2026-11-20.
+
+Why
+  Trial 27 made +1.27c a share on 5-minute Bitcoin markets (t 3.8) and +0.84c with every bet at the 0.05 rate.
+  The live shadow run then found about half of that gone in the first half second. On these three coins the
+  fee at a price of 50c is 0.25c a share, not 1.25c, and fewer traders watch them. If the same rule finds the
+  same raw edge there, more of it is left after costs.
+
+Data
+  Binance one-second bars of ETHUSDT, SOLUSDT and XRPUSDT (research/first_seconds/pull_seconds.py).
+  Every 5-minute market of each coin over the 120 days to 2026-12-10 with its outcome and fee, and its taker
+  trades from 20 seconds before to 10 seconds after each checkpoint (research/gp15/pull_opens.py with ranges).
+
+Method: trial 27's, unchanged (research/mid_window/backtest.py)
+  Checkpoints at 60, 120, 180 and 240 seconds. The same 16 inputs from Binance seconds, known one second after
+  the checkpoint. One boosted-tree model a checkpoint with trial 26's settings, fitted for each coin on its
+  markets of the first 70 days and applied to the last 50 (the same share of the days if a series is shorter).
+  Cost of a side = the first taker buy of that side 2 to 10 seconds after the checkpoint plus the fee the market
+  charged. Bet the side whose predicted chance exceeds its cost by the most when that margin is 3 cents or
+  more. One share a bet, held to resolution.
+
+Pass
+  Ether, all checkpoints together: mean profit a share above zero with t of 3 or more clustered by UTC day,
+  above zero in both halves of the test days. Solana and XRP are secondary and are printed the same way, with
+  the three coins together. Printed beside each: bets a day, how often both sides had a taker buy in the eight
+  seconds (in a thin market a price exists less often), the dollars behind those buys, and the same bets with
+  every fee at 0.05 (what a fee rise like Bitcoin's would leave).
+
+What a pass would and would not mean
+  The price is one somebody got within ten seconds of a checkpoint, in markets where the size at the best price
+  is often 10 to 200 shares. A pass goes to a paper record of the existing mid-window kind on that coin, which
+  measures the slip at the live book. It is not evidence the price can be had.
+
+Tries: 3 coins, one rule. Ether is primary.
