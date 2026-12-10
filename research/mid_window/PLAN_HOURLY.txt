@@ -34,3 +34,16 @@ What a pass would and would not mean
   record of the mid-window kind with a one-hour window.
 
 Tries: one rule, 11 checkpoints read together.
+
+Amendment, 2026-12-10, written after the pull and before any outcome, price or trade of an hourly market was read
+  What the pull showed (counts only): markets named btc-updown-1h-<start> begin on 2026-11-10 16:00 UTC. There
+  are 533 of them, 29 days, all at the 0.01 rate. Before that day hourly markets had another name and settled on
+  Binance's own hourly candle, a different bet. So the 120 days of the plan do not exist.
+  Changed, for that reason only:
+  - Tested on all 29 days of real markets (2026-11-10 to 2026-12-09), not on the last 50 of 120.
+  - The model is fitted on no Polymarket market at all. It is fitted on the hours of 2026-08-10 to 2026-11-09
+    from Binance seconds alone, with the outcome an hourly market would have had by its rule applied to
+    Binance's price: the mean of the 60 seconds before the end at or above the mean of the 60 seconds before
+    the start. Nothing after 2026-11-09 goes into the fit.
+  Everything else stands: the 11 checkpoints, one model with the share of the window gone as an input, the cost,
+  the 3-cent margin, the pass mark.
