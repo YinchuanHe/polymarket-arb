@@ -1,6 +1,6 @@
-Trials 34 and 35. Splitting the money over every mix and letting the winners grow (idea 35)
+Trials 34 and 35. Splitting the money over every mix and letting the winners grow (idea 36; idea 35 in the plans, renumbered 2026-12-09)
 2026-12-08. Plans: research/universal/PLAN.txt and PLAN_CONFIRM.txt, each committed before its numbers.
-Verdict by the plans' bars: FAIL, FAIL, FAIL. Idea 35 is dropped as a way to make money. One use is kept: see the end.
+Verdict by the plans' bars: FAIL, FAIL, FAIL. Idea 36 is dropped as a way to make money. One use is kept: see the end.
 
 Why it was run
   A post the owner sent: do not choose between all in A and all in B. Give every split (1:9, 3:7, 5:5 ... all A)

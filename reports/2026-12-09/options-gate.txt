@@ -1,0 +1,50 @@
+Decision gates of 2026-12-02, read on the final date
+2026-12-09 02:40 UTC. Gates: "Decision gates" in research/TRIALS.md, set before the results and not moved.
+Source: the paper service's status API (status, fills and equity of each run), read at 02:40 to 02:45 UTC.
+
+Option-implied value, paper (opt1)
+  The run: 2026-12-01 11:10 UTC to 2026-12-08 00:17 UTC, 6.5 days, $1,000 start, $20 a trade, $300 at most
+  deployed. It ended a day early because the owner promoted opt1 to live and the paper service stopped
+  trading it. 224 fills in 85 markets. Equity at the end $1,887.74.
+  On closed and settled positions only (76 markets with no position left; 9 still open are left out):
+
+    Criterion                                    Result                                        Met
+    At least 60 closed or settled positions      76 markets (79 round trips)                   yes
+    P&L above +5% of dollars traded, after fees  +$947.80 on $1,249.07 traded, +75.9%          yes
+    Positive in each half of the period          by the time a position closed:
+                                                   +$352.87 (29) and +$594.92 (47)             yes
+                                                 by the time a position was opened:
+                                                   +$963.55 (33) and -$15.76 (43)              no
+
+  The gate did not say how a position is put into a half. Counted when the profit was booked, all three
+  criteria are met and the gate passes. Counted by when the bet was made, the second half is a small loss.
+  The reading is not chosen here after the fact; both are given.
+
+  What the number is made of
+    11 markets of the form "Will Bitcoin dip to X" made +$999.96, ten of them bought from 12-01 to 12-03
+    as Bitcoin fell from about $60,000 to about $45,000. Two of them made +$749. The other 65 closed markets lost $52.16.
+    The five best markets are 97% of the profit; without them it is +$31.66 on $1,087.72, +2.9%.
+    Equity was $1,907 on 12-05, peaked at $2,100 that day and ended at $1,888. Closed positions made
+    +$34.73 on 12-06 and -$35.24 on 12-07. The 9 open positions were marked at -$60.06.
+    So the run shows the rule can be right about one large move. It does not yet show an edge that repeats.
+  Check: closed P&L +$947.80 plus open marks -$60.06 = +$887.74, the run's own P&L.
+
+Reward farm, calibration
+  Not run. farm2 is still a paper record in the registry and there is no approval or live report for it.
+  With no rewards actually paid there is nothing to compare with the estimate, so the gate is not passed.
+  The paper farm itself has been halted since 2026-12-03 05:36 UTC with 25 markets still held; its equity
+  is $900 of $1,000 with $233 of estimated rewards not counted in it.
+
+Recommendation
+  Options: real money stays at the tier the owner already approved by hand on 2026-12-08, $100 in total
+  with a $50 loss limit. Not the $300 this gate named: the pipeline's own rules replaced that figure, and
+  the profit behind the pass is one event. More money needs a fresh qualifying window and the owner's
+  approval, as docs/PIPELINE.md says.
+  Farm: no real money.
+  Nothing else has passed a gate. Real orders are switched on by the owner and by nobody else.
+
+Other paper runs, for the record (not gated today)
+  mid1 (5-minute mid-window, trial 27): running since 2026-12-08 21:27 UTC, window mid1-w1 of 168 hours.
+    58 bets in 5 hours, -$24.48; no checkpoint late or blind. Too few bets to say anything.
+  risk1 and stop1 (trial 28): running since 2026-12-08 05:35 UTC. risk1 -$54. stop1 -$175 in its first 12
+    hours with 124 stop fills, and it has held nothing and traded nothing since 17:35 UTC on 12-08.
