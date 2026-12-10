@@ -1,0 +1,15 @@
+{
+  "strategy": "closefav",
+  "run": "close1",
+  "version": "4cbe8739dfaae3f4",
+  "tier": 0,
+  "start_ts": 1796944344,
+  "duration_s": 1209600,
+  "baseline_equity": 1000.0,
+  "max_gap_s": 300,
+  "current_capital": 0.0,
+  "max_drawdown": null,
+  "scoring": "opened_in_window",
+  "id": "close1-w1",
+  "service": "paper-trials"
+}
