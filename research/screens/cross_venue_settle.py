@@ -4,6 +4,7 @@ SLUGS lists Polymarket US market slugs, one per line (cross_venue_report.py writ
 slug -> {"us": settlement of the US YES or null, "us_state": ..., "pm": settlement of the matched polymarket.com
 outcome or null, "pm_state": ...}. A hedge of YES on one venue and NO on the other pays $1 only when the two agree.
 Public endpoints; Polymarket US per-market calls are spaced 3 seconds apart (its limit is about 5 in 10 seconds).
+Only a resolved Polymarket US market counts as settled.
 """
 
 import json
@@ -28,12 +29,9 @@ def us_settlement(s, slug):
     m = m.get("market") or m
     status = m.get("status")
     prices = json.loads(m["outcomePrices"]) if isinstance(m.get("outcomePrices"), str) else m.get("outcomePrices") or []
-    if status == "MARKET_STATUS_RESOLVED" and prices:
-        return number(prices[0]), status
-    time.sleep(3)
-    b = s.get(f"{US}/markets/{slug}/bbo", timeout=20)
-    px = (b.json().get("marketData") or {}).get("settlementPx") if b.status_code == 200 else None
-    return (number(px["value"]) if px else None), status  # a settlement price set before the market resolves
+    # Only a resolved market has settled: the bbo's settlementPx is a running mark while a market is open, and
+    # provisional while it is closed (an ATP walkover showed 0.17 closed and resolved at 0.20).
+    return (number(prices[0]) if status == "MARKET_STATUS_RESOLVED" and prices else None), status
 
 
 def pm_settlement(s, market, token):

@@ -105,3 +105,12 @@ Changed on 2026-12-09 after the data were first read (10:20 UTC, 8 hours in)
      settled differently; pairs not settled yet are counted but shown apart.
   Also: a game counts as before its start only until 30 minutes before the scheduled start, and a depth read counts
   only when it locks at least 5 shares, polymarket.com's minimum order. Every change here makes the bar harder.
+
+Changed on 2026-12-10 at the report (04:50 UTC), after the data were read
+  1. A Polymarket US market counts as settled only when it is resolved. The first settlement read took the bbo's
+     settlementPx for 38 markets still open or closed, and on an open market that is a running mark. One pair (Oscars
+     best director, Lance Oppenheim) moved from "settled differently" to "not settled yet". It was under 20% a year,
+     so the bar's total did not change.
+  2. The report lists the pairs that carry point 4 and the largest pairs in play, so that their rules can be read by
+     hand as this plan requires. Reading them found one rule difference, in the ship-traffic markets (see the report).
+  Neither change moved the bar's numbers.

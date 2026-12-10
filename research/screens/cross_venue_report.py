@@ -23,6 +23,7 @@ depth read counts only when it locks at least 5 shares, polymarket.com's minimum
 """
 
 import argparse
+import gzip
 import json
 import statistics
 import sys
@@ -90,7 +91,7 @@ def main():
     pairs = {p["us_slug"]: p for p in json.load(open(args.pairs))}
     settle = json.load(open(args.settle)) if args.settle else {}
     tops, depth, wrong, first, last = defaultdict(list), [], 0, None, None
-    with open(args.books) as f:
+    with (gzip.open(args.books, "rt") if args.books.endswith(".gz") else open(args.books)) as f:
         for line in f:
             r = json.loads(line)
             if r["t"] > args.until:
@@ -217,6 +218,21 @@ def main():
         out.append(f"  {name:42} {'yes' if ok else 'no ':3}  {value}")
     passed = all(ok for _, ok, _ in checks[:3])
     out.append(f"  Verdict: {'to backtest' if passed and checks[3][1] else 'waiting: needs a faster collector' if passed else 'dropped at the screen'}")
+
+    def listing(title, rows, top=None):
+        out.extend(["", title])
+        by_pair = defaultdict(list)
+        for r in rows:
+            by_pair[r["u"]].append(r)
+        for slug, rs in sorted(by_pair.items(), key=lambda kv: -sum(r["profit"] for r in kv[1]))[:top]:
+            p, r = pairs[slug], max(rs, key=lambda r: r["profit"])
+            out.append(f"  ${sum(x['profit'] for x in rs) * per_day:7.2f} a day {len(rs):2} ep {r['dir']} {r['shares']:6.1f} sh {r['annual'] * 100:6.0f}%/y "
+                       f"{r['settled'][:15]:15} {r['phase'][:12]:12} | {slug[:44]:44} | {(p.get('us_title') or ' v '.join(p.get('us_names') or []))[:34]} "
+                       f"= {p['pm_title'][:46]} / {p['pm_outcome'][:26]}")
+
+    listing("Pairs carrying point 4 (outside play, standard fees, 20% a year or more): rules read by hand, see the report",
+            [r for r in bar_rows if r["phase"] != PHASES[1]])
+    listing("The 15 largest pairs near or in play (standard fees, 20% a year or more)", [r for r in bar_rows if r["phase"] == PHASES[1]], 15)
 
     out += ["", "Pairs by money (standard fees, 20% a year or more, every settlement status)"]
     totals = defaultdict(float)
