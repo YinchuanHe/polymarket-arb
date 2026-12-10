@@ -43,6 +43,17 @@ Running on 2026-12-08: the portal and the Hong Kong worker run the live dashboar
 
 Done on 2026-12-09: PR #70 was merged and `38b02f7` deployed to the Hong Kong worker and `paper-trials` at 05:22 Shanghai time, with every existing version unchanged and `risk1-w1` and `stop1-w1` running through the restart. Both Binance hosts answered from the `paper-trials` container before the deploy. `mid1` (`28b06ad1dc1fa7a8`) was added at registry `7e78ee1`, first polled at 05:27, and its trial `mid1-w1` was opened by the operator agent at 05:28, for 168 hours to 2026-12-16 05:28.
 
+## Close-favourite kind
+
+`closefav` ([`pmarb/closefav.py`](../pmarb/closefav.py)) is trial 40 on paper: in the last ten minutes before the 16:00 New York close it follows the first taker buy of a daily share or index market at a price above 0.50 and at most 0.90, and buys the same side at its ask while the ask is in that band. It lives on the 20-second poll and starts no thread. Outside the half hour before the close it makes no request at all and `step()` only writes the equity row.
+
+- Its version covers `closefav.py`, `api.py` and `fills.py`. It edits no module of another kind, so no existing version changes: `farm2`, `mid1`, `opt1`, `risk1` and `stop1` have the versions on this branch that they have on `trading-pipeline`.
+- Each day it finds the markets with one Gamma query by end time (about 60 markets in 31 series), reads their trades from the public feed in four requests a poll, and reads a book only for a market whose trigger it has seen.
+- A share of the second outcome is booked as a short share of the first, so `pmarb.promotion` scores its fill log as it scores `opt1`'s. A market with a bet is settled at Gamma's outcome, asked every five minutes after the close and marked at the book until then; it is folded into `banked` a day later.
+- Each bet's row in `fills.jsonl` carries the trigger (`trigger_ts`, `trigger_price`, `trigger_shares`), how long after the trade the feed showed it (`seen_s`), how long after it the bet was made (`wait_s`), the reads it took (`tries`), the ask and the shares showing. A trigger that got no bet is a row in `misses.jsonl`. The equity row carries the counts of triggers (`priced`), bets and misses (`gone`).
+- Paper only. The record is [`research/index_close/close1.json`](../research/index_close/close1.json); criteria and what follows each outcome are in [`research/index_close/PAPER.txt`](../research/index_close/PAPER.txt). Its window is 336 hours, because the rule bets two or three times a trading day.
+- Not yet deployed. The deploy restarts `paper-trials` while `mid1-w1`, `risk1-w1` and `stop1-w1` are open (they end on 2026-12-16 Shanghai time): no version changes, and the restart must stay inside their 300-second maximum gap, as it did for `midwin` on 2026-12-09, or wait for them to end.
+
 ## Loss-budget options kind
 
 `optrisk` ([`pmarb/risk.py`](../pmarb/risk.py)) answers the owner's brief of 2026-12-08: `opt1` treats every open position as a total loss and caps one direction, so at tier 1 it puts little money to work. The kind takes the options rule's signals and its exit at fair value, and sizes by a loss budget: an entry may lose 5% of it, and open risk plus the losses since the start may not pass 80% of it. A position's risk is its whole cost, or with a stop the stop's share plus an allowance for a fill under the stop. It has no direction cap, because the budget already assumes every open position loses at once.

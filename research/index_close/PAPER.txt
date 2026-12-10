@@ -1,0 +1,58 @@
+Paper trial of the close-favourite kind: close1
+Written 2026-12-10, before the record has run. The criteria below are not moved afterwards.
+
+What runs
+  One record of kind closefav (pmarb/closefav.py) on paper-trials, with $1,000 of paper cash. On each trading
+  day it looks up the daily "up or down" and "close above" markets of 31 share and index series that end on
+  the 16:00 New York close (about 60 a day). In the ten minutes before the close it reads their public trade
+  feed on every poll, about every 20 seconds. The first taker buy of a market at a price above 0.50 and at
+  most 0.90 names that market's side. That side is then bought on paper at its best ask, on the first poll that
+  shows the ask in the same band: $25, or the shares showing if fewer, held to resolution. About two or three
+  such markets a day are expected. No orders are sent. The loss budget is $200.
+  The half-day 2026-12-24 is skipped by the record's own parameters; on a day with no session there are no
+  markets.
+
+Why it runs
+  Trial 40: on 230 trading days the first taker buy in that band won 80% of the time at 0.745, +4.88c a share
+  after today's fee (t 3.37), and a buyer of the same side up to a minute later made as much. All of that is
+  what takers paid. What is not known: whether an ask in the band is still on the book when we arrive, a poll
+  after the trade is public, and at what price and size.
+
+Window
+  336 hours, scored on positions opened in the window, 300-second maximum gap (Start trial on the portal, or
+  pipeline trial-start close1-w1 close1 --hours 336). Two weeks, because the rule bets only on trading days and
+  only two or three times on each.
+
+close1 passes when all of these hold
+  1. pmarb.promotion qualifies the window: complete, no gap, one version, no halt, and a profit after fees on
+     the positions opened in it.
+  2. At least 15 triggers were seen in the window (signals in the equity log). Fewer is no verdict: a second
+     window, not a pass.
+  3. A bet was filled for at least half of the triggers.
+  4. Slip of 2.0c a share or less: the ask paid minus the price of the taker buy that named the side, averaged
+     over the bets. Trial 40's gain is 4.9c, so 2c of slip leaves more than half of it.
+
+What follows
+  All four hold           The case for a real-money test at the smallest size is made. It needs a change of its
+                          own first: a runner that sends a real order from the execution host. That change, and
+                          every dollar after it, is the owner's decision. The paper record keeps running, so
+                          that its bets add up to a number that can be told from zero (about 150 are needed).
+  3 or 4 fails            The price is not there for a follower who reads every 20 seconds. Retired, unless the
+                          log of missed triggers shows the ask in the band on the first read after the trigger
+                          in most of them; then one new record that reads faster, with a window of its own.
+  Only 1 fails, on profit One more window of 336 hours on the same record. The two windows together must show a
+                          profit, with 3 and 4 holding in both. Otherwise retired. No third window.
+  A halt or a gap         The run is checked and the window run again.
+
+Reported with the result, not criteria
+  How many bets won and at what price, against trial 40's 80% at 0.745; how long after a trade the feed showed
+  it; the shares showing at the ask taken; the result by kind of market; trial 40's own rule (the first taker
+  buy, from the public tape) on the same days.
+
+What a pass does not show
+  Two weeks hold about twenty bets. One bet swings about 75c a share, and the gain looked for is 5c, so two
+  weeks of profit are above zero about two times in three if the gain is real and one time in two if it is
+  not. Criterion 1 is the pipeline's rule and is kept, but the evidence in this trial is criteria 3 and 4:
+  whether the price is there for a second buyer. A pass is a lead that has kept its price on our machine, not a
+  proven profit. The paper runner reads an ask and fills itself at it; a real order can find the ask gone.
+  At $25 a market the rule is worth a few dollars a day; at $100 a market the tape shows $4 to $15 a day.
