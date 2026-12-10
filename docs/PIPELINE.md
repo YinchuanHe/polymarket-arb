@@ -41,7 +41,7 @@ Running on 2026-12-08: the portal and the Hong Kong worker run the live dashboar
 - Each bet's row in `fills.jsonl` carries `check`, `bet`, `ready` (seconds from the close of the Binance second to the chance) and `asks` (for each read of the book: when it was sent and answered, the ask of the side bought and its size). The equity row carries the counts of checkpoints, late and blind ones, signals and bets.
 - Paper only. What it cannot show is whether an order sent at the signal is matched at the ask it read; that needs real orders, a live runner that sends one within half a second, and the owner's decision. Criteria and what follows each outcome are in [`research/mid_window/PAPER.txt`](../research/mid_window/PAPER.txt).
 
-Done on 2026-12-09: PR #70 was merged and `38b02f7` deployed to the Hong Kong worker and `paper-trials` at 05:22 Shanghai time, with every existing version unchanged and `risk1-w1` and `stop1-w1` running through the restart. Both Binance hosts answered from the `paper-trials` container before the deploy. `mid1` (`28b06ad1dc1fa7a8`) was added at registry `7e78ee1`, first polled at 05:27, and its trial `mid1-w1` was opened by the operator agent at 05:28, for 168 hours to 2026-12-16 05:28.
+Done on 2026-12-09: PR #70 was merged and `38b02f7` deployed to the Hong Kong worker and `paper-trials` at 05:22 Shanghai time, with every existing version unchanged and `risk1-w1` and `stop1-w1` running through the restart. Both Binance hosts answered from the `paper-trials` container before the deploy. `mid1` (`28b06ad1dc1fa7a8`) was added at registry `7e78ee1`, first polled at 05:27, and its trial `mid1-w1` was opened by the operator agent at 05:28, for 168 hours to 2026-12-16 05:28. On 2026-12-11 the owner retired `mid1` after 49 hours on paper (645 bets, -$198; registry `c3c55f8`). Its trial `mid1-w1` stays in the registry and the worker will score it as it finds it when the window ends; the status API keeps the run's history.
 
 ## Close-favourite kind
 
@@ -141,7 +141,7 @@ Project `polytrading` (renamed from `hong-kong-proxy` on 2026-12-05), environmen
 
 | Service | Role | Release and storage |
 | --- | --- | --- |
-| `paper-trials` | Paper-trades every paper-stage record in the registry (`farm2`, `risk1`, `stop1`, `mid1`), stopping when one goes live, and serves the status of every record, including live and retired ones' paper history, and `/registry` | Tracks the GitHub `paper-trader` branch. Owns the original `/data` volume. |
+| `paper-trials` | Paper-trades every paper-stage record in the registry (`farm2`, `risk1`, `stop1`), stopping when one goes live, and serves the status of every record, including live and retired ones' paper history, and `/registry` | Tracks the GitHub `paper-trader` branch. Owns the original `/data` volume. |
 | `portal` | Web portal: views, and the owner's relayed requests | Uploaded from `trading-pipeline` with `portal/` as the Docker context. Owns its artifact volume and reads the paper service's private status API and `/registry`. |
 
 On 2026-12-05 the services were renamed from `paper-trader`, `pipeline-paper` and `pipeline-portal`, and the unused `hk-proxy` service was removed. Internal hostnames, public domains and volume names kept their original names, for example `paper-trader.railway.internal` and `paper-trader-volume`. Records before that date use the old service names. On 2026-12-07 `paper-validation` was deleted with its volume: once both services ran the registry, it ran the same records with the same code as `paper-trials`, and no trial observed it.
