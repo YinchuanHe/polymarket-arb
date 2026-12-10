@@ -1,0 +1,36 @@
+Trial 39. Daily "close" markets on shares and indexes: in the last ten minutes, buying the side the outside
+price favours (idea 24)
+Plan written 2026-12-10, after the screen and before any market or price earlier than 2026-11-12 was pulled.
+
+Why
+  This round's screen (research/screens/index_updown.py, 19 trading days from 2026-11-12 to 2026-12-09) looked at
+  about 30 cells. One stood out: taker buys in the last ten minutes before the 16:00 New York close, of the side
+  the share's or index's own price favoured, cost 0.878 and won 94%: +6.1c a share after the fee, 16 days of 19
+  above zero. Buying whichever side Polymarket itself priced higher made +4.3c, so most of it may be a plain
+  favourite effect, and it is the best of 30 looks. It is small: about $2,400 a day changes hands there.
+  That is worth one test on days the screen did not see.
+
+Data
+  The same sources as the screen, for trading days before 2026-11-12 only, as far back as the free 5-minute
+  price bars reach (about 2026-10-12). Markets: index and share "up or down" and "above strike" markets that
+  resolve on the 16:00 New York close. Their taker trades from Polymarket's public tape.
+
+Rule (fixed here)
+  For each market, the bet is the first taker buy stamped in the ten minutes before the close (15:50:00 to
+  15:59:59 New York time) that is (a) of the side the outside price favours, judged by the last 5-minute bar
+  closed at or before the trade against the market's reference (the prior close, or the strike), and (b) at a
+  price of 0.90 or less. Cost = that price plus the fee (rate x price x (1 - price), the market's own rate).
+  One share a market, held to resolution. A market with no such trade is no bet.
+  Beside it, the same rule with "the side Polymarket prices above 0.50" in place of (a).
+
+Pass
+  Mean profit a share above zero with t of 3 or more clustered by trading day, above zero in both halves of the
+  days, and above the Polymarket-favourite version. Printed: bets a day, the dollars of the fills used (the size
+  that was there), each kind of market on its own, and the dollars a day at $100 a market.
+
+What a pass would and would not mean
+  The price is one a taker got; the bars are five minutes wide, so "favours" is judged up to five minutes late.
+  A pass goes to a recorder of live books and prices in the last fifteen minutes, then a paper record. At $100
+  a market the screen's days made about $25 a day.
+
+Tries: one rule, one comparison. The screen's 30 cells are counted in research/IDEAS.md.
