@@ -1,0 +1,36 @@
+Trial 38. The mid-window rule on hourly Bitcoin "Up or Down" markets (idea 37)
+Plan written 2026-12-10, before any trade or outcome of an hourly market was pulled. Known so far: the series
+(btc-updown-1h-<start>) traded $0.70M in the last 24 hours, about $20,000 a market; one settled market was read
+for its rules. It settles like the 5-minute markets, on Chainlink's 60-second average at the end against the
+one at the start, and its taker fee rate is 0.01 where the 5- and 15-minute Bitcoin markets charge 0.05.
+(Round 1 dropped hourly markets as idea 6 on "$113k a day"; that figure was a misreading of short-lived markets.)
+
+Why
+  Trial 27's rule made +1.27c a share on 5-minute Bitcoin markets while they charged 0.01, and the fee rise to
+  0.05 took a third of it. The hourly market is the same bet on the same coin at the old fee, with twelve times
+  as long for the price to drift away from what Binance says.
+
+Data
+  Binance one-second BTCUSDT bars. Every hourly market of the 120 days to 2026-12-10 with its outcome and fee,
+  and its taker trades from 20 seconds before to 10 seconds after each checkpoint.
+
+Method: trial 27's, with two changes forced by the longer window
+  Checkpoints every 5 minutes from 5 to 55 minutes after the start (11).
+  One model for all checkpoints instead of one each, with the share of the window gone as a 17th input: there
+  are 24 markets a day, so a model a checkpoint would be fitted on 1,700 markets. Same 16 inputs otherwise,
+  same boosted-tree settings, fitted on the first 70 days and applied to the last 50.
+  Cost of a side = the first taker buy of that side 2 to 10 seconds after the checkpoint plus the fee charged.
+  Bet the side whose predicted chance exceeds its cost by the most when that margin is 3 cents or more.
+  One share a bet, held to resolution. A market can be bet at every checkpoint.
+
+Pass
+  All checkpoints together: mean profit a share above zero with t of 3 or more clustered by UTC day, above zero
+  in both halves of the test days. Printed beside it: each checkpoint, margins of 0 and 5 cents, bets a day,
+  how often both sides had a taker buy in the eight seconds, and the same bets with every fee at 0.05.
+  Bets of one market at different checkpoints share one outcome; the clustering by day covers that.
+
+What a pass would and would not mean
+  As in trial 27: a price somebody got within ten seconds, not one we are shown to get. A pass goes to a paper
+  record of the mid-window kind with a one-hour window.
+
+Tries: one rule, 11 checkpoints read together.
