@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Create a worker VM on Azure. Safe to re-run: existing resources are kept.
 #   deploy/hk-worker/azure/provision.sh              # the Hong Kong worker (East Asia), for polymarket.com
-#   WORKER=us deploy/hk-worker/azure/provision.sh    # the US worker (East US), for Polymarket US
+#   WORKER=us deploy/hk-worker/azure/provision.sh    # the US worker (North Central US), for Polymarket US
 # Requires: az login. Each worker has its own SSH key, created if missing.
 set -euo pipefail
 
 case "${WORKER:-hk}" in
     hk) RG=polytrading-hk LOC=eastasia VM=polytrading-hk-worker SIZE=${SIZE:-Standard_B2pts_v2} ;;
-    # East US offers no B-series; D1pls_v7 is its smallest Arm size.
-    us) RG=polytrading-us LOC=eastus VM=polytrading-us-worker SIZE=${SIZE:-Standard_D1pls_v7} ;;
+    # Polymarket US answers from Northern Virginia, but East US and East US 2 offer this subscription no B-series
+    # (their smallest Arm size, D1pls_v7, costs five times as much). North Central US is the nearest US region with it.
+    us) RG=polytrading-us-ncus LOC=northcentralus VM=polytrading-us-worker SIZE=${SIZE:-Standard_B2pts_v2} ;;
     *) echo "WORKER must be hk or us" >&2; exit 2 ;;
 esac
 NSG=$VM-nsg IP=$VM-ip

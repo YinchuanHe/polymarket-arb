@@ -34,7 +34,7 @@ start trading. `export` writes data/live-exports/ID.json for `pipeline trial-sta
 when they are missing. Set RAILWAY_LINKED_DIR to a directory linked to the polytrading Railway project so the tokens
 can be read. It never starts a live strategy.
 
-The US worker (Azure East US) holds a Polymarket US API key and has no live runner yet:
+The US worker (Azure North Central US) holds a Polymarket US API key and has no live runner yet:
 
     python deploy/hk-worker/azure/worker.py --worker us pin|allow-my-ip|deploy|status
     python deploy/hk-worker/azure/worker.py --worker us install-key   # from .env, or the file POLYMARKET_US_ENV names
@@ -58,7 +58,7 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit
 
-WORKERS = {"hk": ("polytrading-hk", "polytrading-hk-worker"), "us": ("polytrading-us", "polytrading-us-worker")}
+WORKERS = {"hk": ("polytrading-hk", "polytrading-hk-worker"), "us": ("polytrading-us-ncus", "polytrading-us-worker")}
 WORKER = "hk"
 RG, VM, NSG, IP = "polytrading-hk", "polytrading-hk-worker", "polytrading-hk-worker-nsg", "polytrading-hk-worker-ip"
 KEY = Path.home() / ".ssh/polytrading_hk_azure"
