@@ -120,7 +120,7 @@ The helper writes the registry with its own deploy key (`worker.py registry-key`
 
 [Hong Kong worker runbook](HK_WORKER.md). The execution process can run separately from Railway on a venue-eligible direct Hong Kong connection. It runs on an Azure East Asia VM with a session key; the live service is installed but not enabled. Its monitor publishes bounded journal summaries and a heartbeat to a dedicated authenticated route. The portal displays them, and relays the owner's signed actions, without holding the execution host's wallet credentials.
 
-A second host, the [US worker](HK_WORKER.md#us-worker-azure-east-us) on Azure East US, holds the owner's Polymarket US API key and reads that account. It has no live runner and no portal heartbeat yet.
+A second host, the [US worker](HK_WORKER.md#us-worker-azure-north-central-us) on Azure North Central US, holds the owner's Polymarket US API key and reads that account. It has no live runner and no portal heartbeat yet.
 
 ## Manual promotion
 
