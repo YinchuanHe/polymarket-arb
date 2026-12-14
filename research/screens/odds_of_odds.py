@@ -100,6 +100,7 @@ say(f"Polymarket's own market (bid {u.get('bestBid')}, ask {u.get('bestAsk')}) a
 # 1. live books against the fair chance
 say(); say(f"LIVE ({dt.datetime.now(dt.timezone.utc):%Y-%m-%d %H:%M} UTC). A buy is flagged when fair - ask - fee > {MARGIN}.")
 live = [e for e in events if not e["closed"]]; result["live"] = []
+SIDE = 1000 / 2 / max(1, sum(1 for e in live for m in e["markets"] if m.get("clobRewards")))      # a $1,000 account over every rewarded market, both sides
 for e in live:
     T = settle_time(e["description"]); i = known(time.time()); h = round((T - ends[i]) / 3600); toks = tokens(e)
     books = {b["asset_id"]: b for b in s.post(CLOB + "/books", json=[{"token_id": t[1]} for t in toks], timeout=60).json()}
@@ -113,7 +114,7 @@ for e in live:
         edge = f - asks[0][0] - fee(asks[0][0], rate) if asks else None
         say(f"  {label:<16} {f:5.3f} {bids[0][0] if bids else 0:6.3f} {asks[0][0] if asks else 0:6.3f} {asks[0][0] * asks[0][1] if asks else 0:9.0f} {edge if edge is not None else 0:+7.3f} {good:21.0f}")
         result["live"].append({"event": e["slug"], "token": label, "fair": f, "bid": bids[:1], "ask": asks[:1], "edge": edge, "usd_with_edge": good, "hours": h})
-    # reward pool: dollars resting inside the band, and the score share of $500 a side placed 1 cent inside each best quote
+    # reward pool: dollars resting inside the band, and the score share of SIDE dollars a side placed 1 cent from the midpoint
     for m in e["markets"]:
         rate = sum(float(c.get("rewardsDailyRate") or 0) for c in m.get("clobRewards") or [])
         if not rate: continue
@@ -121,10 +122,10 @@ for e in live:
         mid, v = (max(p for p, _ in bids) + min(p for p, _ in asks)) / 2, float(m["rewardsMaxSpread"]) / 100
         score = lambda rows: sum(((v - abs(p - mid)) / v) ** 2 * n for p, n in rows if abs(p - mid) <= v)    # Polymarket's published order score
         usd_b, usd_a = sum(p * n for p, n in bids if mid - p <= v), sum((1 - p) * n for p, n in asks if p - mid <= v)
-        ours = min(score([(mid - 0.01, 500 / (mid - 0.01))]), score([(mid + 0.01, 500 / (1 - mid - 0.01))]))
+        ours = min(score([(mid - 0.01, SIDE / (mid - 0.01))]), score([(mid + 0.01, SIDE / (1 - mid - 0.01))]))
         share = ours / (ours + min(score(bids), score(asks)))
         say(f"  rewards {m.get('groupItemTitle') or 'up/down'}: ${rate:.0f} a day, min size {m['rewardsMinSize']}, band +-{v * 100:.1f}c of {mid:.3f}; resting in band: ${usd_b:,.0f} of bids, ${usd_a:,.0f} of asks (cost of the No side); "
-            f"$500 a side 1c from the midpoint would score {share:.0%} = ${share * rate:.0f} a day")
+            f"${SIDE:.0f} a side 1c from the midpoint would score at least {share:.0%} = ${share * rate:.0f} a day")
         result["live"].append({"event": e["slug"], "reward_market": m.get("groupItemTitle") or "up/down", "daily": rate, "bids_in_band": usd_b, "asks_in_band": usd_a, "share_1000": share})
 
 # 2. settled weeks: the tape against the fair chance at the time of each taker fill
