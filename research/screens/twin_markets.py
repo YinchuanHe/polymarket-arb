@@ -10,7 +10,8 @@ events; "same_event": one event) or equal but for one added word ("added_word": 
 by more than five events is a template ("Exact Score: Any Other Score?") and is only counted. Questions that differ by
 one swapped word (a team, a strike, a time) are different questions and are not listed.
 "pairs" writes twins.json (if absent) with the exact pairs whose rule texts are also equal. Read both rule texts of every
-candidate and edit twins.json by hand: a pair is [conditionId A, conditionId B], or [A, B, "inverse"] when B asks the opposite.
+candidate and edit twins.json by hand: a pair is [conditionId A, conditionId B, "same" or "inverse", note]; "inverse" when
+B asks the opposite question, and the note says whether the rules are equal ("twin") or how they differ.
 Cost of a locked pair = ask(YES, A) + ask(NO, B) + taker fees (rate x p x (1-p) a share); under $1 is a profit at settlement."""
 import sys, os, json, re, time, itertools, collections, requests
 OUT, MODE = sys.argv[1], sys.argv[2]
@@ -87,26 +88,27 @@ elif MODE == "pairs":
 elif MODE == "books":
     N, S = int(sys.argv[3]) if len(sys.argv) > 3 else 1, float(sys.argv[4]) if len(sys.argv) > 4 else 300
     by = {m["conditionId"]: m for m in load()}
-    pairs = [(by[a], by[b]) for a, b in json.load(open(f"{OUT}/twins.json")) if a in by and b in by]
-    toks = sorted({t for p in pairs for m in p for t in json.loads(m["clobTokenIds"])})
-    def ask(book, depth=False):
-        asks = sorted(((float(x["price"]), float(x["size"])) for x in (book or {}).get("asks") or []))
+    pairs = [(by[p[0]], by[p[1]], p[2] if len(p) > 2 else "same", p[3] if len(p) > 3 else "twin") for p in json.load(open(f"{OUT}/twins.json"))]
+    toks = sorted({t for a, b, _, _ in pairs for m in (a, b) for t in json.loads(m["clobTokenIds"])})
+    def ask(book):                               # best ask and the shares resting at it
+        asks = sorted((float(x["price"]), float(x["size"])) for x in (book or {}).get("asks") or [])
         return asks[0] if asks else (None, 0)
     def leg(m, p): return p + rate(m) * p * (1 - p)
     with open(f"{OUT}/books.jsonl", "a") as f, open(f"{OUT}/books.txt", "a") as txt:
         for n in range(N):
             books, t0 = {}, time.time()
-            for i in range(0, len(toks), 400):
-                r = s.post(CLOB + "/books", json=[{"token_id": t} for t in toks[i:i + 400]], timeout=60)
-                for b in r.json() if r.status_code == 200 else []: books[b["asset_id"]] = b
-            for a, b in pairs:
+            r = s.post(CLOB + "/books", json=[{"token_id": t} for t in toks], timeout=60)   # one request: every book at the same moment
+            for b in r.json() if r.status_code == 200 else []: books[b["asset_id"]] = b
+            for a, b, kind, note in pairs:
                 (ya, na), (yb, nb) = json.loads(a["clobTokenIds"]), json.loads(b["clobTokenIds"])
+                if kind == "inverse": yb, nb = nb, yb                                        # B asks the opposite: its NO is A's YES
                 for name, x, tx, y, ty in (("YES A + NO B", a, ya, b, nb), ("YES B + NO A", b, yb, a, na)):
                     (px, sx), (py, sy) = ask(books.get(tx)), ask(books.get(ty))
                     cost = leg(x, px) + leg(y, py) if px and py else None
-                    row = {"t": t0, "a": a["slug"], "b": b["slug"], "side": name, "ask_x": px, "ask_y": py, "shares": min(sx, sy),
-                           "raw": px + py if cost else None, "cost_with_fees": cost, "fee_rates": [rate(x), rate(y)]}
+                    row = {"t": t0, "a": a["slug"], "b": b["slug"], "kind": kind, "note": note, "side": name, "ask_x": px, "ask_y": py,
+                           "shares": min(sx, sy), "raw": px + py if cost else None, "cost_with_fees": cost, "fee_rates": [rate(x), rate(y)]}
                     f.write(json.dumps(row) + "\n")
-                    line = f"{time.strftime('%H:%M:%S', time.gmtime(t0))} {a['slug'][:45]} | {b['slug'][:45]} {name}: asks {px} + {py} = {row['raw']} with fees {cost and round(cost, 4)} shares {row['shares']}"
+                    line = (f"{time.strftime('%H:%M:%S', time.gmtime(t0))} [{note}, {kind}] {a['slug'][:42]} | {b['slug'][:42]} {name} (in A's terms): "
+                            f"asks {px} + {py} = {row['raw'] and round(row['raw'], 4)}, with fees {cost and round(cost, 4)}, shares {row['shares']}")
                     print(line, flush=True); txt.write(line + "\n")
             if n < N - 1: time.sleep(S)
