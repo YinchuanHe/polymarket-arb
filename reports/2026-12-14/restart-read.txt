@@ -46,6 +46,11 @@ band list $40 a day each, two more $40 rungs are thin on one side, and rungs quo
 $5 or $2. One rung (Panama 195+) went from $5 to $40 between the two reads as its bids in band fell from
 $27 to $7. So the exchange raises the rate where the book is thin, and the question is how fast the rate
 falls back once someone fills the band. A read every 15 minutes runs to 15:00 UTC to see it.
+Third read at 15:06 UTC: all four empty bands had makers ($111 to $407 in band each) and listed $5 again;
+the running week's pool was $164 a day with $16,250 in band, and ten markets at $50 a side come to $21 to
+$33 a day by the formula, the figure of the frozen read. The $40 rates belonged to the first hours of a
+new week and were gone within six hours. The reads every 15 minutes ended when the cloud container
+restarted some time after 09:05, so how fast a rate falls once a band is filled was not timed.
 The week that has ended still lists $872 a day on bands nobody is in.
 
 === OUTPUT: restart_read.py, horizon 600 s ===
@@ -285,6 +290,84 @@ By series and phase (one snapshot):
   weekly-total-suez-canal      week over, count not out   5 markets, pool $ 200/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  200/day at 1c, $  200/day at half the band
   ALL, week running              27 markets, pool $339/day; resting in band $10,894 bids, $3,096 asks; a $1000 account in the 10 that pay most: $220/day at 1c, $214/day at half the band (their pool $225/day, of which $160 on bands nobody is in)
   ALL, week over, count not out  24 markets, pool $872/day; resting in band $6 bids, $238 asks; a $1000 account in the 10 that pay most: $400/day at 1c, $400/day at half the band (their pool $400/day, of which $400 on bands nobody is in)
+
+Resting fills in the last 1 settled weeks of each series, held to settlement (before rewards and the fee rebate):
+  transit-the-strait-of-hormuz 1 weeks, taker volume $ 18,118: 123 resting wallets, the largest 25%, largest three 46% of resting dollars; makers' result $ -3,005 = $-3,005 a week; 42 of 123 wallets ahead; the three largest made $-2,125
+  y-total-bab-el-mandeb-strait 1 weeks, taker volume $ 12,562:  96 resting wallets, the largest 16%, largest three 35% of resting dollars; makers' result $ +2,661 = $+2,661 a week; 54 of 96 wallets ahead; the three largest made $+1,403
+  weekly-total-suez-canal      1 weeks, taker volume $ 10,773: 112 resting wallets, the largest 10%, largest three 24% of resting dollars; makers' result $ +1,245 = $+1,245 a week; 59 of 112 wallets ahead; the three largest made $+1,092
+  weekly-total-panama-canal    1 weeks, taker volume $  6,225:  88 resting wallets, the largest 14%, largest three 31% of resting dollars; makers' result $    +11 = $   +11 a week; 33 of 88 wallets ahead; the three largest made $+166
+  weekly-total-malacca-strait  1 weeks, taker volume $  4,774:  75 resting wallets, the largest 7%, largest three 20% of resting dollars; makers' result $   -346 = $  -346 a week; 29 of 75 wallets ahead; the three largest made $-39
+  ALL five series: 215 distinct resting wallets; the largest 17%, the largest three 34%, the largest ten 57% of resting dollars; makers' result $+566 over 1 weeks = $+81 a day
+
+=== OUTPUT: ship_rewards.py, live books 15:06 UTC ===
+
+Books read 2026-12-14 15:06 UTC. 51 rewarded markets, pool $1,054 a day. Ours: $50 a side, so $1000 holds 10 markets.
+market                                       $/day  min  band    bid    ask $bids in band $asks in band share@1c share@half $/day@1c $/day@half
+-strait-of-hormuz-week-of-december-7 8+         40   20  6.5c  0.011  0.998             0             0     100%       100%     40.0       40.0
+-strait-of-hormuz-week-of-december-7 10+        40   20  6.5c  0.011  0.984             0             0     100%       100%     40.0       40.0
+-strait-of-hormuz-week-of-december-7 12+        40   20  6.5c  0.012  0.978             0             0     100%       100%     40.0       40.0
+-strait-of-hormuz-week-of-december-7 14+        40   20  6.5c  0.010  0.930             0             0     100%       100%     40.0       40.0
+-strait-of-hormuz-week-of-december-7 16+         5   20  6.5c  0.690  0.740            40            96      98%        94%      4.9        4.7
+-strait-of-hormuz-week-of-december-7 18+        40   20  6.5c  0.260  0.670             0             0     100%       100%     40.0       40.0
+strait-of-hormuz-week-of-december-14 14+         5   20  6.5c  0.810  0.850           429            75      25%        11%      1.3        0.5
+strait-of-hormuz-week-of-december-14 16+         5   20  6.5c  0.680  0.710           254           195      30%        14%      1.5        0.7
+strait-of-hormuz-week-of-december-14 18+         5   20  6.5c  0.540  0.610           336           270      40%        20%      2.0        1.0
+strait-of-hormuz-week-of-december-14 20+         5   20  6.5c  0.360  0.420            41            70      64%        39%      3.2        2.0
+strait-of-hormuz-week-of-december-14 22+         5   20  6.5c  0.260  0.270           120            25      74%        51%      3.7        2.6
+strait-of-hormuz-week-of-december-14 24+         5   20  6.5c  0.140  0.170           124           600      14%         6%      0.7        0.3
+-el-mandeb-strait-week-of-december-7 175+       40   20  6.5c  0.440  0.980             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 180+       40   20  6.5c  0.430  0.870             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 185+       40   20  6.5c  0.150  0.710             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 190+       40   20  6.5c  0.020  0.280             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 195+       40   20  6.5c  0.020  0.250             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 200+       40   20  6.5c  0.030  0.240             0             0     100%       100%     40.0       40.0
+el-mandeb-strait-week-of-december-14 180+        5   20  6.5c  0.700  0.750           175            52      55%        31%      2.8        1.5
+el-mandeb-strait-week-of-december-14 185+        5   20  6.5c  0.540  0.620            90            70      72%        48%      3.6        2.4
+el-mandeb-strait-week-of-december-14 190+        5   20  6.5c  0.400  0.410            97           108      45%        23%      2.3        1.2
+el-mandeb-strait-week-of-december-14 195+        5   20  6.5c  0.300  0.350            63           393      45%        23%      2.3        1.1
+el-mandeb-strait-week-of-december-14 200+        5   20  6.5c  0.210  0.260            39           152      47%        24%      2.3        1.2
+el-mandeb-strait-week-of-december-14 205+        5   20  6.5c  0.120  0.150            29           185      34%        15%      1.7        0.8
+gh-the-suez-canal-week-of-december-7 300+       40   20  6.5c  0.220  0.900             0             0     100%       100%     40.0       40.0
+gh-the-suez-canal-week-of-december-7 310+       40   20  6.5c  0.020  0.820             0             0     100%       100%     40.0       40.0
+gh-the-suez-canal-week-of-december-7 320+       40   20  6.5c  0.140  0.840             0             0     100%       100%     40.0       40.0
+gh-the-suez-canal-week-of-december-7 330+       40   20  6.5c  0.120  0.410             0             0     100%       100%     40.0       40.0
+gh-the-suez-canal-week-of-december-7 340+       40   20  6.5c  0.011  0.250             0             0     100%       100%     40.0       40.0
+h-the-suez-canal-week-of-december-14 300+        5   20  6.5c  0.790  0.820           374            33      32%        15%      1.6        0.7
+h-the-suez-canal-week-of-december-14 310+        5   20  6.5c  0.720  0.770           490           146      27%        12%      1.4        0.6
+h-the-suez-canal-week-of-december-14 320+        5   20  6.5c  0.430  0.510         1,408            41      88%        72%      4.4        3.6
+h-the-suez-canal-week-of-december-14 330+        5   20  6.5c  0.210  0.280            18            77      75%        52%      3.8        2.6
+h-the-suez-canal-week-of-december-14 340+        2   20  6.5c  0.040  0.070            20           344      27%        12%      0.5        0.2
+-the-panama-canal-week-of-december-7 185+       40   20  6.5c  0.766  0.989             0             0     100%       100%     40.0       40.0
+-the-panama-canal-week-of-december-7 190+       40   20  6.5c  0.730  0.980             0             0     100%       100%     40.0       40.0
+-the-panama-canal-week-of-december-7 195+       40   20  6.5c  0.020  0.600             0             0     100%       100%     40.0       40.0
+the-panama-canal-week-of-december-14 185+        5   20  6.5c  0.860  0.910           335            23      33%        15%      1.6        0.7
+the-panama-canal-week-of-december-14 190+        5   20  6.5c  0.630  0.670           220            60      43%        21%      2.2        1.1
+the-panama-canal-week-of-december-14 195+        5   20  6.5c  0.350  0.400            41           165      64%        39%      3.2        2.0
+the-panama-canal-week-of-december-14 200+        5   20  6.5c  0.100  0.130            92           671      16%         6%      0.8        0.3
+he-malacca-strait-week-of-december-7 1450+      40   20  6.5c  0.040  0.970             0             0     100%       100%     40.0       40.0
+he-malacca-strait-week-of-december-7 1500+       5   20  6.5c  0.560  0.960             0             0     100%       100%      5.0        5.0
+he-malacca-strait-week-of-december-7 1550+      40   20  6.5c  0.350  0.980             0             0     100%       100%     40.0       40.0
+he-malacca-strait-week-of-december-7 1600+      40   20  6.5c  0.050  0.860             0             0     100%       100%     40.0       40.0
+e-malacca-strait-week-of-december-14 1400+      40   20  6.5c  0.970  0.984         6,294            39       1%         0%      0.4        0.1
+e-malacca-strait-week-of-december-14 1450+       5   20  6.5c  0.856  0.920           424            38      30%        13%      1.5        0.7
+e-malacca-strait-week-of-december-14 1500+       5   20  6.5c  0.650  0.710           156            51      54%        30%      2.7        1.5
+e-malacca-strait-week-of-december-14 1550+       5   20  6.5c  0.410  0.460           100            68      60%        36%      3.0        1.8
+e-malacca-strait-week-of-december-14 1600+       5   20  6.5c  0.100  0.150            37           253      32%        15%      1.6        0.7
+e-malacca-strait-week-of-december-14 1650+       2   20  6.5c  0.051  0.061            27           215      31%        14%      0.6        0.3
+
+By series and phase (one snapshot):
+  transit-the-strait-of-hormuz week running               6 markets, pool $  30/day; resting in band $ 1,304 bids, $ 1,234 asks; $50 a side in every one: $   12/day at 1c, $    7/day at half the band
+  y-total-bab-el-mandeb-strait week running               6 markets, pool $  30/day; resting in band $   494 bids, $   960 asks; $50 a side in every one: $   15/day at 1c, $    8/day at half the band
+  weekly-total-malacca-strait  week running               6 markets, pool $  62/day; resting in band $ 7,038 bids, $   663 asks; $50 a side in every one: $   10/day at 1c, $    5/day at half the band
+  weekly-total-panama-canal    week running               4 markets, pool $  20/day; resting in band $   687 bids, $   918 asks; $50 a side in every one: $    8/day at 1c, $    4/day at half the band
+  weekly-total-suez-canal      week running               5 markets, pool $  22/day; resting in band $ 2,310 bids, $   641 asks; $50 a side in every one: $   12/day at 1c, $    8/day at half the band
+  transit-the-strait-of-hormuz week over, count not out   6 markets, pool $ 205/day; resting in band $    40 bids, $    96 asks; $50 a side in every one: $  205/day at 1c, $  205/day at half the band
+  y-total-bab-el-mandeb-strait week over, count not out   6 markets, pool $ 240/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  240/day at 1c, $  240/day at half the band
+  weekly-total-malacca-strait  week over, count not out   4 markets, pool $ 125/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  125/day at 1c, $  125/day at half the band
+  weekly-total-panama-canal    week over, count not out   3 markets, pool $ 120/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  120/day at 1c, $  120/day at half the band
+  weekly-total-suez-canal      week over, count not out   5 markets, pool $ 200/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  200/day at 1c, $  200/day at half the band
+  ALL, week running              27 markets, pool $164/day; resting in band $11,834 bids, $4,417 asks; a $1000 account in the 10 that pay most: $33/day at 1c, $21/day at half the band (their pool $50/day, of which $0 on bands nobody is in)
+  ALL, week over, count not out  24 markets, pool $890/day; resting in band $40 bids, $96 asks; a $1000 account in the 10 that pay most: $400/day at 1c, $400/day at half the band (their pool $400/day, of which $400 on bands nobody is in)
 
 Resting fills in the last 1 settled weeks of each series, held to settlement (before rewards and the fee rebate):
   transit-the-strait-of-hormuz 1 weeks, taker volume $ 18,118: 123 resting wallets, the largest 25%, largest three 46% of resting dollars; makers' result $ -3,005 = $-3,005 a week; 42 of 123 wallets ahead; the three largest made $-2,125
