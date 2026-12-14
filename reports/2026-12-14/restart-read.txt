@@ -1,0 +1,295 @@
+Follow-up of discovery round 4, 2026-12-14: the reading of the engine stop (idea 48), and the two reward
+screens of round 4 read again on live books (ideas 12 and 46). Screens are not results.
+Scripts: research/screens/restart_books.py (the recording), restart_read.py (the reading),
+reward_first_days.py, ship_rewards.py. Nothing here sends an order.
+
+=== VERDICT ===
+
+Idea 48 is dropped. There was little money in the quotes left from before the stop, and what was clear
+was gone in one to six seconds.
+
+What happened, in UTC, on the 400 markets with the most volume (386 still on the books after the stop):
+  06:03:24  last fill. From the read of 06:04 only cancellations reach the books.
+  06:55:57  one batch of size cuts on 77 books; three small fills in one market at 07:21 to 07:38.
+  07:56:48  orders can be placed and cancelled again. Nothing trades for 714 seconds.
+  08:08:42  matching comes back: 124 fills in the first 20 seconds.
+The announcement gave 08:00 and five minutes before normal trading; makers in fact had 12 minutes to move their quotes.
+At the last read before matching 106 of 386 books were exactly as frozen and 290 had the same best prices.
+
+Is the money real? The best quotes resting at 08:08:36 that the book ten minutes later was through (buy at
+that ask and sell at the later bid, or the reverse, fee paid): 30 quotes worth $276, 16 of them unchanged
+since the stop worth $164. That is hindsight. The same sum at seven ordinary reads later in the hour runs
+from $30 to $387 (median $95), so most of the $276 is ordinary drift, and its largest line ($109, a GPU
+rental bin) was not taken by anyone in the first minute.
+Is it there at $1,000? The clear ones were a cricket match already decided ($82, 258 of 300 shares taken
+one second after the first fill), bins of a tweet count ($16, taken at six seconds) and a few others:
+$93 of the $276 was taken at the quoted price within ten seconds. Takers of the first five seconds made
+$285 on $7,305 paid (+3.9%), of the next fifteen seconds $9, of the next ten minutes +0.7%, and after
+that -0.3%. A program has to be waiting for a second nobody announces.
+Who loses, and would they keep losing? Makers who did not come back in the 12 minutes. A stop like this
+happens a few times a year.
+
+Limits: one stop; best quotes only, read every 20 seconds, so depth behind the best quote and quotes that
+came and went between reads are not counted; the recorder was down from 06:07 to 06:21 inside the stop.
+
+Idea 12 (reward pools on their first days), live books at 08:23: the frozen read holds. New books carry
+$135 inside the band at the median against $493 on books 7 to 21 days old. $1,000 at the best prices is
+paid $7.47 a day against $4.44 in pools of $5 to $20 and $21.2 against $14.1 in pools of $20 to $100; the
+formula's best split of $1,000 pays $420 a day on 32 new markets against $312 on old ones, before the
+48.5% the paper farm kept and before fills. All of it is in games and markets that end within three
+weeks: with more than 21 days left a new market pays $2.50 against $2.90. A paper test has to take games
+and dailies, which the running paper farm leaves out, and that is where fills cost most.
+
+Idea 46 (ship-count books), live books at 08:23 and 09:01: the running week lists $304 then $339 a day
+over 27 markets, with $13,300 to $14,000 resting in band. The rate is not fixed: four rungs with an empty
+band list $40 a day each, two more $40 rungs are thin on one side, and rungs quoted on both sides list
+$5 or $2. One rung (Panama 195+) went from $5 to $40 between the two reads as its bids in band fell from
+$27 to $7. So the exchange raises the rate where the book is thin, and the question is how fast the rate
+falls back once someone fills the band. A read every 15 minutes runs to 15:00 UTC to see it.
+The week that has ended still lists $872 a day on bands nobody is in.
+
+=== OUTPUT: restart_read.py, horizon 600 s ===
+
+reads 05:58:05 to 08:59:44 UTC, 484 reads of 400 markets; horizon 600 s
+last fill before the stop 06:03:24; books quiet from the read of 06:04:00; fills during the stop 3 (in 1 markets); reads in the stop with over 5% of books changed: 06:21:55 (12%), 06:55:57 (19%)
+books change again at the read of 07:56:48; first fill 08:08:42: 714 s in which orders could be placed and cancelled and nothing traded
+at the last read before matching (08:08:36): 106 of 386 books exactly as frozen, 290 with the same best prices; 3 fills in the stop; markets gone from the books during the stop: 13
+fills in the first 20 s of matching: 124; in the next 100 s: 178
+
+QUOTES AT 08:08:36 THAT THE BOOK 600 s LATER IS THROUGH: 30 worth $276; unchanged since the stop 16 worth $164
+  $ 108.8 b300-average-rental-price-in-december-2026-above-1 sell 0.09 x 3,628 -> 0.06 frozen | taken in 10 s 0, in 60 s 0
+  $  82.3 crint-npl-can-2026-12-13                           buy  0.69 x 300 -> 0.975 placed after the books came back | taken in 10 s 258, in 60 s 258, first 1 s
+  $  21.5 b300-average-rental-price-in-january-2027-above-12 sell 0.23 x 1,075 -> 0.21 frozen | taken in 10 s 0, in 60 s 0
+  $  10.8 elon-musk-of-tweets-december-8-december-15-2026-26 sell 0.09 x 200 -> 0.035 placed after the books came back | taken in 10 s 200, in 60 s 200, first 6 s
+  $  10.7 bitcoin-above-48k-on-december-14-2026              sell 0.31 x 138 -> 0.23 placed after the books came back | taken in 10 s 0, in 60 s 0
+  $   9.4 itf-inui1-minaka1-2026-12-14                       buy  0.82 x 55 -> 0.999 frozen | taken in 10 s 0, in 60 s 0
+  $   5.4 us-announces-end-of-iranian-blockade-by-february-2 buy  0.28 x 540 -> 0.29 frozen | taken in 10 s 540, in 60 s 540, first 1 s
+  $   5.2 ethereum-above-1500-on-december-14-2026            sell 0.36 x 294 -> 0.34 placed after the books came back | taken in 10 s 0, in 60 s 0, first 63 s
+  $   4.2 b300-average-rental-price-in-january-2027-above-11 sell 0.33 x 422 -> 0.32 frozen | taken in 10 s 0, in 60 s 0, first 190 s
+  $   2.3 elon-musk-of-tweets-december-8-december-15-2026-32 buy  0.19 x 127 -> 0.21 frozen | taken in 10 s 127, in 60 s 127, first 6 s
+  $   2.2 elon-musk-of-tweets-december-8-december-15-2026-30 buy  0.33 x 45 -> 0.38 frozen | taken in 10 s 44, in 60 s 44, first 6 s
+  $   2.0 h100-average-rental-price-in-january-2027-above-2p sell 0.46 x 200 -> 0.45 frozen | taken in 10 s 0, in 60 s 0, first 64 s
+  $   1.9 h100-average-rental-price-in-september-2027-above- sell 0.52 x 191 -> 0.51 frozen | taken in 10 s 0, in 60 s 0
+  $   1.5 h100-average-rental-price-in-february-2027-above-2 sell 0.72 x 148 -> 0.71 frozen | taken in 10 s 0, in 60 s 0
+  $   1.2 elon-musk-of-tweets-december-12-december-14-2026-9 buy  0.24 x 44 -> 0.27 placed after the books came back | taken in 10 s 20, in 60 s 20, first 0 s
+  $   1.1 will-dr-seuss-the-grinch-be-the-top-us-netflix-mov buy  0.95 x 55 -> 0.971 frozen | taken in 10 s 0, in 60 s 0
+  $   1.1 will-nicols-maduro-be-the-leader-of-venezuela-end- sell 0.937 x 201 -> 0.931 frozen | taken in 10 s 0, in 60 s 0, first 1134 s
+  of the $276, taken at that price within 10 s of the first fill: $93
+
+THE SAME SUM AT LATER READS (ordinary drift on the same horizon)
+  08:13:48: 12 quotes worth $95
+  08:19:01: 18 quotes worth $118
+  08:24:15: 16 quotes worth $201
+  08:29:27: 12 quotes worth $387
+  08:34:41: 9 quotes worth $30
+  08:39:54: 4 quotes worth $84
+  08:45:07: 6 quotes worth $36
+
+TAKERS' RESULT BY TIME AFTER THE FIRST FILL (marked at the midpoint 600 s later, fee paid)
+     0-   5 s:   54 fills, $    7,305 paid, result $   285.0 (+3.9%)
+     5-  20 s:   69 fills, $    5,470 paid, result $     9.1 (+0.2%)
+    20- 120 s:  178 fills, $   29,547 paid, result $   214.0 (+0.7%)
+   120- 600 s:  427 fills, $   58,501 paid, result $   426.9 (+0.7%)
+   600-1800 s:  848 fills, $   80,232 paid, result $  -226.9 (-0.3%)
+  before the stop, marked 120 s later (the recording has no longer horizon there): 155 fills, $17,382 paid, result $-204.8
+
+=== OUTPUT: reward_first_days.py, live books 08:23 UTC ===
+
+96907 markets on the reward list; with a reward running today and 0-3 or 7-21 days old: 3389
+accept orders and not closed: 3389 (dropped 0)
+books read 08:23:20Z to 08:23:24Z on 2026-12-14; the books' own timestamps run 06:16:27Z to 08:23:24Z, median 08:23:00Z
+
+new 0-3d                            1426 markets  pool $  13,787/day  no two-sided book  800  $ inside band: median       135 (quartiles 75 - 269)  pay per $1,000 a day: median   2.92 (quartiles 0.95 - 8.83), others one maker 2.93  pool / $1,000 resting  19.01
+old 7-21d                           1963 markets  pool $  26,321/day  no two-sided book  945  $ inside band: median       493 (quartiles 166 - 1,655)  pay per $1,000 a day: median   2.70 (quartiles 0.94 - 5.33), others one maker 2.79  pool / $1,000 resting   2.76
+  of new: first day (0-1d)           546 markets  pool $   5,645/day  no two-sided book  415  $ inside band: median        78 (quartiles 56 - 182)  pay per $1,000 a day: median   3.84 (quartiles 1.40 - 7.68), others one maker 3.89  pool / $1,000 resting  26.86
+  of new: 1-3d                       880 markets  pool $   8,142/day  no two-sided book  385  $ inside band: median       146 (quartiles 85 - 278)  pay per $1,000 a day: median   2.84 (quartiles 0.94 - 9.30), others one maker 2.86  pool / $1,000 resting  18.08
+
+by reward size ($ a day):
+  $0-5  new 0-3d                     588 markets  pool $     914/day  no two-sided book  252  $ inside band: median       111 (quartiles 58 - 204)  pay per $1,000 a day: median   0.95 (quartiles 0.92 - 1.80), others one maker 0.96  pool / $1,000 resting   5.83
+  $0-5  old 7-21d                   1216 markets  pool $   2,029/day  no two-sided book  686  $ inside band: median       279 (quartiles 110 - 656)  pay per $1,000 a day: median   0.95 (quartiles 0.79 - 1.83), others one maker 0.96  pool / $1,000 resting   2.87
+  $5-20  new 0-3d                    636 markets  pool $   6,592/day  no two-sided book  438  $ inside band: median       137 (quartiles 88 - 279)  pay per $1,000 a day: median   7.47 (quartiles 5.10 - 10.30), others one maker 7.58  pool / $1,000 resting  26.33
+  $5-20  old 7-21d                   430 markets  pool $   3,155/day  no two-sided book  183  $ inside band: median       557 (quartiles 230 - 2,177)  pay per $1,000 a day: median   4.44 (quartiles 3.08 - 5.34), others one maker 4.52  pool / $1,000 resting   3.32
+  $20-100  new 0-3d                  196 markets  pool $   5,629/day  no two-sided book  107  $ inside band: median       225 (quartiles 133 - 470)  pay per $1,000 a day: median  21.22 (quartiles 19.07 - 24.34), others one maker 21.92  pool / $1,000 resting  22.39
+  $20-100  old 7-21d                 244 markets  pool $   8,010/day  no two-sided book   76  $ inside band: median       959 (quartiles 529 - 3,030)  pay per $1,000 a day: median  14.07 (quartiles 10.13 - 21.37), others one maker 15.58  pool / $1,000 resting   5.64
+  $100-1e+09  new 0-3d                 6 markets  pool $     652/day  no two-sided book    3  $ inside band: median       775 (quartiles 97 - 1,693)  pay per $1,000 a day: median  59.25 (quartiles 44.14 - 94.22), others one maker 59.25  pool / $1,000 resting 116.95
+  $100-1e+09  old 7-21d               73 markets  pool $  13,126/day  no two-sided book    0  $ inside band: median    26,792 (quartiles 9,149 - 126,708)  pay per $1,000 a day: median  11.47 (quartiles 3.66 - 23.85), others one maker 14.23  pool / $1,000 resting   2.24
+
+only markets with more than 21 days left to run (takes out games and dailies, which are all young):
+  new 0-3d                           261 markets  pool $   1,918/day  no two-sided book  127  $ inside band: median       277 (quartiles 50 - 957)  pay per $1,000 a day: median   2.50 (quartiles 0.88 - 6.07), others one maker 2.50  pool / $1,000 resting   6.71
+  old 7-21d                         1314 markets  pool $  20,830/day  no two-sided book  488  $ inside band: median       586 (quartiles 193 - 2,027)  pay per $1,000 a day: median   2.90 (quartiles 0.96 - 6.13), others one maker 3.00  pool / $1,000 resting   2.51
+  $0-5  new 0-3d                     131 markets  pool $     209/day  no two-sided book   42  $ inside band: median       140 (quartiles 45 - 873)  pay per $1,000 a day: median   0.95 (quartiles 0.73 - 2.50), others one maker 0.96  pool / $1,000 resting   2.84
+  $0-5  old 7-21d                    761 markets  pool $   1,407/day  no two-sided book  360  $ inside band: median       296 (quartiles 113 - 771)  pay per $1,000 a day: median   0.96 (quartiles 0.77 - 2.06), others one maker 0.97  pool / $1,000 resting   2.73
+  $5-20  new 0-3d                    112 markets  pool $   1,148/day  no two-sided book   80  $ inside band: median       296 (quartiles 114 - 646)  pay per $1,000 a day: median   7.94 (quartiles 6.07 - 9.96), others one maker 7.94  pool / $1,000 resting  25.03
+  $5-20  old 7-21d                   310 markets  pool $   2,402/day  no two-sided book   99  $ inside band: median       588 (quartiles 241 - 2,244)  pay per $1,000 a day: median   4.34 (quartiles 3.01 - 5.34), others one maker 4.49  pool / $1,000 resting   3.58
+  $20-100  new 0-3d                   17 markets  pool $     461/day  no two-sided book    5  $ inside band: median     3,708 (quartiles 1,034 - 6,141)  pay per $1,000 a day: median  10.25 (quartiles 6.14 - 22.50), others one maker 11.67  pool / $1,000 resting   4.77
+  $20-100  old 7-21d                 179 markets  pool $   5,570/day  no two-sided book   29  $ inside band: median     1,093 (quartiles 645 - 3,178)  pay per $1,000 a day: median  13.35 (quartiles 8.88 - 20.07), others one maker 14.41  pool / $1,000 resting   5.15
+  $100-1e+09  new 0-3d                 1 markets  pool $     100/day  no two-sided book    0  $ inside band: median     1,693 (quartiles 1,693 - 1,693)  pay per $1,000 a day: median  44.14 (quartiles 44.14 - 44.14), others one maker 46.42  pool / $1,000 resting  59.07
+  $100-1e+09  old 7-21d               64 markets  pool $  11,452/day  no two-sided book    0  $ inside band: median    78,369 (quartiles 10,321 - 135,472)  pay per $1,000 a day: median  10.53 (quartiles 3.62 - 21.33), others one maker 12.30  pool / $1,000 resting   2.01
+
+only old markets whose reward itself started in the last 3 days (an old market, a new pool):
+  old 7-21d, reward 0-3d old         798 markets  pool $   9,168/day  no two-sided book  317  $ inside band: median       404 (quartiles 153 - 857)  pay per $1,000 a day: median   2.51 (quartiles 0.95 - 6.17), others one maker 2.73  pool / $1,000 resting   6.29
+  old 7-21d, reward older           1165 markets  pool $  17,153/day  no two-sided book  628  $ inside band: median       688 (quartiles 183 - 3,134)  pay per $1,000 a day: median   2.83 (quartiles 0.94 - 4.89), others one maker 2.87  pool / $1,000 resting   2.28
+
+new rewarded markets still live: 546 created in the last day (pool $5,645), 475 a day over three days (pool $4,596 a day of new pools); pool size median $6, 90th percentile $22, largest $140; with more than 21 days left: 261; with a taker fee: 1426
+
+$1,000 split in minimum-size quotes at the best prices, wherever the formula pays most per dollar:
+  new 0-3d                            32 markets, paid $ 420.43 a day by the formula; those markets traded $48,267 in 24h.  Pools on markets with no two-sided qualifying book: $8,534 a day over 800 markets
+  old 7-21d                           17 markets, paid $ 312.13 a day by the formula; those markets traded $115,545 in 24h.  Pools on markets with no two-sided qualifying book: $5,100 a day over 945 markets
+  new 0-3d, more than 21 days left    15 markets, paid $ 100.98 a day by the formula; those markets traded $18,477 in 24h.  Pools on markets with no two-sided qualifying book: $1,038 a day over 127 markets
+  old 7-21d, more than 21 days left   18 markets, paid $ 264.03 a day by the formula; those markets traded $63,343 in 24h.  Pools on markets with no two-sided qualifying book: $2,419 a day over 488 markets
+
+=== OUTPUT: ship_rewards.py (one settled week for the tape), live books 08:23 UTC ===
+
+Books read 2026-12-14 08:23 UTC. 51 rewarded markets, pool $1,176 a day. Ours: $50 a side, so $1000 holds 10 markets.
+market                                       $/day  min  band    bid    ask $bids in band $asks in band share@1c share@half $/day@1c $/day@half
+-strait-of-hormuz-week-of-december-7 8+         40   20  6.5c  0.018  0.998             0             0     100%       100%     40.0       40.0
+-strait-of-hormuz-week-of-december-7 10+        40   20  6.5c  0.010  0.985             0             0     100%       100%     40.0       40.0
+-strait-of-hormuz-week-of-december-7 12+        40   20  6.5c  0.014  0.980             0             0     100%       100%     40.0       40.0
+-strait-of-hormuz-week-of-december-7 14+        10   50  6.5c  0.610  0.910             0             0     100%       100%     10.0       10.0
+-strait-of-hormuz-week-of-december-7 16+        40   20  6.5c  0.410  0.750             0             0     100%       100%     40.0       40.0
+-strait-of-hormuz-week-of-december-7 18+        20   50  6.5c  0.430  0.730             0             0     100%       100%     20.0       20.0
+strait-of-hormuz-week-of-december-14 14+         5   20  6.5c  0.790  0.850           391           193      33%        15%      1.6        0.7
+strait-of-hormuz-week-of-december-14 16+         5   20  6.5c  0.670  0.710            94           146      45%        23%      2.3        1.2
+strait-of-hormuz-week-of-december-14 18+         5   20  6.5c  0.530  0.610           223           188      71%        48%      3.6        2.4
+strait-of-hormuz-week-of-december-14 20+        40   20  6.5c  0.270  0.610             0             0     100%       100%     40.0       40.0
+strait-of-hormuz-week-of-december-14 22+         5   20  6.5c  0.260  0.310             9           114      80%        59%      4.0        2.9
+strait-of-hormuz-week-of-december-14 24+         5   20  6.5c  0.140  0.180            55           396      24%        10%      1.2        0.5
+-el-mandeb-strait-week-of-december-7 175+       40   20  6.5c  0.340  0.860             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 180+       40   20  6.5c  0.400  0.700             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 185+       40   20  6.5c  0.170  0.680             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 190+       40   20  6.5c  0.040  0.260             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 195+       40   20  6.5c  0.020  0.810             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 200+        2   20  6.5c  0.020  0.150             6           238     100%       100%      2.0        2.0
+el-mandeb-strait-week-of-december-14 180+        5   20  6.5c  0.690  0.780            98            31      86%        70%      4.3        3.5
+el-mandeb-strait-week-of-december-14 185+        5   20  6.5c  0.560  0.650            41            42     100%       100%      5.0        5.0
+el-mandeb-strait-week-of-december-14 190+       40   20  6.5c  0.310  0.520             0             0     100%       100%     40.0       40.0
+el-mandeb-strait-week-of-december-14 195+        5   20  6.5c  0.330  0.350            26            80      70%        46%      3.5        2.3
+el-mandeb-strait-week-of-december-14 200+        5   20  6.5c  0.220  0.260             9            87      75%        52%      3.8        2.6
+el-mandeb-strait-week-of-december-14 205+        5   20  6.5c  0.110  0.170            61            89      65%        40%      3.2        2.0
+gh-the-suez-canal-week-of-december-7 300+       40   20  6.5c  0.140  0.910             0             0     100%       100%     40.0       40.0
+gh-the-suez-canal-week-of-december-7 310+       40   20  6.5c  0.010  0.830             0             0     100%       100%     40.0       40.0
+gh-the-suez-canal-week-of-december-7 320+       40   20  6.5c  0.050  0.730             0             0     100%       100%     40.0       40.0
+gh-the-suez-canal-week-of-december-7 330+       40   20  6.5c  0.130  0.400             0             0     100%       100%     40.0       40.0
+gh-the-suez-canal-week-of-december-7 340+       40   20  6.5c  0.012  0.502             0             0     100%       100%     40.0       40.0
+h-the-suez-canal-week-of-december-14 300+       40   20  6.5c  0.740  0.960             0             0     100%       100%     40.0       40.0
+h-the-suez-canal-week-of-december-14 310+        5   20  6.5c  0.720  0.780           204            39      54%        30%      2.7        1.5
+h-the-suez-canal-week-of-december-14 320+        5   20  6.5c  0.420  0.530         1,285             9      99%        98%      5.0        4.9
+h-the-suez-canal-week-of-december-14 330+        5   20  6.5c  0.210  0.280            28            98      70%        46%      3.5        2.3
+h-the-suez-canal-week-of-december-14 340+        2   20  6.5c  0.020  0.080             3            25     100%       100%      2.0        2.0
+-the-panama-canal-week-of-december-7 185+       40   20  6.5c  0.242  0.990             0             0     100%       100%     40.0       40.0
+-the-panama-canal-week-of-december-7 190+       40   20  6.5c  0.640  0.970             0             0     100%       100%     40.0       40.0
+-the-panama-canal-week-of-december-7 195+       40   20  6.5c  0.030  0.560             0             0     100%       100%     40.0       40.0
+the-panama-canal-week-of-december-14 185+        5   20  6.5c  0.860  0.910           209            49      45%        23%      2.3        1.1
+the-panama-canal-week-of-december-14 190+        5   20  6.5c  0.600  0.680            36            13      93%        84%      4.7        4.2
+the-panama-canal-week-of-december-14 195+        5   20  6.5c  0.360  0.400            27           128      62%        37%      3.1        1.9
+the-panama-canal-week-of-december-14 200+        5   20  6.5c  0.090  0.130            62           468      19%         8%      1.0        0.4
+he-malacca-strait-week-of-december-7 1450+      40   20  6.5c  0.310  0.980             0             0     100%       100%     40.0       40.0
+he-malacca-strait-week-of-december-7 1500+      40   20  6.5c  0.490  0.960             0             0     100%       100%     40.0       40.0
+he-malacca-strait-week-of-december-7 1550+      40   20  6.5c  0.260  0.860             0             0     100%       100%     40.0       40.0
+he-malacca-strait-week-of-december-7 1600+      40   20  6.5c  0.020  0.440             0             0     100%       100%     40.0       40.0
+e-malacca-strait-week-of-december-14 1400+      40   20  6.5c  0.971  0.985         7,190            25       1%         0%      0.4        0.1
+e-malacca-strait-week-of-december-14 1450+       5   20  6.5c  0.858  0.920           470            46      26%        11%      1.3        0.6
+e-malacca-strait-week-of-december-14 1500+       5   20  6.5c  0.190  0.680             0             0     100%       100%      5.0        5.0
+e-malacca-strait-week-of-december-14 1550+      40   20  6.5c  0.140  0.670             0             0     100%       100%     40.0       40.0
+e-malacca-strait-week-of-december-14 1600+       5   20  6.5c  0.130  0.170            30           187      36%        17%      1.8        0.9
+e-malacca-strait-week-of-december-14 1650+       2   20  6.5c  0.053  0.061            30           218      21%         9%      0.4        0.2
+
+By series and phase (one snapshot):
+  transit-the-strait-of-hormuz week running               6 markets, pool $  65/day; resting in band $   772 bids, $ 1,036 asks; $50 a side in every one: $   53/day at 1c, $   48/day at half the band
+  y-total-bab-el-mandeb-strait week running               6 markets, pool $  65/day; resting in band $   235 bids, $   329 asks; $50 a side in every one: $   60/day at 1c, $   55/day at half the band
+  weekly-total-malacca-strait  week running               6 markets, pool $  97/day; resting in band $ 7,721 bids, $   477 asks; $50 a side in every one: $   49/day at 1c, $   47/day at half the band
+  weekly-total-panama-canal    week running               4 markets, pool $  20/day; resting in band $   333 bids, $   657 asks; $50 a side in every one: $   11/day at 1c, $    8/day at half the band
+  weekly-total-suez-canal      week running               5 markets, pool $  57/day; resting in band $ 1,520 bids, $   172 asks; $50 a side in every one: $   53/day at 1c, $   51/day at half the band
+  transit-the-strait-of-hormuz week over, count not out   6 markets, pool $ 190/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  190/day at 1c, $  190/day at half the band
+  y-total-bab-el-mandeb-strait week over, count not out   6 markets, pool $ 202/day; resting in band $     6 bids, $   238 asks; $50 a side in every one: $  202/day at 1c, $  202/day at half the band
+  weekly-total-malacca-strait  week over, count not out   4 markets, pool $ 160/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  160/day at 1c, $  160/day at half the band
+  weekly-total-panama-canal    week over, count not out   3 markets, pool $ 120/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  120/day at 1c, $  120/day at half the band
+  weekly-total-suez-canal      week over, count not out   5 markets, pool $ 200/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  200/day at 1c, $  200/day at half the band
+  ALL, week running              27 markets, pool $304/day; resting in band $10,582 bids, $2,670 asks; a $1000 account in the 10 that pay most: $188/day at 1c, $186/day at half the band (their pool $190/day, of which $165 on bands nobody is in)
+  ALL, week over, count not out  24 markets, pool $872/day; resting in band $6 bids, $238 asks; a $1000 account in the 10 that pay most: $400/day at 1c, $400/day at half the band (their pool $400/day, of which $400 on bands nobody is in)
+
+Resting fills in the last 1 settled weeks of each series, held to settlement (before rewards and the fee rebate):
+  transit-the-strait-of-hormuz 1 weeks, taker volume $ 18,118: 123 resting wallets, the largest 25%, largest three 46% of resting dollars; makers' result $ -3,005 = $-3,005 a week; 42 of 123 wallets ahead; the three largest made $-2,125
+  y-total-bab-el-mandeb-strait 1 weeks, taker volume $ 12,562:  96 resting wallets, the largest 16%, largest three 35% of resting dollars; makers' result $ +2,661 = $+2,661 a week; 54 of 96 wallets ahead; the three largest made $+1,403
+  weekly-total-suez-canal      1 weeks, taker volume $ 10,773: 112 resting wallets, the largest 10%, largest three 24% of resting dollars; makers' result $ +1,245 = $+1,245 a week; 59 of 112 wallets ahead; the three largest made $+1,092
+  weekly-total-panama-canal    1 weeks, taker volume $  6,225:  88 resting wallets, the largest 14%, largest three 31% of resting dollars; makers' result $    +11 = $   +11 a week; 33 of 88 wallets ahead; the three largest made $+166
+  weekly-total-malacca-strait  1 weeks, taker volume $  4,774:  75 resting wallets, the largest 7%, largest three 20% of resting dollars; makers' result $   -346 = $  -346 a week; 29 of 75 wallets ahead; the three largest made $-39
+  ALL five series: 215 distinct resting wallets; the largest 17%, the largest three 34%, the largest ten 57% of resting dollars; makers' result $+566 over 1 weeks = $+81 a day
+
+=== OUTPUT: ship_rewards.py, live books 09:01 UTC ===
+
+Books read 2026-12-14 09:01 UTC. 51 rewarded markets, pool $1,211 a day. Ours: $50 a side, so $1000 holds 10 markets.
+market                                       $/day  min  band    bid    ask $bids in band $asks in band share@1c share@half $/day@1c $/day@half
+-strait-of-hormuz-week-of-december-7 8+         40   20  6.5c  0.014  0.999             0             0     100%       100%     40.0       40.0
+-strait-of-hormuz-week-of-december-7 10+        40   20  6.5c  0.011  0.985             0             0     100%       100%     40.0       40.0
+-strait-of-hormuz-week-of-december-7 12+        40   20  6.5c  0.016  0.979             0             0     100%       100%     40.0       40.0
+-strait-of-hormuz-week-of-december-7 14+        10   50  6.5c  0.760  0.940             0             0     100%       100%     10.0       10.0
+-strait-of-hormuz-week-of-december-7 16+        40   20  6.5c  0.420  0.750             0             0     100%       100%     40.0       40.0
+-strait-of-hormuz-week-of-december-7 18+        20   50  6.5c  0.430  0.750             0             0     100%       100%     20.0       20.0
+strait-of-hormuz-week-of-december-14 14+         5   20  6.5c  0.790  0.850           344            55      65%        40%      3.2        2.0
+strait-of-hormuz-week-of-december-14 16+         5   20  6.5c  0.670  0.710           354           174      22%         9%      1.1        0.5
+strait-of-hormuz-week-of-december-14 18+         5   20  6.5c  0.550  0.590           127           197      44%        22%      2.2        1.1
+strait-of-hormuz-week-of-december-14 20+        40   20  6.5c  0.270  0.600             0             0     100%       100%     40.0       40.0
+strait-of-hormuz-week-of-december-14 22+         5   20  6.5c  0.260  0.290            21            57      54%        30%      2.7        1.5
+strait-of-hormuz-week-of-december-14 24+         5   20  6.5c  0.130  0.180            28           420      34%        16%      1.7        0.8
+-el-mandeb-strait-week-of-december-7 175+       40   20  6.5c  0.340  0.870             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 180+       40   20  6.5c  0.060  0.700             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 185+       40   20  6.5c  0.170  0.680             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 190+       40   20  6.5c  0.040  0.260             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 195+       40   20  6.5c  0.020  0.250             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 200+        2   20  6.5c  0.020  0.150             6           238     100%       100%      2.0        2.0
+el-mandeb-strait-week-of-december-14 180+        5   20  6.5c  0.700  0.780           111            17      89%        74%      4.4        3.7
+el-mandeb-strait-week-of-december-14 185+        5   20  6.5c  0.560  0.650            38            42     100%       100%      5.0        5.0
+el-mandeb-strait-week-of-december-14 190+       40   20  6.5c  0.310  0.500             0             0     100%       100%     40.0       40.0
+el-mandeb-strait-week-of-december-14 195+        5   20  6.5c  0.310  0.370            12           242      83%        63%      4.1        3.2
+el-mandeb-strait-week-of-december-14 200+        5   20  6.5c  0.210  0.260            25           102      55%        30%      2.7        1.5
+el-mandeb-strait-week-of-december-14 205+        5   20  6.5c  0.110  0.170            27            88      65%        40%      3.3        2.0
+gh-the-suez-canal-week-of-december-7 300+       40   20  6.5c  0.130  0.910             0             0     100%       100%     40.0       40.0
+gh-the-suez-canal-week-of-december-7 310+       40   20  6.5c  0.010  0.820             0             0     100%       100%     40.0       40.0
+gh-the-suez-canal-week-of-december-7 320+       40   20  6.5c  0.050  0.670             0             0     100%       100%     40.0       40.0
+gh-the-suez-canal-week-of-december-7 330+       40   20  6.5c  0.130  0.400             0             0     100%       100%     40.0       40.0
+gh-the-suez-canal-week-of-december-7 340+       40   20  6.5c  0.011  0.470             0             0     100%       100%     40.0       40.0
+h-the-suez-canal-week-of-december-14 300+       40   20  6.5c  0.740  0.930             0             0     100%       100%     40.0       40.0
+h-the-suez-canal-week-of-december-14 310+        5   20  6.5c  0.720  0.780           285            35      54%        30%      2.7        1.5
+h-the-suez-canal-week-of-december-14 320+        5   20  6.5c  0.420  0.530         1,285             9      99%        98%      5.0        4.9
+h-the-suez-canal-week-of-december-14 330+        5   20  6.5c  0.210  0.280            28           102      68%        43%      3.4        2.1
+h-the-suez-canal-week-of-december-14 340+        2   20  6.5c  0.040  0.080            21           254      40%        19%      0.8        0.4
+-the-panama-canal-week-of-december-7 185+       40   20  6.5c  0.242  0.990             0             0     100%       100%     40.0       40.0
+-the-panama-canal-week-of-december-7 190+       40   20  6.5c  0.640  0.970             0             0     100%       100%     40.0       40.0
+-the-panama-canal-week-of-december-7 195+       40   20  6.5c  0.040  0.560             0             0     100%       100%     40.0       40.0
+the-panama-canal-week-of-december-14 185+        5   20  6.5c  0.860  0.910           136            37      45%        23%      2.3        1.1
+the-panama-canal-week-of-december-14 190+        5   20  6.5c  0.600  0.660           103            14      83%        64%      4.2        3.2
+the-panama-canal-week-of-december-14 195+       40   20  6.5c  0.330  0.400             7           144      93%        83%     37.2       33.2
+the-panama-canal-week-of-december-14 200+        5   20  6.5c  0.090  0.130            66           526      18%         7%      0.9        0.4
+he-malacca-strait-week-of-december-7 1450+      40   20  6.5c  0.380  0.980             0             0     100%       100%     40.0       40.0
+he-malacca-strait-week-of-december-7 1500+      40   20  6.5c  0.490  0.960             0             0     100%       100%     40.0       40.0
+he-malacca-strait-week-of-december-7 1550+      40   20  6.5c  0.280  0.850             0             0     100%       100%     40.0       40.0
+he-malacca-strait-week-of-december-7 1600+      40   20  6.5c  0.020  0.440             0             0     100%       100%     40.0       40.0
+e-malacca-strait-week-of-december-14 1400+      40   20  6.5c  0.971  0.985         7,369            31       1%         0%      0.3        0.1
+e-malacca-strait-week-of-december-14 1450+       5   20  6.5c  0.858  0.920           447            48      27%        12%      1.3        0.6
+e-malacca-strait-week-of-december-14 1500+       5   20  6.5c  0.630  0.680            13            58      88%        73%      4.4        3.6
+e-malacca-strait-week-of-december-14 1550+      40   20  6.5c  0.140  0.670             0             0     100%       100%     40.0       40.0
+e-malacca-strait-week-of-december-14 1600+       5   20  6.5c  0.130  0.170            20           216      37%        17%      1.8        0.9
+e-malacca-strait-week-of-december-14 1650+       2   20  6.5c  0.053  0.061            28           227      20%         8%      0.4        0.2
+
+By series and phase (one snapshot):
+  transit-the-strait-of-hormuz week running               6 markets, pool $  65/day; resting in band $   874 bids, $   903 asks; $50 a side in every one: $   51/day at 1c, $   46/day at half the band
+  y-total-bab-el-mandeb-strait week running               6 markets, pool $  65/day; resting in band $   214 bids, $   492 asks; $50 a side in every one: $   60/day at 1c, $   55/day at half the band
+  weekly-total-malacca-strait  week running               6 markets, pool $  97/day; resting in band $ 7,876 bids, $   580 asks; $50 a side in every one: $   48/day at 1c, $   45/day at half the band
+  weekly-total-panama-canal    week running               4 markets, pool $  55/day; resting in band $   311 bids, $   721 asks; $50 a side in every one: $   45/day at 1c, $   38/day at half the band
+  weekly-total-suez-canal      week running               5 markets, pool $  57/day; resting in band $ 1,619 bids, $   400 asks; $50 a side in every one: $   52/day at 1c, $   49/day at half the band
+  transit-the-strait-of-hormuz week over, count not out   6 markets, pool $ 190/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  190/day at 1c, $  190/day at half the band
+  y-total-bab-el-mandeb-strait week over, count not out   6 markets, pool $ 202/day; resting in band $     6 bids, $   238 asks; $50 a side in every one: $  202/day at 1c, $  202/day at half the band
+  weekly-total-malacca-strait  week over, count not out   4 markets, pool $ 160/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  160/day at 1c, $  160/day at half the band
+  weekly-total-panama-canal    week over, count not out   3 markets, pool $ 120/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  120/day at 1c, $  120/day at half the band
+  weekly-total-suez-canal      week over, count not out   5 markets, pool $ 200/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  200/day at 1c, $  200/day at half the band
+  ALL, week running              27 markets, pool $339/day; resting in band $10,894 bids, $3,096 asks; a $1000 account in the 10 that pay most: $220/day at 1c, $214/day at half the band (their pool $225/day, of which $160 on bands nobody is in)
+  ALL, week over, count not out  24 markets, pool $872/day; resting in band $6 bids, $238 asks; a $1000 account in the 10 that pay most: $400/day at 1c, $400/day at half the band (their pool $400/day, of which $400 on bands nobody is in)
+
+Resting fills in the last 1 settled weeks of each series, held to settlement (before rewards and the fee rebate):
+  transit-the-strait-of-hormuz 1 weeks, taker volume $ 18,118: 123 resting wallets, the largest 25%, largest three 46% of resting dollars; makers' result $ -3,005 = $-3,005 a week; 42 of 123 wallets ahead; the three largest made $-2,125
+  y-total-bab-el-mandeb-strait 1 weeks, taker volume $ 12,562:  96 resting wallets, the largest 16%, largest three 35% of resting dollars; makers' result $ +2,661 = $+2,661 a week; 54 of 96 wallets ahead; the three largest made $+1,403
+  weekly-total-suez-canal      1 weeks, taker volume $ 10,773: 112 resting wallets, the largest 10%, largest three 24% of resting dollars; makers' result $ +1,245 = $+1,245 a week; 59 of 112 wallets ahead; the three largest made $+1,092
+  weekly-total-panama-canal    1 weeks, taker volume $  6,225:  88 resting wallets, the largest 14%, largest three 31% of resting dollars; makers' result $    +11 = $   +11 a week; 33 of 88 wallets ahead; the three largest made $+166
+  weekly-total-malacca-strait  1 weeks, taker volume $  4,774:  75 resting wallets, the largest 7%, largest three 20% of resting dollars; makers' result $   -346 = $  -346 a week; 29 of 75 wallets ahead; the three largest made $-39
+  ALL five series: 215 distinct resting wallets; the largest 17%, the largest three 34%, the largest ten 57% of resting dollars; makers' result $+566 over 1 weeks = $+81 a day

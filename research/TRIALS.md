@@ -28,7 +28,7 @@ Everything that has been tested, including what failed. The more things are trie
 
 **Tally at 2026-12-11, later: 41 directions. `close1`, trial 40 on paper, runs since 07:11 Shanghai time; its trial `close1-w1` ends on 2026-12-25.**
 
-**Tally at 2026-12-14: 42 directions run, one planned. Round 4 screened nine ideas (idea 57 alone in about 45 cells) and ran trial 42, which failed. Trial 43 is planned with its plan committed. Nothing new clears the bar. In paper: `close1`, `risk1`, `stop1`, `farm2`; live: `opt1`.**
+**Tally at 2026-12-14: 42 directions run, one planned. Round 4 screened ten ideas (idea 57 alone in about 45 cells; idea 48 on the recording of the engine stop) and ran trial 42, which failed. Trial 43 is planned with its plan committed. Nothing new clears the bar. In paper: `close1`, `risk1`, `stop1`, `farm2`; live: `opt1`.**
 
 | # | Direction | Variants tried | Result | Status |
 |---|---|---|---|---|
