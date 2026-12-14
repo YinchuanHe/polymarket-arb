@@ -39,6 +39,13 @@ Reported with the result, not criteria
   that were right; rows labelled NONE; how many bets a week and how many dollars the fills at the limits
   carried; results apart for notes that clear the book and those that do not, and by category.
 
+Added 2026-12-14 after the feed poll, before any note earlier than 2026-10-15 was read or priced
+  The poll found that the feed shows a note when it is queued ("queuedAt"), a median six seconds before the
+  post ("txTimestamp"), and that a slow post leaves the old book up for as long as 98 seconds. So the result
+  also reports the rule with fills from the second after a note was queued to the second before its post,
+  apart for posts within 20 seconds of the queue and slower ones. Reported, not a criterion; the rule, the
+  reader and the bar above are as written.
+
 What a pass would not show
   That an order of ours finds those fills. The fills are what the fastest takers got. A pass makes the case
   for a paper run that reads the feed and quotes its own delay; it is not a result about money.
