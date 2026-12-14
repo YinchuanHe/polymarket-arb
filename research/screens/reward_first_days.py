@@ -91,4 +91,17 @@ new = [r for r in rows if r["group"] == "new 0-3d"]
 print(f"\nnew rewarded markets still live: {sum(r['age'] <= 1 for r in new)} created in the last day (pool ${sum(r['rate'] for r in new if r['age'] <= 1):,.0f}), {len(new) / 3:.0f} a day over three days (pool ${sum(r['rate'] for r in new) / 3:,.0f} a day of new pools); "
       f"pool size median ${q([r['rate'] for r in new], .5):g}, 90th percentile ${q([r['rate'] for r in new], .9):g}, largest ${max(r['rate'] for r in new):g}; "
       f"with more than 21 days left: {sum((r['left'] or 0) > 21 for r in new)}; with a taker fee: {sum(r['fee'] for r in new)}")
+
+def split(g):    # $1,000 over a group: one minimum-size quote at a time where it adds the most pay per dollar
+    held = {}; left = BANK; pay = lambda r, n: r["rate"] * (w := ((r["v"] - r["spread"] / 2) / r["v"]) ** 2 * n) / (w + r["others_hi"]) if n else 0.0
+    while True:
+        opts = [((pay(r, held.get(r["cid"], 0) + r["min"]) - pay(r, held.get(r["cid"], 0))) / r["min"], r) for r in g if not r["empty"] and r["min"] * (1 - r["spread"]) <= left]
+        if not opts: break
+        _, r = max(opts, key=lambda o: o[0]); held[r["cid"]] = held.get(r["cid"], 0) + r["min"]; left -= r["min"] * (1 - r["spread"])
+    by = {r["cid"]: r for r in g}; return len(held), sum(pay(by[c], n) for c, n in held.items()), sum(by[c]["vol24"] for c in held)
+print("\n$1,000 split in minimum-size quotes at the best prices, wherever the formula pays most per dollar:")
+for name, g in (("new 0-3d", new), ("old 7-21d", [r for r in rows if r["group"] == "old 7-21d"]), ("new 0-3d, more than 21 days left", [r for r in new if (r["left"] or 0) > 21]),
+                ("old 7-21d, more than 21 days left", [r for r in rows if r["group"] == "old 7-21d" and (r["left"] or 0) > 21])):
+    k, paid, vol = split(g); empty = [r for r in g if r["empty"]]
+    print(f"  {name:34} {k:3} markets, paid ${paid:7.2f} a day by the formula; those markets traded ${vol:,.0f} in 24h.  Pools on markets with no two-sided qualifying book: ${sum(r['rate'] for r in empty):,.0f} a day over {len(empty)} markets")
 json.dump({"at": NOW.isoformat(), "books_read": READ, "book_stamps": [utc(stamps[0]), utc(stamps[-1])], "rows": rows}, open(OUT + "/reward_first_days.json", "w"))
