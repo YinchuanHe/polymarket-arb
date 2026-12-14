@@ -2,17 +2,17 @@ Trial 42: the favourite in the last 30 seconds of 5-minute Bitcoin markets (idea
 Written 2026-12-14, before any of the data below was pulled.
 
 Where it comes from
-  Round 3 screened what takers paid in the last 90 seconds of 1,500 Bitcoin 5-minute markets (2026-12-04 23:25
-  to 2026-12-10 04:20 UTC), 70 cells of price by time. The four cells for a side bought at 0.90 to 0.98 with
+  Round 3 screened what takers paid in the last 90 seconds of 1,500 Bitcoin 5-minute markets (2026-12-05 00:30
+  to 2026-12-10 05:25 UTC), 70 cells of price by time. The four cells for a side bought at 0.90 to 0.98 with
   30 seconds or less left were all above zero: +3.33c and +1.32c a share at 30 to 15 seconds, +1.05c and +2.16c
   at 15 to 5 seconds (t 0.3 to 2.0). They are the best group of the 70, so they are a lead and not a result.
   This trial runs that group as one rule on days the screen did not use.
 
 Data
   Bitcoin 5-minute "Up or Down" markets (slug btc-updown-5m-<start>) that started
-    A. 2026-11-20 00:00 to 2026-12-04 23:20 UTC, the 15 days before the screen's sample, and
-    B. 2026-12-10 04:25 to 2026-12-14 05:00 UTC, the days after it.
-  About 5,480 markets. Taker trades of each from 60 seconds before the end, from the public trade history
+    A. 2026-11-20 00:00 to 2026-12-05 00:25 UTC, the 15 days before the screen's sample, and
+    B. 2026-12-10 05:30 to 2026-12-14 05:00 UTC, the days after it.
+  About 5,470 markets. Taker trades of each from 60 seconds before the end, from the public trade history
   (research/late_favourite/pull.py). A market is used when it is closed and resolved to 0 or 1.
   The stamp of a trade is in whole seconds and one to two seconds late.
 
