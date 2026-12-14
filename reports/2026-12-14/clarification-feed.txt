@@ -1,0 +1,87 @@
+Idea 50: is a clarification note readable before it is posted? The feed poll and the queue screen, 2026-12-14
+Scripts research/screens/clarification_feed.py and clarification_queue.py. Read requests only.
+
+Verdict
+  A note is not in the feed before its time. It appears when it is queued, about six seconds before the post
+  on chain that clears the book. In those six seconds almost nothing is taken. On the one day in three when
+  posts are slow (over 20 seconds, up to 98) the old book stays up while the text is public and takers do
+  take it, but in 60 days that came to $2.6k for all of them together, in hindsight, $2.2k of it one event.
+  Not a rule of its own. Trial 43 is unchanged; the fills between queue and post are added to what it reports.
+
+What the poll saw (table below)
+  The morning poll saw no new note: none was written between 2026-12-12 23:18 and 2026-12-14 15:20 UTC.
+  The second poll, 15:07 to 17:02 UTC, saw 31.
+  - A note written at 15:26:04 and scheduled for 17:00:00 was in none of the reads, one every ten seconds,
+    for 94 minutes. It was queued at 17:00:09, posted at 17:00:15 and first read at 17:00:18.
+  - 19 of 20 notes scheduled for 16:50:00 were first read at 16:50:04, within four seconds of being queued and
+    1.5 to 5.7 seconds before their posts. So the feed shows a note at "queuedAt", not at "txTimestamp".
+  - One notice went to the nine markets of one event over 62 seconds, but the screen below finds that rare:
+    the median market gets a text in the same second as the first market of its event, the 90th percentile
+    five seconds later.
+  The market of the 17:00 note (a 110,000 to 129,999 viewers band) traded at 0.90 in the minute before. No fill
+  between queue and post. The first fill after the post came 52 seconds later, 496 shares at 0.96, then 0.998.
+
+What the 60 days show (clarification_queue.py on the round 4 sample; output below)
+  274 markets priced 2c to 98c before a post and over 5c away a day later. Queue to post: median 6 seconds
+  (all 16,542 postings: 5th percentile 4.2, 95th 8.0). Over 20 seconds for 668 postings of 30 of the 188 texts,
+  on 20 days.
+  - Public on another market of the event and not yet queued here: $81 of taker fills. Nothing.
+  - Queued here, post within 20 seconds: 254 markets, 14 with a fill, $817 taken, $100 below the one-day
+    midpoint on the side the price went to.
+  - Queued here, post slower than 20 seconds: 18 markets, 16 with a fill, $10,302 taken, $2,564 below the
+    one-day midpoint. $2,191 of it is one note of 2026-10-23 on two markets of one event, where the post
+    took 71 seconds.
+  - The 30 seconds before a text is queued anywhere carry more dollars than the two minutes before ($5.9 a
+    second against $1.2) and 79% of them on the side the price went to. Case by case that is a handful of
+    large fills: two of $19.7k together five seconds before a queue that came 95 seconds after its scheduled
+    time, and a dozen of $1k to $9k a market before notes scheduled more than half an hour after they were
+    written. The poll says the text itself is not out early.
+  What the takers did not take is unknown, since no book history exists. All figures know the side in
+  hindsight and are before fees.
+
+Why it is not a rule of its own
+  Is the money real: the six-second gap is real and the slow posts are real. Is it there at $1,000: $2.6k in
+  58 days for every taker together, four fifths of it one evening, and it needs the side picked from the text
+  inside seconds. Who loses: makers whose quotes stand while the post waits; they lose little because the
+  wait is short on most days.
+  What changes: trial 43 reports, beside its windows after the post, the fills from the second after a note
+  is queued to the second before its post, apart for posts within 20 seconds and slower ones
+  (research/clarifications/PLAN.txt, added before any note earlier than 2026-10-15 was read).
+
+--- research/screens/clarification_feed.py, second poll ---
+poll of Gamma /market-clarifications every 10 seconds, 2026-12-14 15:07 to 17:02 UTC: 100 notes already in the feed at the start, 31 first seen during the poll
+first seen UTC | notes | text starts | written | scheduled | queued | posted on chain | seen after written | seen after queued | seen before (-) or after (+) the post
+15:20:52 | 4 | "We're aware of the dispute on this market. I" | 15:20:42 to 15:20:43 | 15:20:00 | 15:20:45 to 15:20:47 | 15:20:52 to 15:20:54 (2 with no post time) | 9.1 to 9.6 s | 5.5 to 6.6 s | -1.8 to 0.4 s
+15:21:13 | 2 | "We're aware of the dispute on this market. I" | 15:20:44 | 15:20:00 | 15:21:03 to 15:21:04 | none (2 with no post time) | 28.6 to 28.8 s | 8.8 to 9.1 s | no post time
+15:21:54 | 3 | "We're aware of the dispute on this market. I" | 15:20:43 to 15:20:44 | 15:20:00 | 15:21:51 to 15:21:52 | none (3 with no post time) | 70.0 to 70.4 s | 2.0 to 2.6 s | no post time
+16:50:04 | 19 | 'This market refers to the event titled “THE ' | 16:45:44 to 16:46:14 | 16:50:00 | 16:50:00 to 16:50:04 | 16:50:06 to 16:50:10 | 230.7 to 260.5 s | 0.4 to 4.0 s | -5.7 to -1.5 s
+16:50:15 | 1 | 'This market refers to the event titled “THE ' | 16:46:13 | 16:50:00 | 16:50:04 | 16:50:10 | 242.0 s | 10.3 s | 4.5 s
+17:00:18 | 2 | 'Per the rules, "Each stream listed as its ow' | 15:26:04 | 17:00:00 | 17:00:09 | 17:00:15 | 5654.6 to 5654.8 s | 8.9 to 9.6 s | 3.1 s
+seen before the post 20, after it 4, no post time in the feed 7
+
+--- research/screens/clarification_queue.py ---
+markets 274 over 58 days (priced 2c to 98c before the post, over 5c away a day later); left out, text first queued over 600 s before: 2
+queue to post on the same market, whole seconds: median 6, shortest 0, longest 98
+first queue of the text in the event to the queue here, seconds: median 0, 75th 1, 90th 5, longest 51; markets that were not first: 105
+120 to 30 s before the first queue: $   30364 taker dollars in  24 markets, $   1.2 a second |  38% on the side the price went to,  18.8c a share below the 1-day midpoint, $   5046 in all
+       30 s before the first queue: $   48145 taker dollars in  23 markets, $   5.9 a second |  79% on the side the price went to,  16.5c a share below the 1-day midpoint, $   7804 in all
+     the second of the first queue: $     353 taker dollars in   4 markets, $   1.3 a second |  86% on the side the price went to,   6.3c a share below the 1-day midpoint, $     21 in all
+ public elsewhere, not queued here: $      81 taker dollars in   4 markets, $   0.2 a second |  25% on the side the price went to,  24.7c a share below the 1-day midpoint, $      8 in all
+       queued here, not yet posted: $   11119 taker dollars in  28 markets, $   4.7 a second |  75% on the side the price went to,   6.1c a share below the 1-day midpoint, $   2664 in all
+            the second of the post: $     132 taker dollars in   7 markets, $   0.6 a second |  86% on the side the price went to,   7.7c a share below the 1-day midpoint, $     30 in all
+           1 to 5 s after the post: $    3768 taker dollars in  20 markets, $   3.5 a second |  96% on the side the price went to,   9.0c a share below the 1-day midpoint, $    420 in all
+          5 to 30 s after the post: $   29081 taker dollars in  36 markets, $   4.3 a second |  86% on the side the price went to,   4.9c a share below the 1-day midpoint, $   4056 in all
+         30 to 60 s after the post: $   72474 taker dollars in  37 markets, $   8.9 a second |  77% on the side the price went to,   3.9c a share below the 1-day midpoint, $   3761 in all
+queued here, not yet posted, where queue to post took 20 s or less: 254 markets, 14 with a taker fill, $817 taker dollars, $100 below the 1-day midpoint on the side the price went to
+queued here, not yet posted, where queue to post took over 20 s: 18 markets, 16 with a taker fill, $10302 taker dollars, $2564 below the 1-day midpoint on the side the price went to
+largest cases while the text was public and the market not yet posted (hindsight dollars, market, seconds first queue to queue here, queue to post, price before, a day later, book cleared):
+  $  1858  nato-x-russia-military-clash-by-october-31-2026  0 s  71 s  0.285 -> 0.000  True
+  $   333  nato-x-russia-military-clash-by-december-31-2026-244-538-5  0 s  71 s  0.405 -> 0.185  True
+  $   123  will-russia-and-ukraine-hold-any-diplomatic-meeting-by-oct  51 s  78 s  0.660 -> 1.000  True
+  $    89  nato-x-russia-military-clash-by-october-31-2026  24 s  78 s  0.395 -> 0.000  True
+  $    76  will-the-democrats-win-the-vermont-governor-race-in-2026  1 s  98 s  0.224 -> 0.000  True
+  $    71  israel-military-action-against-syria-by-december-31-2026  0 s  6 s  0.280 -> 1.000  True
+  $    52  russia-ukraine-peace-talks-by-december-31-2026-20260609012  1 s  79 s  0.730 -> 1.000  True
+  $    20  russia-ukraine-peace-talks-by-november-30-2026  1 s  81 s  0.665 -> 1.000  True
+  $    14  will-an-ai-lab-announce-another-millennium-prize-solution-  0 s  6 s  0.772 -> 0.590  True
+  $     6  nato-x-russia-military-clash-by-december-31-2026-244-538-5  24 s  76 s  0.485 -> 0.185  True
