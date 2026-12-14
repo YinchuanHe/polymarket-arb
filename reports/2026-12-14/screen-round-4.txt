@@ -1,0 +1,1006 @@
+Discovery funnel, round 4, 2026-12-14. Screens are not results: they decide what earns a backtest.
+Scripts in research/screens/, research/late_favourite/ and research/clarifications/.
+Nine ideas looked at side by side, one backtest run to a plan committed before its data. Nothing passed.
+
+The exchange moved to a new matching engine today, 06:00 to 08:00 UTC. Books read in that window are a frozen
+copy of the book at about 06:04 to 06:11 UTC; each screen says when its books were read. Trade tapes and price
+histories are not affected. CLOB /prices-history answers 410 since 2026-12-11; the scripts read
+data-api.polymarket.com/v2/prices-history instead.
+
+=== VERDICT ===
+
+Nothing of this round goes to paper or to real money.
+The one backtest, the favourite in the last 30 seconds of 5-minute Bitcoin markets (trial 42), came out above
+zero and not told from luck: +1.14c a share on 796 bets, t 1.38, and smaller for a follower two seconds behind.
+One screen earned a backtest whose plan is written and committed before its data: buying the side a
+clarification note favours, 30 to 300 seconds after the note posts (idea 50, trial 43, to run next round).
+The price moves after the post, not before it, so what it pays depends on reading the note in the first minutes.
+One screen is a weak lead: the weekly market on the odds of another market (idea 44) settles on a public
+hourly index that barely moves in its last three days, and takers who bought "it stays in its bin" then made
++30% on $14.6k. It is five weeks, one of which holds nearly all the money, so it needs more weeks first.
+Three reward pools were measured (ideas 12, 46, 52). The GPU pool is real ($13,828 a day) and crowded: makers
+there give back about three quarters of it to takers. The other two wait for books read outside the freeze.
+The sweep added ten ideas to the pool (58 to 67).
+
+Funnel after the round: 24 in the pool (13 unscreened, ten of them new; 9 waiting; 2 to backtest),
+2 in backtest (25, 50), 4 on paper (close1, risk1, stop1, farm2), 1 live (opt1).
+
+=== BACKTEST (plan written before the data) ===
+
+Trial 42. The favourite in the last 30 seconds of 5-minute Bitcoin markets (idea 54)
+   Plan research/late_favourite/PLAN.txt, committed before the data was pulled (ce028bd, dates corrected
+   in the next commit, still before the data). The best 4 of round 3's 70 cells, run as one rule on days that
+   screen did not use: 5,473 markets, 2026-11-20 to 2026-12-05 (A) and 2026-12-10 to 2026-12-14 (B).
+   Rule: the first taker buy of a side at 0.90 or more and under 0.98 with 30 seconds or less left; fee 0.05.
+   796 bets on 21 days (38 a day), paid 0.929, won 94.3%: +1.14c a share (t 1.38), halves +1.78c / +0.33c.
+   A alone +1.27c (t 1.36), B alone +0.65c (t 0.38). A follower two seconds later: 535 bets, +0.61c (t 0.69),
+   halves +1.39c / -0.34c. The 15-to-5-second bets made +4.66c (t 2.0) on 56 bets, three a day.
+   The trigger trade is a median $5. Of the 45 bets lost, 89% closed within 0.01% of the reference price.
+   Verdict: FAIL. Above zero, not told from luck, and smaller for a follower. Idea 54 is dropped.
+   Full output below.
+
+Trial 43 (planned, not run). Buying the side a clarification note favours after it posts (idea 50)
+   Plan research/clarifications/PLAN.txt, committed before any note earlier than 2026-10-15 was read.
+   One row a text and event before 2026-10-15, markets priced 5c to 95c. A reader that sees the note, the
+   question, the rules and the last price, and nothing later, labels YES, NO or NONE; the labels are final
+   before fills are pulled. Buy that side at taker fills 30 to 300 seconds after the post, weighted by dollars
+   up to $200 a market, fee in, held to resolution or seven days. Bar: t of 3 or more clustered by text, both
+   halves by date, at least 60 texts with a bet. Also reported: 5 to 30 and 300 to 900 seconds.
+
+=== SCREENS (the three answers: is the money real, is it there at $1,000, who loses and why) ===
+
+Idea 44. The weekly market on the odds of another market (the Democratic 2028 nomination)
+   What it settles on (read from the rules): not the nomination and not Polymarket's price. It is
+   PredictionMarketOdds.com's hourly print for the Democratic Party in "2028 Presidential Winner by Party"
+   for the hour ending Friday 17:00 UTC: a liquidity-weighted mean over venues (Polymarket 0.42, Kalshi 0.39,
+   PredictIt 0.13, Betfair 0.06). 2,364 hourly prints are public. The index moves little against 2-point
+   bins: over 24 hours 0.1 point at the median, 0.7 at the 90th percentile; over a week 0.7 and 2.0.
+   Sample: 5 bin weeks and 4 up-or-down weeks, 3,103 taker fills, $100.7k. A fill is flagged when a value
+   from the index's own past changes is more than 3c above price plus fee.
+   Money: partly. Flagged fills 1 to 3 days before the print: $14,552 staked, +$4,313 (+29.6%); 1 to 24 hours
+   before: $5,925, +$932 (+15.7%). Nearly all of it is "the index stays in its bin". One week (Nov 27) is
+   $14.6k of the stake and +$4.0k of the gain, and all five weeks settled in the same bin (66 to 68%), so it
+   is five wins of one kind. Earlier than three days the sign depends on the model (-$7.2k or +$8.4k).
+   At $1,000: barely. $1.1k to $3.0k a week of flagged flow outside the big week, $144 in the last one; the
+   live book showed one flag, +3.4c on $51. The reward pool is $120 a day with about $600 resting in band;
+   takers as a whole won $8.9k in five weeks, so makers there lose about $255 a day before rewards.
+   Who loses: makers who sell the bin that holds the index too cheaply. Inferred from takers' gains.
+   -> to backtest, as a weak lead: the same rule (last 72 hours, value above ask plus fee plus 3c) on the
+      other events that settle on the same site, and on the weeks from 2026-12-18. No plan yet.
+
+Idea 45. Weekly ship-count bins from the daily history of IMF PortWatch
+   The rules: the sum of the week's daily counts, Monday to Sunday. The public layer the rules point to is
+   updated in one batch: at 05:56 UTC on Monday 2026-12-14 its last edit was Tuesday 2026-12-08 13:18 UTC and
+   its latest day was Sunday 2026-12-06. So no day of a week is public while that week's markets trade.
+   The tape agrees: the first fill at 0.97 or more came on Tuesdays at 11:59 to 13:41 UTC in five weeks.
+   Layer totals match the resolutions in 25 of 25 series-weeks.
+   Money: no. The premise fails. What is left is the Tuesday batch: on 2026-12-08, in the 60 seconds before
+   the edit stamp, 73 fills bought $5,896 of winners for $351; in the next 10 seconds $2,566 for $57; nothing
+   under 0.90 after that. 20 wallets, the largest 40%.
+   At $1,000: no. About $408 a week over five series, gone in about ten seconds.
+   Who loses: orders left resting through the publication, to programs that poll the layer.
+   -> dropped.
+
+Idea 46. Quoting the ship-count books for their reward pool
+   Books read 06:23 UTC, frozen. Listed pool $1,106 a day over 51 markets, but $872 of it sits on the rungs
+   of the week that has ended and waits for its count, where nobody quotes inside the band (books 0.09/0.91).
+   The running week carries $234 a day with $10,255 of bids and $2,954 of asks resting in band.
+   Money: unclear. Ten markets at $50 a side would be paid $24 to $36 a day by the formula; with the two empty
+   $40 rungs $101 to $110. Whether a rate on an empty band survives a quote, or is paid at all, is not known.
+   Makers held to settlement lost $2,306 over the last three settled weeks, about $110 a day, before rewards.
+   Who loses: Polymarket pays the pool; makers lose to takers on Hormuz (-$4,009).
+   -> waiting: a week of hourly reads of the rates and of the dollars in band, outside the freeze.
+
+Idea 49. The same question listed under the old and the new protocol
+   95,784 open markets: version 1 47,278, version 2 48,506 (first seen 2026-11-30). Same text and end day
+   under two condition ids: 35 pairs across events, none of them one of each version; 790 pairs one word
+   apart, 7 of them one of each version. After reading both rule texts, 5 true twins, none across versions.
+   Money: none. The cheapest pair of opposite sides costs 1.0012 to 1.0024 with fees (three pairs), 1.12 and
+   1.13 on the other two. Pairs whose rules differ: about $3 once.
+   At $1,000: nothing to take. One moment of books (05:56 UTC); the repeat fell in the freeze.
+   Who loses: nobody. The same makers appear to quote both books.
+   -> dropped.
+
+Idea 50. Clarification notes against prices
+   A public feed with times exists: Gamma /market-clarifications. 60 days from 2026-10-15: 16,542 rows on
+   16,310 markets, 188 different texts (one boilerplate text about corner statistics is 13,104 rows). The
+   book is cleared when a note posts on 14,892 rows. From writing to posting: 7 seconds at the median.
+   Sample: 385 markets priced 2c to 98c before the note (126 texts). The midpoint moved a median 2.5c in five
+   minutes, 4.4c in an hour, 20.5c in a day; over 5c in a day on 74% of them.
+   Money: real and small. In 102 markets that moved over 5c and traded in the first ten minutes, takers on the
+   side the price went to bought below the one-day midpoint by 8.8c (0 to 5 seconds, $619 in all), 3.3c (5 to
+   15, $975), 5.6c (15 to 30, $2,911), 4.0c (30 to 60, $3,736), 1.4c (60 to 120, $1,811), 4.9c (120 to 300,
+   $7,393), 1.7c (300 to 600, $3,485): $20.9k in 60 days, about $350 a day for all takers together, with the
+   direction known in hindsight and before fees.
+   Is the text out before it posts? The lead's own split (clarification_lead.py; only 36 markets have
+   one-minute midpoints): notes posted within a minute of writing moved after the post in 14 of 14 (median
+   29.8c); notes that waited ten minutes or more (median 63) moved after the post in 5 of 6. No sign that the
+   text reaches the price between writing and posting. The ten minutes before a post do hold more than the
+   ten after ($52.5k below the one-day midpoint): that is the news the note answers, not the note.
+   At $1,000: about 1.7 such markets a day. 5% of the hindsight sum is $17 a day.
+   Who loses: makers who requote in the seconds after the book is cleared, and late sellers. Inferred.
+   -> in backtest: trial 43, plan above. A poller of the feed (clarification_feed.py) runs today to see
+      whether a row can be read before its post.
+
+Idea 52. Quoting GPU rental bins for their reward pool
+   4 series, 470 markets, 332 with a pool. Books read 06:25 UTC, frozen at 06:04 to 06:11. Tape and hourly
+   prices for seven days on the 67 markets that pay $100 a day or more: 14,424 taker fills.
+   Money: the pool is real, $13,828 a day (19 markets pay $200 or more, 48 pay $100 to $200, 265 about $5).
+   $983k of bids and $2.95M of asks rest inside the bands: $3.51 a day for $1,000 resting. Makers' fills lost
+   0.83c a share an hour later and 0.80c a day later (6.58M shares, 47 of 67 markets negative): about $8,500
+   a day against $11,130 of pool on those markets. What is left is $1.2 to $1.5 a day for $1,000 resting.
+   At $1,000: the formula pays a median $28.71 a day in a $200 market at the best prices, $12.75 in a $100
+   one. The best split, three December bins near the money, $134 to $154 a day at the best prices and $65
+   after the 48.5% the paper farm kept of its estimate (trial 4). Those three lose 1.2c to 2.6c a share on
+   fills and move 5.7c to 8.1c a day; one turn of both sides costs about $34, so two turns a day take it all.
+   Who loses: Polymarket pays; makers lose to takers who act on the published index. 649 maker wallets, the
+   top ten with 36% of maker dollars.
+   -> dropped as a standing farm.
+
+Idea 12. Reward pools on their first days
+   Listed from CLOB /rewards/markets/multi (96,202 rows). 1,342 rewarded markets 0 to 3 days old against
+   1,950 that are 7 to 21 days old; books read 06:38 UTC, frozen. One moment, different markets in each group.
+   Money: new books hold less ($144 inside the band at the median against $515) and pay more for $1,000
+   resting: $3.71 a day against $2.24; in pools of $5 to $20 a day $7.20 against $4.14; in $20 to $100 pools
+   $20.79 against $12.13; first-day markets alone $4.86. Among markets with more than 21 days to run the
+   difference goes ($2.23 against $2.61) and stays only inside the buckets ($6.79 against $4.03).
+   At $1,000: about 447 new rewarded markets a day carrying $4,391 a day of new pools (median pool $6, 90th
+   percentile $21). The best split of $1,000 in minimum-size quotes is paid $357 a day by the formula on 38
+   new markets against $206 on 14 old ones. Both are the best picks on one frozen read, before the 48.5%
+   and before fills; 733 of the new markets had no volume in 24 hours and 745 end within three days.
+   Who loses: Polymarket's subsidy. Nothing shows that makers who arrive later pay us.
+   -> waiting: books read outside the freeze. Then the test is the paper farm kept to markets a day old
+      (pools of $5 to $100, a two-sided book, out on day three), because it counts fills as well as rewards.
+
+Idea 57 (new). Trial 40's shape on crypto markets that close on the hour
+   Trial 40 found that the side daily share markets favour in their last ten minutes wins more often than its
+   price says. The same cut on hourly, 4-hour and daily crypto "Up or Down" markets (fee rate 0.01):
+   ten days of hourly Bitcoin, Ether and Solana (239 markets each), 60 4-hour and 25 daily markets of
+   Bitcoin and Ether; one bet a market and cell, 15 cells of price by time left.
+   Money: $4,170 a market taken in the last 15 minutes on hourly Bitcoin, $811 on Ether, $220 on Solana.
+   Hourly Bitcoin: the favourite at 0.50 to 0.70 +2.2c to +4.0c (t 0.5 to 0.6) with 15 to 2 minutes left,
+   at 0.70 to 0.90 -1.4c to +0.3c, at 0.90 to 0.98 -0.5c to +0.5c. Ether: nothing. Solana: buyers of the
+   favourite at 0.70 to 0.90 with 10 to 2 minutes left lost 13c and 21c (t -3.0, -3.8) on 69 and 46 bets,
+   on $220 a market: the best two of 45 cells with enough bets, in the thinnest book.
+   -> dropped: no cell of hourly Bitcoin or Ether stands out, and the Solana cells are too thin to trade
+      ($220 a market in its last 15 minutes) and are what 45 cells throw up.
+
+Idea 54. The favourite in the last 30 seconds of 5-minute Bitcoin markets
+   Went straight to a backtest on days round 3's screen did not use: trial 42 above. -> dropped.
+
+Left unscreened: idea 11 (quoting only in thin hours). Its screen was to reuse trial 2's markout data, a
+method trial 10 replaced; it needs its own pull.
+
+=== THE SWEEP (sources, not results; read 05:49 to 05:55 UTC, before the freeze) ===
+
+New ideas for the pool, each with what would sink it:
+58. Same-day temperature bins from the running maximum of the airport reports the rules settle on.
+    49 city families, 1,177 markets, $176k a day, fee 0.01, spread 2c, rewards $3,900 a day. Weather holds the
+    most steady small winners on the board (77). Sinks it: 0.99 bids already there; tenths of a degree.
+59. Quoting hourly Bitcoin and Ether strike ladders around the options value opt1 computes. Near the money
+    the book is 22c to 29c wide; about $12k a day on Bitcoin. Sinks it: few takers, and those who come know.
+60. Month-end home value bins against the daily Parcl index. 8 cities, $9k a day, fee 0.05. Sinks it: the
+    index is smooth, so it is priced; one bet a city a month.
+61. Weekly Netflix number one against the daily top-10 rows. $17k a day, fee 0.01, rewards $410 a day.
+    Sinks it: the favourite is already 0.88 to 0.92; daily rank is not weekly views.
+62. Box-office bins from Thursday previews and Friday actuals. $430k a day ($330k of it one market), fee
+    0.01, rewards $2,300 a day. Sinks it: estimates are public within hours; few releases.
+63. Weekly earthquake counts with a Poisson pace and the count so far. $3.9k a day. Sinks it: tiny.
+64. Reward pools that are large against volume: 50 families with $5,761 a day of rewards on $9,401 of
+    volume, median spread 6.8c. Sinks it: trial 4 kept 48.5%; some listed pools sit on dead markets.
+65. Quoting Anthropic KPI bins for rewards: $75.7k a day, 34 markets, rewards $2,642 a day, fee 0 on 22.
+    Sibling of idea 52, which this round dropped for the same reason this would be: 1c spreads, crowded.
+66. Penny bids on long shots in large multi-outcome events. 36 of 258 active steady accounts take half
+    their fills at 5c or less. Sinks it: the profit may be selling the pop; money locked to 2028.
+67. Quoting low-tier tennis listed since 2026-11-30 with public ratings as the line. 158 markets a day,
+    $11.7k a day, median spread 64c, fee 0.05. Sinks it: $74 a market; informed flow.
+Also noted, not numbered: idea 56, close1 with a faster read of its trigger, entered the pool on 2026-12-11
+when close1's first day showed a slip of 5.0c against the 2.0c its criteria allow.
+
+Leaderboard: 278 steady small winners of 3,477 ranked, 258 active this week. Weather 77, tech 44, crypto 43,
+culture 41, mentions 36. Median fill $5 to $15.
+
+Found nothing in: the 13 series created since 2026-12-07 ($3.9k a day); share and index 15-minute and
+hourly up-or-down (under $150 a day, books 98c wide); minor central banks (few meetings); tweet counts
+(idea 13 again); fee rebates (still from $200k of volume); pre-IPO perpetuals (no taker pool, idea 28).
+
+Exchange changes, as read:
+  https://status.polymarket.com/summary.json: migration 2026-12-14 06:00 to 08:00 UTC, trading and data
+    off, open orders kept, reopening close-only for five minutes. Idea 48 is being recorded across it.
+  https://docs.polymarket.com/changelog/predictions.md: 2026-12-11 CLOB /prices-history returns 410;
+    2026-12-18 crypto taker delay from 150 to 100 ms; 2026-12-29 only maximum pUSD approvals are accepted
+    and orders from wallets with a partial allowance are rejected (the live wallet should be checked);
+    2026-12-09 holding rewards 5%.
+  https://docs.polymarket.com/trading/fees.md: unchanged for Bitcoin 5- and 15-minute (0.05), hourly (0.01),
+    other coins (0.01); also 0.01 on gold, silver, oil and gas; sports and elections 0.05; geopolitics, GPU
+    bins and most KPI bins 0.
+  https://docs.polymarket.com/nex/trading-reference.md: the new engine cancels the rest of an incoming order
+    when it reaches the account's own resting order. No new order types.
+  https://docs.polymarket.com/changelog/perps.md: shared maker pools of $10k and $5k a day; a firm needs 1%
+    of each market's maker volume. No taker pool on the page.
+
+Paper runs at 2026-12-14 06:22 UTC (equity from $1,000): close1 $1,021.52, farm2 $915.25, risk1 $788.57,
+stop1 $824.74. mid1 stopped at $802.56 when the owner retired it on 2026-12-11.
+
+=== OUTPUTS ===
+
+--- Trial 42: research/late_favourite/backtest.py ---
+
+
+=== A and B: 5473 markets, 2026-11-20 to 2026-12-14, fee rate applied 0.05 ===
+                                              bets days  paid    won   c/sh      t half 1 half 2  days up
+the rule (first buy at the limits)             796  21 0.929  94.3%  +1.14  +1.38  +1.78  +0.33  14/21
+follower, 1 s or more after the trigger        631  21 0.924  93.3%  +0.64  +0.72  +1.08  +0.11  10/21
+follower, 2 s or more after the trigger        535  21 0.914  92.3%  +0.61  +0.69  +1.39  -0.34  11/21
+follower, 5 s or more after the trigger        352  21 0.873  88.1%  +0.40  +0.28  +0.94  -0.26  11/21
+  paid 0.90 to 0.95                            523  21 0.912  92.7%  +1.18  +1.07  +2.50  -0.41  11/21
+  paid 0.95 to 0.98                            273  20 0.962  97.4%  +1.06  +0.91  +0.48  +1.86  16/20
+  30 to 15 s left                              736  21 0.930  94.2%  +0.82  +0.97  +1.32  +0.18  12/21
+  15 to 5 s left                                56  18 0.914  96.4%  +4.66  +2.00  +8.76  +1.81  16/18
+  5 to 0 s left                                  4   3 0.900 100.0%  +9.55   +inf  +9.55  +9.55  3/3
+bets a day 38; trigger trade median $5, mean $26; all taker buys at the limits $42,706 a day
+bets lost 45: the closing price was a median 0.0023% from the reference, under 0.01% in 89%
+
+=== sample A: 4326 markets, 2026-11-20 to 2026-12-05, fee rate applied 0.05 ===
+                                              bets days  paid    won   c/sh      t half 1 half 2  days up
+the rule (first buy at the limits)             631  16 0.929  94.5%  +1.27  +1.36  +2.72  -0.76  11/16
+follower, 1 s or more after the trigger        502  16 0.925  93.4%  +0.63  +0.59  +1.97  -1.18  8/16
+follower, 2 s or more after the trigger        432  16 0.915  92.6%  +0.73  +0.72  +1.85  -0.71  9/16
+follower, 5 s or more after the trigger        284  16 0.879  88.4%  +0.12  +0.07  +2.65  -2.93  8/16
+  paid 0.90 to 0.95                            414  16 0.911  92.8%  +1.23  +0.95  +3.48  -1.88  9/16
+  paid 0.95 to 0.98                            217  15 0.962  97.7%  +1.33  +1.09  +2.72  -0.01  12/15
+  30 to 15 s left                              586  16 0.930  94.2%  +0.90  +0.92  +2.30  -1.08  10/16
+  15 to 5 s left                                41  14 0.914  97.6%  +5.73  +2.30  +8.59  +3.49  13/14
+  5 to 0 s left                                  4   3 0.900 100.0%  +9.55   +inf  +9.55  +9.55  3/3
+bets a day 39; trigger trade median $5, mean $27; all taker buys at the limits $45,897 a day
+bets lost 35: the closing price was a median 0.0028% from the reference, under 0.01% in 89%
+
+=== sample B: 1147 markets, 2026-12-10 to 2026-12-14, fee rate applied 0.05 ===
+                                              bets days  paid    won   c/sh      t half 1 half 2  days up
+the rule (first buy at the limits)             165   5 0.930  93.9%  +0.65  +0.38  +3.53  -1.05  3/5
+follower, 1 s or more after the trigger        129   5 0.920  93.0%  +0.69  +0.47  +3.01  -0.79  2/5
+follower, 2 s or more after the trigger        103   5 0.908  91.3%  +0.13  +0.07  +2.17  -1.12  2/5
+follower, 5 s or more after the trigger         68   5 0.848  86.8%  +1.57  +0.78  +2.59  +1.09  3/5
+  paid 0.90 to 0.95                            109   5 0.913  92.7%  +0.97  +0.51  +3.62  -0.63  2/5
+  paid 0.95 to 0.98                             56   5 0.962  96.4%  +0.02  +0.01  +3.35  -1.83  4/5
+  30 to 15 s left                              150   5 0.931  94.0%  +0.54  +0.33  +3.19  -1.09  2/5
+  15 to 5 s left                                15   4 0.912  93.3%  +1.76  +0.39  +8.47  -0.68  3/4
+  5 to 0 s left                              0 bets
+bets a day 33; trigger trade median $5, mean $23; all taker buys at the limits $32,496 a day
+bets lost 10: the closing price was a median 0.0011% from the reference, under 0.01% in 90%
+
+--- Idea 57: research/screens/clock_favourite.py report ---
+
+
+btc-updown-1h: 239 markets, 2026-12-04 to 2026-12-14, fee rates [0.01], $996,669 taken in the last 900 s ($4,170 a market), whole-life volume $24,473 a market
+  one bet a market and cell: the first taker buy at that price with that many seconds left; fee in
+  paid 0.50-0.70, 900-600 s left:   89 bets 10 days paid 0.615 won  65%  +3.46c (t +0.5)
+  paid 0.50-0.70, 600-300 s left:   73 bets 10 days paid 0.620 won  64%  +2.18c (t +0.5)
+  paid 0.50-0.70, 300-120 s left:   50 bets 10 days paid 0.618 won  66%  +3.96c (t +0.6)
+  paid 0.50-0.70, 120- 30 s left:   28 bets 10 days paid 0.617 won  75% +13.03c (t +1.2)
+  paid 0.50-0.70,  30-  0 s left: 4 bets
+  paid 0.70-0.90, 900-600 s left:  139 bets 11 days paid 0.797 won  78%  -1.41c (t -0.4)
+  paid 0.70-0.90, 600-300 s left:  107 bets 10 days paid 0.797 won  79%  -0.45c (t -0.1)
+  paid 0.70-0.90, 300-120 s left:   77 bets 10 days paid 0.801 won  81%  +0.26c (t +0.1)
+  paid 0.70-0.90, 120- 30 s left:   38 bets 10 days paid 0.797 won  68% -11.41c (t -2.4)
+  paid 0.70-0.90,  30-  0 s left: 12 bets
+  paid 0.90-0.98, 900-600 s left:  120 bets 11 days paid 0.936 won  93%  -0.35c (t -0.1)
+  paid 0.90-0.98, 600-300 s left:  125 bets 11 days paid 0.940 won  94%  -0.45c (t -0.1)
+  paid 0.90-0.98, 300-120 s left:  100 bets 11 days paid 0.944 won  95%  +0.53c (t +0.2)
+  paid 0.90-0.98, 120- 30 s left:   56 bets 10 days paid 0.944 won  93%  -1.61c (t -0.5)
+  paid 0.90-0.98,  30-  0 s left: 13 bets
+
+eth-updown-1h: 239 markets, 2026-12-04 to 2026-12-14, fee rates [0.01], $193,924 taken in the last 900 s ($811 a market), whole-life volume $4,200 a market
+  one bet a market and cell: the first taker buy at that price with that many seconds left; fee in
+  paid 0.50-0.70, 900-600 s left:   77 bets 10 days paid 0.622 won  62%  -0.07c (t -0.0)
+  paid 0.50-0.70, 600-300 s left:   55 bets 10 days paid 0.616 won  62%  -0.05c (t -0.0)
+  paid 0.50-0.70, 300-120 s left:   41 bets 10 days paid 0.608 won  61%  -0.10c (t -0.0)
+  paid 0.50-0.70, 120- 30 s left:   23 bets  8 days paid 0.598 won  61%  +0.86c (t +0.2)
+  paid 0.50-0.70,  30-  0 s left: 0 bets
+  paid 0.70-0.90, 900-600 s left:  120 bets 10 days paid 0.807 won  81%  -0.04c (t -0.0)
+  paid 0.70-0.90, 600-300 s left:   99 bets 10 days paid 0.818 won  85%  +2.95c (t +0.8)
+  paid 0.70-0.90, 300-120 s left:   58 bets 10 days paid 0.799 won  74%  -5.92c (t -1.2)
+  paid 0.70-0.90, 120- 30 s left:   30 bets 10 days paid 0.782 won  77%  -1.69c (t -0.2)
+  paid 0.70-0.90,  30-  0 s left: 1 bets
+  paid 0.90-0.98, 900-600 s left:  112 bets 11 days paid 0.945 won  96%  +1.02c (t +0.9)
+  paid 0.90-0.98, 600-300 s left:  112 bets 11 days paid 0.948 won  92%  -2.89c (t -1.6)
+  paid 0.90-0.98, 300-120 s left:   83 bets 10 days paid 0.949 won  88%  -6.98c (t -2.7)
+  paid 0.90-0.98, 120- 30 s left:   44 bets 10 days paid 0.946 won  95%  +0.77c (t +0.3)
+  paid 0.90-0.98,  30-  0 s left: 7 bets
+
+sol-updown-1h: 239 markets, 2026-12-04 to 2026-12-14, fee rates [0.01], $52,493 taken in the last 900 s ($220 a market), whole-life volume $1,137 a market
+  one bet a market and cell: the first taker buy at that price with that many seconds left; fee in
+  paid 0.50-0.70, 900-600 s left:   53 bets 11 days paid 0.623 won  68%  +5.40c (t +1.0)
+  paid 0.50-0.70, 600-300 s left:   35 bets 11 days paid 0.605 won  74% +13.56c (t +2.1)
+  paid 0.50-0.70, 300-120 s left:   20 bets 10 days paid 0.637 won  65%  +1.07c (t +0.1)
+  paid 0.50-0.70, 120- 30 s left: 6 bets
+  paid 0.50-0.70,  30-  0 s left: 3 bets
+  paid 0.70-0.90, 900-600 s left:   93 bets 11 days paid 0.814 won  82%  +0.14c (t +0.0)
+  paid 0.70-0.90, 600-300 s left:   69 bets 11 days paid 0.828 won  70% -13.33c (t -3.0)
+  paid 0.70-0.90, 300-120 s left:   46 bets 10 days paid 0.820 won  61% -21.28c (t -3.8)
+  paid 0.70-0.90, 120- 30 s left:   17 bets  9 days paid 0.845 won  71% -14.09c (t -1.3)
+  paid 0.70-0.90,  30-  0 s left: 2 bets
+  paid 0.90-0.98, 900-600 s left:  106 bets 11 days paid 0.944 won  96%  +1.80c (t +1.0)
+  paid 0.90-0.98, 600-300 s left:   94 bets 11 days paid 0.950 won  94%  -1.42c (t -0.6)
+  paid 0.90-0.98, 300-120 s left:   54 bets 11 days paid 0.946 won  87%  -7.65c (t -1.6)
+  paid 0.90-0.98, 120- 30 s left:   32 bets 10 days paid 0.959 won  91%  -5.34c (t -0.9)
+  paid 0.90-0.98,  30-  0 s left: 5 bets
+
+btc-updown-4h: 60 markets, 2026-12-04 to 2026-12-14, fee rates [0.01], $66,253 taken in the last 900 s ($1,104 a market), whole-life volume $19,137 a market
+  one bet a market and cell: the first taker buy at that price with that many seconds left; fee in
+  paid 0.50-0.70, 900-600 s left: 8 bets
+  paid 0.50-0.70, 600-300 s left: 7 bets
+  paid 0.50-0.70, 300-120 s left: 5 bets
+  paid 0.50-0.70, 120- 30 s left: 2 bets
+  paid 0.50-0.70,  30-  0 s left: 0 bets
+  paid 0.70-0.90, 900-600 s left:   17 bets  8 days paid 0.823 won  82%  -0.09c (t -0.0)
+  paid 0.70-0.90, 600-300 s left: 11 bets
+  paid 0.70-0.90, 300-120 s left: 7 bets
+  paid 0.70-0.90, 120- 30 s left: 4 bets
+  paid 0.70-0.90,  30-  0 s left: 0 bets
+  paid 0.90-0.98, 900-600 s left:   15 bets  8 days paid 0.936 won  93%  -0.29c (t -0.0)
+  paid 0.90-0.98, 600-300 s left:   16 bets  9 days paid 0.949 won 100%  +5.03c (t +11.2)
+  paid 0.90-0.98, 300-120 s left: 11 bets
+  paid 0.90-0.98, 120- 30 s left: 5 bets
+  paid 0.90-0.98,  30-  0 s left: 1 bets
+
+eth-updown-4h: 60 markets, 2026-12-04 to 2026-12-14, fee rates [0.01], $24,546 taken in the last 900 s ($409 a market), whole-life volume $3,630 a market
+  one bet a market and cell: the first taker buy at that price with that many seconds left; fee in
+  paid 0.50-0.70, 900-600 s left: 6 bets
+  paid 0.50-0.70, 600-300 s left: 7 bets
+  paid 0.50-0.70, 300-120 s left: 4 bets
+  paid 0.50-0.70, 120- 30 s left: 1 bets
+  paid 0.50-0.70,  30-  0 s left: 0 bets
+  paid 0.70-0.90, 900-600 s left: 10 bets
+  paid 0.70-0.90, 600-300 s left: 14 bets
+  paid 0.70-0.90, 300-120 s left: 9 bets
+  paid 0.70-0.90, 120- 30 s left: 3 bets
+  paid 0.70-0.90,  30-  0 s left: 0 bets
+  paid 0.90-0.98, 900-600 s left:   15 bets  9 days paid 0.946 won  80% -14.67c (t -1.9)
+  paid 0.90-0.98, 600-300 s left:   15 bets  8 days paid 0.945 won 100%  +5.43c (t +8.8)
+  paid 0.90-0.98, 300-120 s left: 9 bets
+  paid 0.90-0.98, 120- 30 s left: 4 bets
+  paid 0.90-0.98,  30-  0 s left: 2 bets
+
+btc-updown-1d: 25 markets, 2026-11-18 to 2026-12-12, fee rates [0.01], $22,111 taken in the last 900 s ($884 a market), whole-life volume $68,850 a market
+  one bet a market and cell: the first taker buy at that price with that many seconds left; fee in
+  paid 0.50-0.70, 900-600 s left: 0 bets
+  paid 0.50-0.70, 600-300 s left: 1 bets
+  paid 0.50-0.70, 300-120 s left: 0 bets
+  paid 0.50-0.70, 120- 30 s left: 0 bets
+  paid 0.50-0.70,  30-  0 s left: 0 bets
+  paid 0.70-0.90, 900-600 s left: 1 bets
+  paid 0.70-0.90, 600-300 s left: 1 bets
+  paid 0.70-0.90, 300-120 s left: 0 bets
+  paid 0.70-0.90, 120- 30 s left: 0 bets
+  paid 0.70-0.90,  30-  0 s left: 0 bets
+  paid 0.90-0.98, 900-600 s left: 2 bets
+  paid 0.90-0.98, 600-300 s left: 3 bets
+  paid 0.90-0.98, 300-120 s left: 2 bets
+  paid 0.90-0.98, 120- 30 s left: 0 bets
+  paid 0.90-0.98,  30-  0 s left: 1 bets
+
+eth-updown-1d: 25 markets, 2026-11-18 to 2026-12-12, fee rates [0.01], $6,714 taken in the last 900 s ($269 a market), whole-life volume $16,967 a market
+  one bet a market and cell: the first taker buy at that price with that many seconds left; fee in
+  paid 0.50-0.70, 900-600 s left: 1 bets
+  paid 0.50-0.70, 600-300 s left: 1 bets
+  paid 0.50-0.70, 300-120 s left: 1 bets
+  paid 0.50-0.70, 120- 30 s left: 0 bets
+  paid 0.50-0.70,  30-  0 s left: 0 bets
+  paid 0.70-0.90, 900-600 s left: 1 bets
+  paid 0.70-0.90, 600-300 s left: 2 bets
+  paid 0.70-0.90, 300-120 s left: 1 bets
+  paid 0.70-0.90, 120- 30 s left: 0 bets
+  paid 0.70-0.90,  30-  0 s left: 0 bets
+  paid 0.90-0.98, 900-600 s left: 2 bets
+  paid 0.90-0.98, 600-300 s left: 2 bets
+  paid 0.90-0.98, 300-120 s left: 1 bets
+  paid 0.90-0.98, 120- 30 s left: 1 bets
+  paid 0.90-0.98,  30-  0 s left: 0 bets
+
+--- Idea 44: research/screens/odds_of_odds.py (no drift in the model) ---
+
+Index: 2365 hourly prints 2026-09-06T18:00:00Z to 2026-12-14T06:00:00Z, now 0.676
+  |change| over   1 h: median 0.000  90th 0.001  99th 0.005  max 0.030   (2364 overlapping windows)
+  |change| over  24 h: median 0.001  90th 0.007  99th 0.024  max 0.041   (2341 overlapping windows)
+  |change| over  48 h: median 0.002  90th 0.010  99th 0.029  max 0.046   (2317 overlapping windows)
+  |change| over  96 h: median 0.004  90th 0.016  99th 0.036  max 0.051   (2269 overlapping windows)
+  |change| over 168 h: median 0.007  90th 0.020  99th 0.044  max 0.055   (2197 overlapping windows)
+Polymarket's own market (bid 0.66, ask 0.67) against the index over 2166 hours: index minus Polymarket midpoint median -0.027, 5th -0.042, 95th +0.010; 24-hour changes agree in sign 96% of the time
+
+LIVE (2026-12-14 06:24 UTC). A buy is flagged when fair - ask - fee > 0.03.
+Democratic 2028 presidential odds on December 18?  settles on the print for the hour ending 12-18 17:00 UTC, 107 h after the latest print (0.676); week volume $9,186, 24 h $4,662
+  token             fair    bid    ask  $ at ask    edge  $ with edge > margin
+  <64%             0.000  0.005  0.050         0  -0.050                     0
+  not <64%         1.000  0.950  0.995        34  +0.005                     0
+  64-66%           0.020  0.001  0.019         0  +0.001                     0
+  not 64-66%       0.980  0.981  0.999       322  -0.019                     0
+  66-68%           0.695  0.730  0.750       111  -0.057                     0
+  not 66-68%       0.305  0.250  0.270        49  +0.033                    49
+  68-70%           0.239  0.170  0.210        41  +0.027                     0
+  not 68-70%       0.761  0.790  0.830       292  -0.070                     0
+  70-72%           0.046  0.003  0.020         0  +0.026                     0
+  not 70-72%       0.954  0.980  0.997        65  -0.043                     0
+  >72%             0.000  0.002  0.010         1  -0.010                     0
+  not >72%         1.000  0.990  0.998        96  +0.002                     0
+  rewards 66-68%: $60 a day, min size 20, band +-4.5c of 0.740; resting in band: $282 of bids, $56 of asks (cost of the No side); $167 a side 1c from the midpoint would score at least 55% = $33 a day
+  rewards 68-70%: $40 a day, min size 20, band +-4.5c of 0.190; resting in band: $72 of bids, $170 of asks (cost of the No side); $167 a side 1c from the midpoint would score at least 67% = $27 a day
+Democratic 2028 presidential odds up or down this week?  settles on the print for the hour ending 12-18 17:00 UTC, 107 h after the latest print (0.676); week volume $939, 24 h $317
+  token             fair    bid    ask  $ at ask    edge  $ with edge > margin
+  Up from 0.676    0.393  0.310  0.530        42  -0.140                     0
+  Down from 0.676  0.607  0.470  0.690         7  -0.085                     0
+  rewards up/down: $20 a day, min size 20, band +-6.5c of 0.420; resting in band: $0 of bids, $0 of asks (cost of the No side); $167 a side 1c from the midpoint would score at least 100% = $20 a day
+
+Drift removed. SETTLED WEEKS. Taker fills, each read as a buy of one token; 'flagged' = fair - price - fee > margin when it printed.
+sidential-odds-on-november-6 print 0.663 -> ['66-68%'] (index says ['66-68%']); a day before 0.665, an hour before 0.663; 110 taker fills $2,239
+    1 to 3 days        23 fills $     477   flagged   8 fills $    360 P&L $     +26   winner's Yes bought below 0.90: $0
+    1 to 24 h          66 fills $   1,201   flagged  36 fills $    703 P&L $    +348   winner's Yes bought below 0.90: $423
+    last hour          11 fills $     237   flagged   1 fills $     11 P&L $      +1   winner's Yes bought below 0.90: $0
+    after the print    10 fills $     324   flagged   0 fills $      0 P&L $      +0   winner's Yes bought below 0.90: $0
+idential-odds-on-november-20 print 0.660 -> ['66-68%'] (index says ['66-68%']); a day before 0.656, an hour before 0.660; 314 taker fills $11,444
+    earlier           224 fills $   7,414   flagged 131 fills $  5,386 P&L $  +1,851   winner's Yes bought below 0.90: $1,165
+    1 to 3 days        44 fills $   1,541   flagged  11 fills $  1,069 P&L $    +199   winner's Yes bought below 0.90: $450
+    1 to 24 h          42 fills $   1,509   flagged   6 fills $    122 P&L $    -123   winner's Yes bought below 0.90: $417
+    last hour           2 fills $     109   flagged   0 fills $      0 P&L $      +0   winner's Yes bought below 0.90: $0
+    after the print     2 fills $     869   flagged   0 fills $      0 P&L $      +0   winner's Yes bought below 0.90: $0
+l-odds-up-or-down-2026-11-20 print 0.660 -> ['Down from 0.674'] (index says ['Down from 0.674']); a day before 0.656, an hour before 0.660; 17 taker fills $268
+    earlier            12 fills $     240   flagged  10 fills $    238 P&L $    +250   winner's Yes bought below 0.90: $239
+    1 to 3 days         2 fills $       2   flagged   0 fills $      0 P&L $      +0   winner's Yes bought below 0.90: $0
+    1 to 24 h           2 fills $       6   flagged   0 fills $      0 P&L $      +0   winner's Yes bought below 0.90: $0
+    after the print     1 fills $      20   flagged   0 fills $      0 P&L $      +0   winner's Yes bought below 0.90: $0
+idential-odds-on-november-27 print 0.671 -> ['66-68%'] (index says ['66-68%']); a day before 0.671, an hour before 0.671; 1202 taker fills $45,167
+    earlier           725 fills $  25,170   flagged 314 fills $ 10,415 P&L $  -6,847   winner's Yes bought below 0.90: $5,960
+    1 to 3 days       259 fills $  13,511   flagged 150 fills $ 10,346 P&L $  +3,401   winner's Yes bought below 0.90: $6,629
+    1 to 24 h         184 fills $   5,460   flagged  83 fills $  4,256 P&L $    +583   winner's Yes bought below 0.90: $802
+    last hour          26 fills $     439   flagged   0 fills $      0 P&L $      +0   winner's Yes bought below 0.90: $0
+    after the print     8 fills $     588   flagged   0 fills $      0 P&L $      +0   winner's Yes bought below 0.90: $0
+l-odds-up-or-down-2026-11-27 print 0.671 -> ['Up from 0.660'] (index says ['Up from 0.660']); a day before 0.671, an hour before 0.671; 24 taker fills $564
+    earlier            15 fills $     389   flagged   9 fills $     82 P&L $     -85   winner's Yes bought below 0.90: $287
+    1 to 3 days         4 fills $     124   flagged   4 fills $    124 P&L $     +13   winner's Yes bought below 0.90: $56
+    1 to 24 h           2 fills $      19   flagged   2 fills $     19 P&L $      +1   winner's Yes bought below 0.90: $0
+    last hour           3 fills $      33   flagged   0 fills $      0 P&L $      +0   winner's Yes bought below 0.90: $0
+sidential-odds-on-december-4 print 0.665 -> ['66-68%'] (index says ['66-68%']); a day before 0.664, an hour before 0.665; 1068 taker fills $30,021
+    earlier           680 fills $  24,659   flagged 227 fills $  4,363 P&L $  -2,426   winner's Yes bought below 0.90: $7,121
+    1 to 3 days       172 fills $   3,143   flagged  62 fills $  2,188 P&L $    +603   winner's Yes bought below 0.90: $1,214
+    1 to 24 h         180 fills $   1,495   flagged  44 fills $    795 P&L $    +117   winner's Yes bought below 0.90: $392
+    last hour          29 fills $     304   flagged   0 fills $      0 P&L $      +0   winner's Yes bought below 0.90: $0
+    after the print     7 fills $     421   flagged   0 fills $      0 P&L $      +0   winner's Yes bought below 0.90: $0
+l-odds-up-or-down-2026-12-04 print 0.665 -> ['Down from 0.671'] (index says ['Down from 0.671']); a day before 0.664, an hour before 0.665; 69 taker fills $1,266
+    earlier            37 fills $     678   flagged  18 fills $    502 P&L $    +361   winner's Yes bought below 0.90: $502
+    1 to 3 days        23 fills $     501   flagged  12 fills $    252 P&L $     +81   winner's Yes bought below 0.90: $269
+    1 to 24 h           7 fills $      86   flagged   3 fills $     30 P&L $      +5   winner's Yes bought below 0.90: $12
+    after the print     2 fills $       1   flagged   0 fills $      0 P&L $      +0   winner's Yes bought below 0.90: $0
+idential-odds-on-december-11 print 0.676 -> ['66-68%'] (index says ['66-68%']); a day before 0.675, an hour before 0.676; 262 taker fills $8,255
+    earlier           128 fills $   4,304   flagged  21 fills $  1,506 P&L $    +104   winner's Yes bought below 0.90: $973
+    1 to 3 days        77 fills $   1,259   flagged  25 fills $    144 P&L $     -55   winner's Yes bought below 0.90: $580
+    1 to 24 h          32 fills $     966   flagged   0 fills $      0 P&L $      +0   winner's Yes bought below 0.90: $0
+    last hour           6 fills $     405   flagged   0 fills $      0 P&L $      +0   winner's Yes bought below 0.90: $0
+    after the print    19 fills $   1,321   flagged   0 fills $      0 P&L $      +0   winner's Yes bought below 0.90: $0
+l-odds-up-or-down-2026-12-11 print 0.676 -> ['Up from 0.665'] (index says ['Up from 0.665']); a day before 0.675, an hour before 0.676; 37 taker fills $1,448
+    earlier            32 fills $   1,324   flagged  17 fills $    368 P&L $    -370   winner's Yes bought below 0.90: $956
+    1 to 3 days         4 fills $      94   flagged   2 fills $     68 P&L $     +44   winner's Yes bought below 0.90: $92
+    after the print     1 fills $      30   flagged   0 fills $      0 P&L $      +0   winner's Yes bought below 0.90: $0
+ALL SETTLED WEEKS
+    earlier          1853 fills $  64,177 (P&L of all takers $ +6,207)   flagged 747 fills $ 22,861 P&L $  -7,162 = -31.3% of stake; of which bets on a move $7,804 P&L $-7,985
+    1 to 3 days       608 fills $  20,652 (P&L of all takers $ +2,451)   flagged 274 fills $ 14,552 P&L $  +4,313 = +29.6% of stake; of which bets on a move $69 P&L $-70
+    1 to 24 h         515 fills $  10,742 (P&L of all takers $   +234)   flagged 174 fills $  5,925 P&L $    +932 = +15.7% of stake; of which bets on a move $0 P&L $-0
+    last hour          77 fills $   1,528 (P&L of all takers $     +8)   flagged   1 fills $     11 P&L $      +1 = +11.0% of stake; of which bets on a move $0 P&L $+0
+    after the print    50 fills $   3,574 (P&L of all takers $     +9)   flagged   0 fills $      0 P&L $      +0
+
+--- Idea 45: research/screens/ship_counts.py ---
+
+PortWatch layer at Mon 12-14 05:58 UTC: last edited Tue 12-08 13:18 UTC, latest date held 2026-12-06 (Sun) for all five; so the newest day was 37 h old when it appeared and the layer has not changed in 5.7 days.
+OPEN Strait of Hormuz, 2026-12-07 to 2026-12-13: 0 of 7 days published; still taking orders: 6 of 6 markets; week volume $18,441
+OPEN Strait of Hormuz, 2026-12-14 to 2026-12-20: 0 of 7 days published; still taking orders: 6 of 6 markets; week volume $515
+Strait of Hormuz: settled weeks
+  10-12 to 10-18: total 26 -> Yes on ['25-29']; closed Thu 10-22 16:07; PUB assumed Tue 10-20 13:18; first 0.97+ fill on a deciding rung after the week: Tue 10-20 10:49
+      week's last 3 days      212 taker fills $  2,701, takers' P&L $    +78;  winning side bought below 0.90:  65 fills $   950 (P&L $  +535)
+      week over, before PUB   176 taker fills $  8,423, takers' P&L $   +514;  winning side bought below 0.90:  20 fills $ 1,352 (P&L $  +753)
+      after PUB                43 taker fills $  3,731, takers' P&L $     +7;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+  10-19 to 10-25: total 23 -> Yes on ['20-24']; closed Sun 11-01 12:57; PUB assumed Tue 10-27 13:18; first 0.97+ fill on a deciding rung after the week: Wed 10-28 07:51
+      week's last 3 days      133 taker fills $  3,121, takers' P&L $   +443;  winning side bought below 0.90:  57 fills $ 1,485 (P&L $+1,171)
+      week over, before PUB    17 taker fills $    734, takers' P&L $   +236;  winning side bought below 0.90:   8 fills $   643 (P&L $  +307)
+      after PUB                98 taker fills $  3,428, takers' P&L $   +160;  winning side bought below 0.90:   9 fills $   619 (P&L $  +148)
+  10-26 to 11-01: total 31 -> Yes on ['30-34']; closed Sun 11-08 01:17; PUB assumed Tue 11-03 13:18; first 0.97+ fill on a deciding rung after the week: Tue 11-03 23:04
+      week's last 3 days      197 taker fills $  2,557, takers' P&L $   -126;  winning side bought below 0.90:  82 fills $ 1,342 (P&L $  +601)
+      week over, before PUB    19 taker fills $     85, takers' P&L $    +76;  winning side bought below 0.90:   6 fills $    54 (P&L $  +103)
+      after PUB               100 taker fills $  4,549, takers' P&L $   -435;  winning side bought below 0.90:   9 fills $    60 (P&L $  +241)
+  11-02 to 11-08: total 27 -> Yes on ['25-29']; closed Tue 11-10 16:23; PUB assumed Tue 11-10 13:18; first 0.97+ fill on a deciding rung after the week: Tue 11-10 13:19
+      week's last 3 days       31 taker fills $    751, takers' P&L $   +563;  winning side bought below 0.90:  14 fills $   553 (P&L $  +650)
+      week over, before PUB     8 taker fills $    262, takers' P&L $    +19;  winning side bought below 0.90:   3 fills $   183 (P&L $   +22)
+      after PUB                41 taker fills $  2,158, takers' P&L $    +96;  winning side bought below 0.90:   1 fills $   550 (P&L $   +85)
+  11-09 to 11-15: total 16 -> Yes on ['<20']; closed Tue 11-17 15:46; PUB assumed Tue 11-17 13:18; first 0.97+ fill on a deciding rung after the week: Tue 11-17 13:01
+      week's last 3 days       20 taker fills $    462, takers' P&L $    +55;  winning side bought below 0.90:   2 fills $    32 (P&L $   +48)
+      week over, before PUB    65 taker fills $  3,906, takers' P&L $   -344;  winning side bought below 0.90:   5 fills $   480 (P&L $  +109)
+      after PUB                24 taker fills $    902, takers' P&L $     +1;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+  11-16 to 11-22: total 19 -> Yes on none; closed Tue 11-24 16:21; PUB assumed Tue 11-24 13:18; first 0.97+ fill on a deciding rung after the week: Tue 11-24 13:41
+      week's last 3 days       72 taker fills $  1,373, takers' P&L $    +64;  winning side bought below 0.90:  20 fills $   635 (P&L $  +110)
+      week over, before PUB    13 taker fills $    101, takers' P&L $     -0;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+      after PUB                20 taker fills $    755, takers' P&L $     +4;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+  11-23 to 11-29: total 12 -> Yes on none; closed Tue 12-01 16:32; PUB assumed Tue 12-01 13:18; first 0.97+ fill on a deciding rung after the week: Tue 12-01 11:59
+      week's last 3 days       31 taker fills $    515, takers' P&L $    +40;  winning side bought below 0.90:   5 fills $   211 (P&L $   +31)
+      week over, before PUB    21 taker fills $    580, takers' P&L $     +7;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+      after PUB                 1 taker fills $      0, takers' P&L $     -0;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+  11-30 to 12-06: total 19 -> Yes on ['14+', '16+', '18+']; closed Tue 12-08 15:54; PUB assumed Tue 12-08 13:18; first 0.97+ fill on a deciding rung after the week: Tue 12-08 13:18
+      week's last 3 days      236 taker fills $  3,457, takers' P&L $ +1,217;  winning side bought below 0.90: 100 fills $ 1,741 (P&L $+2,615)
+      week over, before PUB    67 taker fills $  2,360, takers' P&L $ +1,506;  winning side bought below 0.90:  33 fills $   869 (P&L $+1,809)
+      after PUB                25 taker fills $  2,646, takers' P&L $    +40;  winning side bought below 0.90:   3 fills $    33 (P&L $    +4)
+OPEN Bab el-Mandeb Strait, 2026-12-07 to 2026-12-13: 0 of 7 days published; still taking orders: 6 of 6 markets; week volume $12,674
+OPEN Bab el-Mandeb Strait, 2026-12-14 to 2026-12-20: 0 of 7 days published; still taking orders: 6 of 6 markets; week volume $2,317
+Bab el-Mandeb Strait: settled weeks
+  10-12 to 10-18: total 185 -> Yes on ['170-189']; closed Tue 10-20 14:38; PUB assumed Tue 10-20 13:18; first 0.97+ fill on a deciding rung after the week: Tue 10-20 03:44
+      week's last 3 days      170 taker fills $  1,967, takers' P&L $   -126;  winning side bought below 0.90:  44 fills $   854 (P&L $  +319)
+      week over, before PUB    99 taker fills $  2,974, takers' P&L $    +48;  winning side bought below 0.90:   8 fills $   449 (P&L $  +201)
+      after PUB                10 taker fills $    410, takers' P&L $    -33;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+  10-19 to 10-25: total 202 -> Yes on ['190-209']; closed Sun 11-01 12:55; PUB assumed Tue 10-27 13:18; first 0.97+ fill on a deciding rung after the week: Wed 10-28 07:50
+      week's last 3 days       95 taker fills $  1,057, takers' P&L $   +101;  winning side bought below 0.90:  29 fills $   300 (P&L $  +324)
+      week over, before PUB    19 taker fills $    202, takers' P&L $     +5;  winning side bought below 0.90:  10 fills $    71 (P&L $  +115)
+      after PUB               125 taker fills $  3,144, takers' P&L $   +171;  winning side bought below 0.90:   8 fills $   264 (P&L $  +211)
+  10-26 to 11-01: total 191 -> Yes on ['190-209']; closed Sat 11-07 19:16; PUB assumed Tue 11-03 13:18; first 0.97+ fill on a deciding rung after the week: Sat 11-07 14:59
+      week's last 3 days       30 taker fills $    294, takers' P&L $    +57;  winning side bought below 0.90:  11 fills $   144 (P&L $  +137)
+      week over, before PUB     3 taker fills $      4, takers' P&L $     -4;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+      after PUB                31 taker fills $    968, takers' P&L $     -9;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+  11-02 to 11-08: total 184 -> Yes on ['170-189']; closed Tue 11-10 16:25; PUB assumed Tue 11-10 13:18; first 0.97+ fill on a deciding rung after the week: Mon 11-09 04:12
+      week's last 3 days       31 taker fills $    328, takers' P&L $   +106;  winning side bought below 0.90:   7 fills $    45 (P&L $  +163)
+      week over, before PUB    49 taker fills $    233, takers' P&L $     -9;  winning side bought below 0.90:   1 fills $     4 (P&L $    +1)
+      after PUB                40 taker fills $  3,333, takers' P&L $    +39;  winning side bought below 0.90:   2 fills $   331 (P&L $   +50)
+  11-09 to 11-15: total 179 -> Yes on ['170-189']; closed Tue 11-17 15:46; PUB assumed Tue 11-17 13:18; first 0.97+ fill on a deciding rung after the week: Mon 11-16 09:49
+      week's last 3 days       97 taker fills $    909, takers' P&L $   +259;  winning side bought below 0.90:  33 fills $   526 (P&L $  +360)
+      week over, before PUB    85 taker fills $  3,889, takers' P&L $    +59;  winning side bought below 0.90:  13 fills $   103 (P&L $   +22)
+      after PUB                13 taker fills $    849, takers' P&L $     +1;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+  11-16 to 11-22: total 189 -> Yes on ['170+', '175+', '180+', '185+']; closed Tue 11-24 16:11; PUB assumed Tue 11-24 13:18; first 0.97+ fill on a deciding rung after the week: Tue 11-24 13:41
+      week's last 3 days       94 taker fills $  1,484, takers' P&L $    +45;  winning side bought below 0.90:  46 fills $ 1,012 (P&L $  +260)
+      week over, before PUB    65 taker fills $    741, takers' P&L $   +237;  winning side bought below 0.90:  44 fills $   589 (P&L $  +336)
+      after PUB                46 taker fills $  4,023, takers' P&L $    +72;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+  11-23 to 11-29: total 178 -> Yes on ['165+', '170+', '175+']; closed Tue 12-01 14:24; PUB assumed Tue 12-01 13:18; first 0.97+ fill on a deciding rung after the week: Tue 12-01 11:59
+      week's last 3 days       79 taker fills $  2,420, takers' P&L $   +311;  winning side bought below 0.90:  28 fills $   999 (P&L $+1,507)
+      week over, before PUB    65 taker fills $  2,797, takers' P&L $   +200;  winning side bought below 0.90:  19 fills $   227 (P&L $  +223)
+      after PUB                 0 taker fills $      0, takers' P&L $     +0;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+  11-30 to 12-06: total 210 -> Yes on ['175+', '180+', '185+', '190+', '195+', '200+']; closed Tue 12-08 22:11; PUB assumed Tue 12-08 13:18; first 0.97+ fill on a deciding rung after the week: Tue 12-08 13:18
+      week's last 3 days      265 taker fills $  3,340, takers' P&L $   -428;  winning side bought below 0.90: 141 fills $ 1,192 (P&L $+1,410)
+      week over, before PUB    41 taker fills $  1,090, takers' P&L $     +1;  winning side bought below 0.90:  17 fills $   227 (P&L $  +205)
+      after PUB                28 taker fills $  1,443, takers' P&L $     -3;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+OPEN Suez Canal, 2026-12-07 to 2026-12-13: 0 of 7 days published; still taking orders: 6 of 6 markets; week volume $7,881
+OPEN Suez Canal, 2026-12-14 to 2026-12-20: 0 of 7 days published; still taking orders: 6 of 6 markets; week volume $2,294
+Suez Canal: settled weeks
+  11-16 to 11-22: total 319 -> Yes on ['280+', '290+', '300+', '310+']; closed Tue 11-24 16:25; PUB assumed Tue 11-24 13:18; first 0.97+ fill on a deciding rung after the week: Tue 11-24 13:41
+      week's last 3 days       97 taker fills $  1,165, takers' P&L $    +77;  winning side bought below 0.90:  29 fills $   426 (P&L $  +232)
+      week over, before PUB    16 taker fills $    176, takers' P&L $     +6;  winning side bought below 0.90:  10 fills $    96 (P&L $   +86)
+      after PUB                41 taker fills $  1,747, takers' P&L $    +22;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+  11-23 to 11-29: total 295 -> Yes on ['280+', '290+']; closed Tue 12-01 16:31; PUB assumed Tue 12-01 13:18; first 0.97+ fill on a deciding rung after the week: Mon 11-30 08:57
+      week's last 3 days       93 taker fills $  1,398, takers' P&L $   -259;  winning side bought below 0.90:  24 fills $   207 (P&L $  +150)
+      week over, before PUB    30 taker fills $  1,919, takers' P&L $    +89;  winning side bought below 0.90:   6 fills $    51 (P&L $   +81)
+      after PUB                32 taker fills $    677, takers' P&L $     +1;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+  11-30 to 12-06: total 333 -> Yes on ['290+', '300+', '310+', '320+', '330+']; closed Tue 12-08 15:46; PUB assumed Tue 12-08 13:18; first 0.97+ fill on a deciding rung after the week: Mon 12-07 03:59
+      week's last 3 days       65 taker fills $    765, takers' P&L $    +78;  winning side bought below 0.90:  22 fills $   172 (P&L $  +448)
+      week over, before PUB    37 taker fills $  2,423, takers' P&L $    +67;  winning side bought below 0.90:   7 fills $   307 (P&L $  +114)
+      after PUB                38 taker fills $  1,794, takers' P&L $    +14;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+OPEN Panama Canal, 2026-12-07 to 2026-12-13: 0 of 7 days published; still taking orders: 6 of 6 markets; week volume $5,026
+OPEN Panama Canal, 2026-12-14 to 2026-12-20: 0 of 7 days published; still taking orders: 6 of 6 markets; week volume $2,508
+Panama Canal: settled weeks
+  11-16 to 11-22: total 194 -> Yes on ['175+', '180+', '185+', '190+']; closed Tue 11-24 16:12; PUB assumed Tue 11-24 13:18; first 0.97+ fill on a deciding rung after the week: Tue 11-24 13:42
+      week's last 3 days       57 taker fills $    395, takers' P&L $    -58;  winning side bought below 0.90:  17 fills $   144 (P&L $  +113)
+      week over, before PUB    31 taker fills $    290, takers' P&L $    -29;  winning side bought below 0.90:   6 fills $   110 (P&L $   +75)
+      after PUB                25 taker fills $  1,222, takers' P&L $    +47;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+  11-23 to 11-29: total 189 -> Yes on ['175+', '180+', '185+']; closed Tue 12-01 14:37; PUB assumed Tue 12-01 13:18; first 0.97+ fill on a deciding rung after the week: Mon 11-30 01:49
+      week's last 3 days      124 taker fills $  1,319, takers' P&L $   -354;  winning side bought below 0.90:  26 fills $   327 (P&L $  +484)
+      week over, before PUB    42 taker fills $  1,212, takers' P&L $   +117;  winning side bought below 0.90:  14 fills $   286 (P&L $  +153)
+      after PUB                 0 taker fills $      0, takers' P&L $     +0;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+  11-30 to 12-06: total 195 -> Yes on ['180+', '185+', '190+', '195+']; closed Tue 12-08 15:45; PUB assumed Tue 12-08 13:18; first 0.97+ fill on a deciding rung after the week: Tue 12-08 13:18
+      week's last 3 days       64 taker fills $    459, takers' P&L $    +25;  winning side bought below 0.90:  35 fills $   294 (P&L $  +148)
+      week over, before PUB    24 taker fills $    993, takers' P&L $    +16;  winning side bought below 0.90:   2 fills $     9 (P&L $   +11)
+      after PUB                15 taker fills $  1,092, takers' P&L $    +13;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+OPEN Malacca Strait, 2026-12-07 to 2026-12-13: 0 of 7 days published; still taking orders: 6 of 6 markets; week volume $3,537
+OPEN Malacca Strait, 2026-12-14 to 2026-12-20: 0 of 7 days published; still taking orders: 6 of 6 markets; week volume $1,136
+Malacca Strait: settled weeks
+  11-16 to 11-22: total 1533 -> Yes on ['1500+']; closed Tue 11-24 16:12; PUB assumed Tue 11-24 13:18; first 0.97+ fill on a deciding rung after the week: Tue 11-24 13:41
+      week's last 3 days       60 taker fills $    382, takers' P&L $   +128;  winning side bought below 0.90:  38 fills $   258 (P&L $  +241)
+      week over, before PUB     9 taker fills $     83, takers' P&L $    -55;  winning side bought below 0.90:   3 fills $    22 (P&L $    +6)
+      after PUB                34 taker fills $  1,922, takers' P&L $    +72;  winning side bought below 0.90:   5 fills $   170 (P&L $   +37)
+  11-23 to 11-29: total 1500 -> Yes on ['1500+']; closed Tue 12-01 14:33; PUB assumed Tue 12-01 13:18; first 0.97+ fill on a deciding rung after the week: Tue 12-01 12:42
+      week's last 3 days       57 taker fills $    717, takers' P&L $   +114;  winning side bought below 0.90:  28 fills $   584 (P&L $  +193)
+      week over, before PUB    38 taker fills $  1,555, takers' P&L $    +50;  winning side bought below 0.90:   8 fills $    80 (P&L $   +32)
+      after PUB                 1 taker fills $      0, takers' P&L $     -0;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+  11-30 to 12-06: total 1534 -> Yes on ['1400+', '1450+', '1500+']; closed Tue 12-08 15:40; PUB assumed Tue 12-08 13:18; first 0.97+ fill on a deciding rung after the week: Tue 12-08 13:18
+      week's last 3 days       57 taker fills $    483, takers' P&L $    -28;  winning side bought below 0.90:  17 fills $   110 (P&L $   +59)
+      week over, before PUB    24 taker fills $    841, takers' P&L $    +41;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+      after PUB                21 taker fills $    845, takers' P&L $     +2;  winning side bought below 0.90:   0 fills $     0 (P&L $    +0)
+ALL 25 settled weeks (5 series)
+      week's last 3 days      2467 taker fills $  33,821, takers' P&L $ +2,382;  winning side bought below 0.90:  920 fills $ 14,541 (P&L $+12,311) = $582 a series-week
+      week over, before PUB   1063 taker fills $  37,871, takers' P&L $ +2,851;  winning side bought below 0.90:  243 fills $  6,211 (P&L $+4,764) = $248 a series-week
+      after PUB                852 taker fills $  41,637, takers' P&L $   +283;  winning side bought below 0.90:   37 fills $  2,027 (P&L $  +776) = $81 a series-week
+first 0.97+ fill minus assumed PUB, hours, over 25 weeks: -35.5, -33.3, -33.1, -28.3, -27.5, -9.6, -2.5, -1.3, -1.3, -0.6, -0.3, -0.0, -0.0, -0.0, -0.0, +0.0, +0.4, +0.4, +0.4, +0.4, +0.4, +9.8, +18.5, +18.5, +97.7
+Around the layer edit of Tue 12-08 13:18 UTC, week ending 2026-12-06, five series together (seconds from the edit; buys of the side that won):
+       -3600 to -60    s:   0 fills $     0, gain after fees $    0; below 0.90: $    0; 0 wallets, the largest 0% of the dollars
+         -60 to 0      s:  73 fills $ 5,896, gain after fees $  351; below 0.90: $  465; 20 wallets, the largest 40% of the dollars
+           0 to 10     s:  18 fills $ 2,566, gain after fees $   57; below 0.90: $   33; 5 wallets, the largest 99% of the dollars
+          10 to 60     s:   5 fills $   419, gain after fees $    4; below 0.90: $    0; 3 wallets, the largest 84% of the dollars
+          60 to 1800   s:  70 fills $ 3,980, gain after fees $   17; below 0.90: $    0; 15 wallets, the largest 20% of the dollars
+        1800 to 14400  s:  12 fills $   840, gain after fees $    1; below 0.90: $    0; 6 wallets, the largest 68% of the dollars
+
+--- Idea 46: research/screens/ship_rewards.py ---
+
+Books read 2026-12-14 06:24 UTC. 51 rewarded markets, pool $1,106 a day. Ours: $50 a side, so $1000 holds 10 markets.
+market                                       $/day  min  band    bid    ask $bids in band $asks in band share@1c share@half $/day@1c $/day@half
+-strait-of-hormuz-week-of-december-7 8+         40   20  6.5c  0.018  0.998             0             0     100%       100%     40.0       40.0
+-strait-of-hormuz-week-of-december-7 10+        40   20  6.5c  0.011  0.984             0             0     100%       100%     40.0       40.0
+-strait-of-hormuz-week-of-december-7 12+        40   20  6.5c  0.018  0.980             0             0     100%       100%     40.0       40.0
+-strait-of-hormuz-week-of-december-7 14+        10   50  6.5c  0.600  0.920             0             0     100%       100%     10.0       10.0
+-strait-of-hormuz-week-of-december-7 16+        40   20  6.5c  0.400  0.750             0             0     100%       100%     40.0       40.0
+-strait-of-hormuz-week-of-december-7 18+        20   50  6.5c  0.410  0.750             0             0     100%       100%     20.0       20.0
+strait-of-hormuz-week-of-december-14 14+         5   20  6.5c  0.800  0.840           294           121      49%        26%      2.5        1.3
+strait-of-hormuz-week-of-december-14 16+         5   20  6.5c  0.670  0.710           285           219      28%        12%      1.4        0.6
+strait-of-hormuz-week-of-december-14 18+         5   20  6.5c  0.540  0.600            43            31      90%        77%      4.5        3.9
+strait-of-hormuz-week-of-december-14 20+         5   20  6.5c  0.390  0.430            52            63      54%        30%      2.7        1.5
+strait-of-hormuz-week-of-december-14 22+         5   20  6.5c  0.250  0.290            81            67      52%        28%      2.6        1.4
+strait-of-hormuz-week-of-december-14 24+         5   20  6.5c  0.140  0.180            87           448      23%        10%      1.1        0.5
+-el-mandeb-strait-week-of-december-7 175+       40   20  6.5c  0.340  0.860             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 180+       40   20  6.5c  0.390  0.740             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 185+       40   20  6.5c  0.160  0.690             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 190+       40   20  6.5c  0.030  0.260             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 195+       40   20  6.5c  0.010  0.250             0             0     100%       100%     40.0       40.0
+-el-mandeb-strait-week-of-december-7 200+        2   20  6.5c  0.020  0.160             0             0     100%       100%      2.0        2.0
+el-mandeb-strait-week-of-december-14 180+        5   20  6.5c  0.690  0.750           185            35      71%        46%      3.5        2.3
+el-mandeb-strait-week-of-december-14 185+        5   20  6.5c  0.530  0.580            96            50      67%        43%      3.4        2.1
+el-mandeb-strait-week-of-december-14 190+        5   20  6.5c  0.390  0.400            93            41      69%        45%      3.5        2.2
+el-mandeb-strait-week-of-december-14 195+        5   20  6.5c  0.320  0.340            36            81      49%        26%      2.4        1.3
+el-mandeb-strait-week-of-december-14 200+        5   20  6.5c  0.230  0.260            40           104      45%        22%      2.2        1.1
+el-mandeb-strait-week-of-december-14 205+        5   20  6.5c  0.110  0.170            51            85      66%        41%      3.3        2.1
+gh-the-suez-canal-week-of-december-7 300+       40   20  6.5c  0.090  0.910             0             0     100%       100%     40.0       40.0
+gh-the-suez-canal-week-of-december-7 310+       40   20  6.5c  0.010  0.800             0             0     100%       100%     40.0       40.0
+gh-the-suez-canal-week-of-december-7 320+       40   20  6.5c  0.090  0.780             0             0     100%       100%     40.0       40.0
+gh-the-suez-canal-week-of-december-7 330+       40   20  6.5c  0.020  0.400             0             0     100%       100%     40.0       40.0
+gh-the-suez-canal-week-of-december-7 340+       40   20  6.5c  0.011  0.510             0             0     100%       100%     40.0       40.0
+h-the-suez-canal-week-of-december-14 300+       40   20  6.5c  0.750  0.940             0             0     100%       100%     40.0       40.0
+h-the-suez-canal-week-of-december-14 310+        5   20  6.5c  0.720  0.770           201            12      74%        50%      3.7        2.5
+h-the-suez-canal-week-of-december-14 320+        5   20  6.5c  0.420  0.450         1,334            91      42%        21%      2.1        1.0
+h-the-suez-canal-week-of-december-14 330+        5   20  6.5c  0.200  0.290            28           101      80%        59%      4.0        2.9
+h-the-suez-canal-week-of-december-14 340+        2   20  6.5c  0.030  0.080             9           223      35%        16%      0.7        0.3
+-the-panama-canal-week-of-december-7 185+       40   20  6.5c  0.239  0.990             0             0     100%       100%     40.0       40.0
+-the-panama-canal-week-of-december-7 190+       40   20  6.5c  0.650  0.980             0             0     100%       100%     40.0       40.0
+-the-panama-canal-week-of-december-7 195+       40   20  6.5c  0.020  0.560             0             0     100%       100%     40.0       40.0
+the-panama-canal-week-of-december-14 185+        5   20  6.5c  0.860  0.910           291            47      31%        14%      1.6        0.7
+the-panama-canal-week-of-december-14 190+        5   20  6.5c  0.640  0.700            84            71      63%        38%      3.1        1.9
+the-panama-canal-week-of-december-14 195+        5   20  6.5c  0.370  0.400            65           166      43%        21%      2.1        1.1
+the-panama-canal-week-of-december-14 200+        5   20  6.5c  0.110  0.130            40           248      24%        10%      1.2        0.5
+he-malacca-strait-week-of-december-7 1450+      40   20  6.5c  0.280  0.990             0             0     100%       100%     40.0       40.0
+he-malacca-strait-week-of-december-7 1500+      40   20  6.5c  0.490  0.960             0             0     100%       100%     40.0       40.0
+he-malacca-strait-week-of-december-7 1550+      40   20  6.5c  0.160  0.880             0             0     100%       100%     40.0       40.0
+he-malacca-strait-week-of-december-7 1600+      40   20  6.5c  0.010  0.450             0             0     100%       100%     40.0       40.0
+e-malacca-strait-week-of-december-14 1400+      40   20  6.5c  0.971  0.986         6,291            26       1%         0%      0.4        0.2
+e-malacca-strait-week-of-december-14 1450+       5   20  6.5c  0.858  0.920           493            53      25%        10%      1.2        0.5
+e-malacca-strait-week-of-december-14 1500+       5   20  6.5c  0.630  0.680            25            37      79%        57%      3.9        2.9
+e-malacca-strait-week-of-december-14 1550+      40   20  6.5c  0.130  0.670             0             0     100%       100%     40.0       40.0
+e-malacca-strait-week-of-december-14 1600+       5   20  6.5c  0.130  0.170            16           229      42%        20%      2.1        1.0
+e-malacca-strait-week-of-december-14 1650+       2   20  6.5c  0.052  0.061            36           302      16%         7%      0.3        0.1
+
+By series and phase (one snapshot):
+  transit-the-strait-of-hormuz week running               6 markets, pool $  30/day; resting in band $   842 bids, $   950 asks; $50 a side in every one: $   15/day at 1c, $    9/day at half the band
+  y-total-bab-el-mandeb-strait week running               6 markets, pool $  30/day; resting in band $   500 bids, $   397 asks; $50 a side in every one: $   18/day at 1c, $   11/day at half the band
+  weekly-total-malacca-strait  week running               6 markets, pool $  97/day; resting in band $ 6,861 bids, $   646 asks; $50 a side in every one: $   48/day at 1c, $   45/day at half the band
+  weekly-total-panama-canal    week running               4 markets, pool $  20/day; resting in band $   480 bids, $   533 asks; $50 a side in every one: $    8/day at 1c, $    4/day at half the band
+  weekly-total-suez-canal      week running               5 markets, pool $  57/day; resting in band $ 1,573 bids, $   428 asks; $50 a side in every one: $   50/day at 1c, $   47/day at half the band
+  transit-the-strait-of-hormuz week over, count not out   6 markets, pool $ 190/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  190/day at 1c, $  190/day at half the band
+  y-total-bab-el-mandeb-strait week over, count not out   6 markets, pool $ 202/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  202/day at 1c, $  202/day at half the band
+  weekly-total-malacca-strait  week over, count not out   4 markets, pool $ 160/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  160/day at 1c, $  160/day at half the band
+  weekly-total-panama-canal    week over, count not out   3 markets, pool $ 120/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  120/day at 1c, $  120/day at half the band
+  weekly-total-suez-canal      week over, count not out   5 markets, pool $ 200/day; resting in band $     0 bids, $     0 asks; $50 a side in every one: $  200/day at 1c, $  200/day at half the band
+  ALL, week running              27 markets, pool $234/day; resting in band $10,255 bids, $2,954 asks; a $1000 account in the 10 that pay most: $110/day at 1c, $101/day at half the band (their pool $120/day, of which $80 on bands nobody is in)
+  ALL, week over, count not out  24 markets, pool $872/day; resting in band $0 bids, $0 asks; a $1000 account in the 10 that pay most: $400/day at 1c, $400/day at half the band (their pool $400/day, of which $400 on bands nobody is in)
+
+Resting fills in the last 3 settled weeks of each series, held to settlement (before rewards and the fee rebate):
+  transit-the-strait-of-hormuz 3 weeks, taker volume $ 27,927: 194 resting wallets, the largest 19%, largest three 38% of resting dollars; makers' result $ -4,009 = $-1,336 a week; 56 of 194 wallets ahead; the three largest made $-2,271
+  y-total-bab-el-mandeb-strait 3 weeks, taker volume $ 33,394: 178 resting wallets, the largest 13%, largest three 26% of resting dollars; makers' result $ +1,803 = $  +601 a week; 87 of 178 wallets ahead; the three largest made $+968
+  weekly-total-suez-canal      3 weeks, taker volume $ 22,986: 180 resting wallets, the largest 10%, largest three 20% of resting dollars; makers' result $   +745 = $  +248 a week; 81 of 180 wallets ahead; the three largest made $-293
+  weekly-total-panama-canal    3 weeks, taker volume $ 17,671: 178 resting wallets, the largest 12%, largest three 27% of resting dollars; makers' result $    -40 = $   -13 a week; 62 of 178 wallets ahead; the three largest made $+589
+  weekly-total-malacca-strait  3 weeks, taker volume $ 13,434: 144 resting wallets, the largest 5%, largest three 15% of resting dollars; makers' result $   -804 = $  -268 a week; 54 of 144 wallets ahead; the three largest made $-47
+  ALL five series: 381 distinct resting wallets; the largest 9%, the largest three 24%, the largest ten 47% of resting dollars; makers' result $-2,306 over 3 weeks = $-110 a day
+
+--- Idea 49: research/screens/twin_markets.py books ---
+
+05:56:18 [twin, same] will-microstrategy-announce-bankruptcy-bef | will-microstrategy-announce-bankruptcy-bef YES A + NO B (in A's terms): asks 0.005 + 0.997 = 1.002, with fees 1.0024, shares 243.41
+05:56:18 [twin, same] will-microstrategy-announce-bankruptcy-bef | will-microstrategy-announce-bankruptcy-bef YES B + NO A (in A's terms): asks 0.006 + 0.997 = 1.003, with fees 1.0034, shares 6.49
+05:56:18 [twin, same] opensea-fdv-above-100m-one-day-after-launc | opensea-fdv-above-100m-one-day-after-launc YES A + NO B (in A's terms): asks 0.01 + 0.991 = 1.001, with fees 1.0012, shares 107.8
+05:56:18 [twin, same] opensea-fdv-above-100m-one-day-after-launc | opensea-fdv-above-100m-one-day-after-launc YES B + NO A (in A's terms): asks 0.019 + 0.993 = 1.012, with fees 1.0123, shares 1235.0
+05:56:18 [twin, same] will-openai-not-ipo-before-2028-pct-sold | will-openai-not-ipo-before-2028 YES A + NO B (in A's terms): asks 0.56 + 0.94 = 1.5, with fees 1.5151, shares 19.04
+05:56:18 [twin, same] will-openai-not-ipo-before-2028-pct-sold | will-openai-not-ipo-before-2028 YES B + NO A (in A's terms): asks 0.19 + 0.93 = 1.12, with fees 1.131, shares 5.0
+05:56:18 [twin, same] will-no-new-spanish-government-be-formed-b | will-no-new-spanish-government-be-formed-b YES A + NO B (in A's terms): asks 0.18 + 0.94 = 1.12, with fees 1.122, shares 20.0
+05:56:18 [twin, same] will-no-new-spanish-government-be-formed-b | will-no-new-spanish-government-be-formed-b YES B + NO A (in A's terms): asks 0.16 + 0.98 = 1.14, with fees 1.1415, shares 5.0
+05:56:18 [twin, same] will-elon-musk-announce-presidential-run-b | will-elon-musk-announce-a-presidential-run YES A + NO B (in A's terms): asks 0.015 + 0.992 = 1.007, with fees 1.0072, shares 98.0
+05:56:18 [twin, same] will-elon-musk-announce-presidential-run-b | will-elon-musk-announce-a-presidential-run YES B + NO A (in A's terms): asks 0.01 + 0.992 = 1.002, with fees 1.0022, shares 24.08
+05:56:18 [rules differ: one clause, inverse] p-vs-np-not-solved-by-end-of-2027 | p-vs-np-solved-by-end-of-2027 YES A + NO B (in A's terms): asks 0.57 + 0.37 = 0.94, with fees 0.9639, shares 50.0
+05:56:18 [rules differ: one clause, inverse] p-vs-np-not-solved-by-end-of-2027 | p-vs-np-solved-by-end-of-2027 YES B + NO A (in A's terms): asks 0.66 + 0.45 = 1.11, with fees 1.1336, shares 40.0
+05:56:18 [rules differ: other rule document, inverse] will-openai-not-ipo-before-2028 | will-openai-ipo-before-2028 YES A + NO B (in A's terms): asks 0.19 + 0.73 = 0.92, with fees 0.9375, shares 5.0
+05:56:18 [rules differ: other rule document, inverse] will-openai-not-ipo-before-2028 | will-openai-ipo-before-2028 YES B + NO A (in A's terms): asks 0.45 + 0.94 = 1.39, with fees 1.4052, shares 19.04
+05:56:18 [rules differ: B needs a first trade, same] will-openai-not-ipo-before-2028 | will-openai-not-ipo-before-2028-exchange YES A + NO B (in A's terms): asks 0.19 + 0.97 = 1.16, with fees 1.1691, shares 5.0
+05:56:18 [rules differ: B needs a first trade, same] will-openai-not-ipo-before-2028 | will-openai-not-ipo-before-2028-exchange YES B + NO A (in A's terms): asks 0.77 + 0.94 = 1.71, with fees 1.7217, shares 19.04
+05:56:18 [rules differ: window start, same] will-trump-meet-with-netanyahu-by-december | will-trump-meet-with-benjamin-netanyahu-by YES A + NO B (in A's terms): asks 0.029 + 0.992 = 1.021, with fees 1.0213, shares 28.79
+05:56:18 [rules differ: window start, same] will-trump-meet-with-netanyahu-by-december | will-trump-meet-with-benjamin-netanyahu-by YES B + NO A (in A's terms): asks 0.059 + 0.99 = 1.049, with fees 1.0491, shares 12.7
+05:56:18 [rules differ: IPO definition, inverse] will-openai-not-ipo-by-december-31-2026 | will-openai-ipo-by-december-31-2026 YES A + NO B (in A's terms): asks 0.995 + 0.007 = 1.002, with fees 1.0022, shares 25.04
+05:56:18 [rules differ: IPO definition, inverse] will-openai-not-ipo-by-december-31-2026 | will-openai-ipo-by-december-31-2026 YES B + NO A (in A's terms): asks 0.994 + 0.009 = 1.003, with fees 1.0034, shares 7.43
+05:56:18 [rules differ: filmed handshake, inverse] will-trump-and-xi-shake-hands-at-the-g20 | trump-xi-g20-handshake-none YES A + NO B (in A's terms): asks 0.993 + 0.049 = 1.042, with fees 1.0425, shares 28.84
+05:56:18 [rules differ: filmed handshake, inverse] will-trump-and-xi-shake-hands-at-the-g20 | trump-xi-g20-handshake-none YES B + NO A (in A's terms): asks 0.997 + 0.02 = 1.017, with fees 1.0172, shares 5.34
+05:56:18 [rules differ: B is a subset, same] will-gavin-newsom-win-the-2028-us-presiden | will-gavin-newsom-win-the-2028-presidentia YES A + NO B (in A's terms): asks 0.078 + 0.92 = 0.998, with fees 1.0053, shares 440.0
+05:56:18 [rules differ: B is a subset, same] will-gavin-newsom-win-the-2028-us-presiden | will-gavin-newsom-win-the-2028-presidentia YES B + NO A (in A's terms): asks 0.1 + 0.927 = 1.027, with fees 1.0349, shares 615.78
+05:56:18 [rules differ: source page, same] will-the-ornn-h200-index-be-between-4pt50- | will-the-ornn-h200-index-be-between-4pt50- YES A + NO B (in A's terms): asks 0.569 + 0.983 = 1.552, with fees 1.552, shares 58.83
+05:56:18 [rules differ: source page, same] will-the-ornn-h200-index-be-between-4pt50- | will-the-ornn-h200-index-be-between-4pt50- YES B + NO A (in A's terms): asks 0.072 + 0.992 = 1.064, with fees 1.064, shares 127.29
+05:56:18 [rules differ: source page, same] will-the-ornn-h200-index-be-between-5pt00- | will-the-ornn-h200-index-be-between-5pt00- YES A + NO B (in A's terms): asks 0.074 + 0.99 = 1.064, with fees 1.064, shares 0.85
+05:56:18 [rules differ: source page, same] will-the-ornn-h200-index-be-between-5pt00- | will-the-ornn-h200-index-be-between-5pt00- YES B + NO A (in A's terms): asks 0.167 + 0.992 = 1.159, with fees 1.159, shares 12.11
+05:56:18 [rules differ: source page, same] will-the-ornn-h200-index-be-between-5pt50- | will-the-ornn-h200-index-be-between-5pt50- YES A + NO B (in A's terms): asks 0.266 + 0.88 = 1.146, with fees 1.146, shares 9.97
+05:56:18 [rules differ: source page, same] will-the-ornn-h200-index-be-between-5pt50- | will-the-ornn-h200-index-be-between-5pt50- YES B + NO A (in A's terms): asks 0.23 + 0.931 = 1.161, with fees 1.161, shares 5.0
+05:56:18 [rules differ: source page, same] will-the-ornn-h200-index-be-between-6pt00- | will-the-ornn-h200-index-be-between-6pt00- YES A + NO B (in A's terms): asks 0.248 + 0.83 = 1.078, with fees 1.078, shares 15.0
+05:56:18 [rules differ: source page, same] will-the-ornn-h200-index-be-between-6pt00- | will-the-ornn-h200-index-be-between-6pt00- YES B + NO A (in A's terms): asks 0.22 + 0.833 = 1.053, with fees 1.053, shares 73.64
+05:56:34 [twin, same] will-microstrategy-announce-bankruptcy-bef | will-microstrategy-announce-bankruptcy-bef YES A + NO B (in A's terms): asks 0.005 + 0.997 = 1.002, with fees 1.0024, shares 243.41
+05:56:34 [twin, same] will-microstrategy-announce-bankruptcy-bef | will-microstrategy-announce-bankruptcy-bef YES B + NO A (in A's terms): asks 0.006 + 0.997 = 1.003, with fees 1.0034, shares 6.49
+05:56:34 [twin, same] opensea-fdv-above-100m-one-day-after-launc | opensea-fdv-above-100m-one-day-after-launc YES A + NO B (in A's terms): asks 0.01 + 0.991 = 1.001, with fees 1.0012, shares 107.8
+05:56:34 [twin, same] opensea-fdv-above-100m-one-day-after-launc | opensea-fdv-above-100m-one-day-after-launc YES B + NO A (in A's terms): asks 0.019 + 0.993 = 1.012, with fees 1.0123, shares 1235.0
+05:56:34 [twin, same] will-openai-not-ipo-before-2028-pct-sold | will-openai-not-ipo-before-2028 YES A + NO B (in A's terms): asks 0.56 + 0.94 = 1.5, with fees 1.5151, shares 19.04
+05:56:34 [twin, same] will-openai-not-ipo-before-2028-pct-sold | will-openai-not-ipo-before-2028 YES B + NO A (in A's terms): asks 0.19 + 0.93 = 1.12, with fees 1.131, shares 5.0
+05:56:34 [twin, same] will-no-new-spanish-government-be-formed-b | will-no-new-spanish-government-be-formed-b YES A + NO B (in A's terms): asks 0.18 + 0.94 = 1.12, with fees 1.122, shares 20.0
+05:56:34 [twin, same] will-no-new-spanish-government-be-formed-b | will-no-new-spanish-government-be-formed-b YES B + NO A (in A's terms): asks 0.16 + 0.98 = 1.14, with fees 1.1415, shares 5.0
+05:56:34 [twin, same] will-elon-musk-announce-presidential-run-b | will-elon-musk-announce-a-presidential-run YES A + NO B (in A's terms): asks 0.015 + 0.992 = 1.007, with fees 1.0072, shares 98.0
+05:56:34 [twin, same] will-elon-musk-announce-presidential-run-b | will-elon-musk-announce-a-presidential-run YES B + NO A (in A's terms): asks 0.01 + 0.992 = 1.002, with fees 1.0022, shares 24.08
+05:56:34 [rules differ: one clause, inverse] p-vs-np-not-solved-by-end-of-2027 | p-vs-np-solved-by-end-of-2027 YES A + NO B (in A's terms): asks 0.57 + 0.37 = 0.94, with fees 0.9639, shares 50.0
+05:56:34 [rules differ: one clause, inverse] p-vs-np-not-solved-by-end-of-2027 | p-vs-np-solved-by-end-of-2027 YES B + NO A (in A's terms): asks 0.66 + 0.45 = 1.11, with fees 1.1336, shares 40.0
+05:56:34 [rules differ: other rule document, inverse] will-openai-not-ipo-before-2028 | will-openai-ipo-before-2028 YES A + NO B (in A's terms): asks 0.19 + 0.73 = 0.92, with fees 0.9375, shares 5.0
+05:56:34 [rules differ: other rule document, inverse] will-openai-not-ipo-before-2028 | will-openai-ipo-before-2028 YES B + NO A (in A's terms): asks 0.45 + 0.94 = 1.39, with fees 1.4052, shares 19.04
+05:56:34 [rules differ: B needs a first trade, same] will-openai-not-ipo-before-2028 | will-openai-not-ipo-before-2028-exchange YES A + NO B (in A's terms): asks 0.19 + 0.97 = 1.16, with fees 1.1691, shares 5.0
+05:56:34 [rules differ: B needs a first trade, same] will-openai-not-ipo-before-2028 | will-openai-not-ipo-before-2028-exchange YES B + NO A (in A's terms): asks 0.77 + 0.94 = 1.71, with fees 1.7217, shares 19.04
+05:56:34 [rules differ: window start, same] will-trump-meet-with-netanyahu-by-december | will-trump-meet-with-benjamin-netanyahu-by YES A + NO B (in A's terms): asks 0.029 + 0.992 = 1.021, with fees 1.0213, shares 28.79
+05:56:34 [rules differ: window start, same] will-trump-meet-with-netanyahu-by-december | will-trump-meet-with-benjamin-netanyahu-by YES B + NO A (in A's terms): asks 0.059 + 0.99 = 1.049, with fees 1.0491, shares 12.7
+05:56:34 [rules differ: IPO definition, inverse] will-openai-not-ipo-by-december-31-2026 | will-openai-ipo-by-december-31-2026 YES A + NO B (in A's terms): asks 0.995 + 0.007 = 1.002, with fees 1.0022, shares 25.04
+05:56:34 [rules differ: IPO definition, inverse] will-openai-not-ipo-by-december-31-2026 | will-openai-ipo-by-december-31-2026 YES B + NO A (in A's terms): asks 0.994 + 0.009 = 1.003, with fees 1.0034, shares 7.43
+05:56:34 [rules differ: filmed handshake, inverse] will-trump-and-xi-shake-hands-at-the-g20 | trump-xi-g20-handshake-none YES A + NO B (in A's terms): asks 0.993 + 0.049 = 1.042, with fees 1.0425, shares 28.84
+05:56:34 [rules differ: filmed handshake, inverse] will-trump-and-xi-shake-hands-at-the-g20 | trump-xi-g20-handshake-none YES B + NO A (in A's terms): asks 0.997 + 0.02 = 1.017, with fees 1.0172, shares 5.34
+05:56:34 [rules differ: B is a subset, same] will-gavin-newsom-win-the-2028-us-presiden | will-gavin-newsom-win-the-2028-presidentia YES A + NO B (in A's terms): asks 0.078 + 0.92 = 0.998, with fees 1.0053, shares 440.0
+05:56:34 [rules differ: B is a subset, same] will-gavin-newsom-win-the-2028-us-presiden | will-gavin-newsom-win-the-2028-presidentia YES B + NO A (in A's terms): asks 0.1 + 0.927 = 1.027, with fees 1.0349, shares 615.78
+05:56:34 [rules differ: source page, same] will-the-ornn-h200-index-be-between-4pt50- | will-the-ornn-h200-index-be-between-4pt50- YES A + NO B (in A's terms): asks 0.569 + 0.983 = 1.552, with fees 1.552, shares 58.83
+05:56:34 [rules differ: source page, same] will-the-ornn-h200-index-be-between-4pt50- | will-the-ornn-h200-index-be-between-4pt50- YES B + NO A (in A's terms): asks 0.072 + 0.992 = 1.064, with fees 1.064, shares 127.29
+05:56:34 [rules differ: source page, same] will-the-ornn-h200-index-be-between-5pt00- | will-the-ornn-h200-index-be-between-5pt00- YES A + NO B (in A's terms): asks 0.074 + 0.99 = 1.064, with fees 1.064, shares 0.85
+05:56:34 [rules differ: source page, same] will-the-ornn-h200-index-be-between-5pt00- | will-the-ornn-h200-index-be-between-5pt00- YES B + NO A (in A's terms): asks 0.167 + 0.992 = 1.159, with fees 1.159, shares 12.11
+05:56:34 [rules differ: source page, same] will-the-ornn-h200-index-be-between-5pt50- | will-the-ornn-h200-index-be-between-5pt50- YES A + NO B (in A's terms): asks 0.266 + 0.88 = 1.146, with fees 1.146, shares 9.97
+05:56:34 [rules differ: source page, same] will-the-ornn-h200-index-be-between-5pt50- | will-the-ornn-h200-index-be-between-5pt50- YES B + NO A (in A's terms): asks 0.23 + 0.931 = 1.161, with fees 1.161, shares 5.0
+05:56:34 [rules differ: source page, same] will-the-ornn-h200-index-be-between-6pt00- | will-the-ornn-h200-index-be-between-6pt00- YES A + NO B (in A's terms): asks 0.248 + 0.83 = 1.078, with fees 1.078, shares 15.0
+05:56:34 [rules differ: source page, same] will-the-ornn-h200-index-be-between-6pt00- | will-the-ornn-h200-index-be-between-6pt00- YES B + NO A (in A's terms): asks 0.22 + 0.834 = 1.054, with fees 1.054, shares 73.64
+06:01:35 [twin, same] will-microstrategy-announce-bankruptcy-bef | will-microstrategy-announce-bankruptcy-bef YES A + NO B (in A's terms): asks 0.005 + 0.997 = 1.002, with fees 1.0024, shares 243.41
+06:01:35 [twin, same] will-microstrategy-announce-bankruptcy-bef | will-microstrategy-announce-bankruptcy-bef YES B + NO A (in A's terms): asks 0.006 + 0.997 = 1.003, with fees 1.0034, shares 6.49
+06:01:35 [twin, same] opensea-fdv-above-100m-one-day-after-launc | opensea-fdv-above-100m-one-day-after-launc YES A + NO B (in A's terms): asks 0.01 + 0.991 = 1.001, with fees 1.0012, shares 107.8
+06:01:35 [twin, same] opensea-fdv-above-100m-one-day-after-launc | opensea-fdv-above-100m-one-day-after-launc YES B + NO A (in A's terms): asks 0.019 + 0.993 = 1.012, with fees 1.0123, shares 1235.0
+06:01:35 [twin, same] will-openai-not-ipo-before-2028-pct-sold | will-openai-not-ipo-before-2028 YES A + NO B (in A's terms): asks 0.56 + 0.94 = 1.5, with fees 1.5151, shares 19.04
+06:01:35 [twin, same] will-openai-not-ipo-before-2028-pct-sold | will-openai-not-ipo-before-2028 YES B + NO A (in A's terms): asks 0.19 + 0.93 = 1.12, with fees 1.131, shares 5.0
+06:01:35 [twin, same] will-no-new-spanish-government-be-formed-b | will-no-new-spanish-government-be-formed-b YES A + NO B (in A's terms): asks 0.18 + 0.94 = 1.12, with fees 1.122, shares 20.0
+06:01:35 [twin, same] will-no-new-spanish-government-be-formed-b | will-no-new-spanish-government-be-formed-b YES B + NO A (in A's terms): asks 0.15 + 0.98 = 1.13, with fees 1.1315, shares 5.0
+06:01:35 [twin, same] will-elon-musk-announce-presidential-run-b | will-elon-musk-announce-a-presidential-run YES A + NO B (in A's terms): asks 0.015 + 0.992 = 1.007, with fees 1.0072, shares 98.0
+06:01:35 [twin, same] will-elon-musk-announce-presidential-run-b | will-elon-musk-announce-a-presidential-run YES B + NO A (in A's terms): asks 0.01 + 0.992 = 1.002, with fees 1.0022, shares 24.08
+06:01:35 [rules differ: one clause, inverse] p-vs-np-not-solved-by-end-of-2027 | p-vs-np-solved-by-end-of-2027 YES A + NO B (in A's terms): asks 0.57 + 0.37 = 0.94, with fees 0.9639, shares 50.0
+06:01:35 [rules differ: one clause, inverse] p-vs-np-not-solved-by-end-of-2027 | p-vs-np-solved-by-end-of-2027 YES B + NO A (in A's terms): asks 0.66 + 0.45 = 1.11, with fees 1.1336, shares 40.0
+06:01:35 [rules differ: other rule document, inverse] will-openai-not-ipo-before-2028 | will-openai-ipo-before-2028 YES A + NO B (in A's terms): asks 0.19 + 0.73 = 0.92, with fees 0.9375, shares 5.0
+06:01:35 [rules differ: other rule document, inverse] will-openai-not-ipo-before-2028 | will-openai-ipo-before-2028 YES B + NO A (in A's terms): asks 0.45 + 0.94 = 1.39, with fees 1.4052, shares 19.04
+06:01:35 [rules differ: B needs a first trade, same] will-openai-not-ipo-before-2028 | will-openai-not-ipo-before-2028-exchange YES A + NO B (in A's terms): asks 0.19 + 0.97 = 1.16, with fees 1.1691, shares 5.0
+06:01:35 [rules differ: B needs a first trade, same] will-openai-not-ipo-before-2028 | will-openai-not-ipo-before-2028-exchange YES B + NO A (in A's terms): asks 0.77 + 0.94 = 1.71, with fees 1.7217, shares 19.04
+06:01:35 [rules differ: window start, same] will-trump-meet-with-netanyahu-by-december | will-trump-meet-with-benjamin-netanyahu-by YES A + NO B (in A's terms): asks 0.029 + 0.992 = 1.021, with fees 1.0213, shares 28.79
+06:01:35 [rules differ: window start, same] will-trump-meet-with-netanyahu-by-december | will-trump-meet-with-benjamin-netanyahu-by YES B + NO A (in A's terms): asks 0.059 + 0.99 = 1.049, with fees 1.0491, shares 12.7
+06:01:35 [rules differ: IPO definition, inverse] will-openai-not-ipo-by-december-31-2026 | will-openai-ipo-by-december-31-2026 YES A + NO B (in A's terms): asks 0.995 + 0.007 = 1.002, with fees 1.0022, shares 25.04
+06:01:35 [rules differ: IPO definition, inverse] will-openai-not-ipo-by-december-31-2026 | will-openai-ipo-by-december-31-2026 YES B + NO A (in A's terms): asks 0.994 + 0.009 = 1.003, with fees 1.0034, shares 7.43
+06:01:35 [rules differ: filmed handshake, inverse] will-trump-and-xi-shake-hands-at-the-g20 | trump-xi-g20-handshake-none YES A + NO B (in A's terms): asks 0.993 + 0.049 = 1.042, with fees 1.0425, shares 28.84
+06:01:35 [rules differ: filmed handshake, inverse] will-trump-and-xi-shake-hands-at-the-g20 | trump-xi-g20-handshake-none YES B + NO A (in A's terms): asks 0.997 + 0.02 = 1.017, with fees 1.0172, shares 5.34
+06:01:35 [rules differ: B is a subset, same] will-gavin-newsom-win-the-2028-us-presiden | will-gavin-newsom-win-the-2028-presidentia YES A + NO B (in A's terms): asks 0.078 + 0.92 = 0.998, with fees 1.0053, shares 1440.0
+06:01:35 [rules differ: B is a subset, same] will-gavin-newsom-win-the-2028-us-presiden | will-gavin-newsom-win-the-2028-presidentia YES B + NO A (in A's terms): asks 0.1 + 0.927 = 1.027, with fees 1.0349, shares 1015.78
+06:01:35 [rules differ: source page, same] will-the-ornn-h200-index-be-between-4pt50- | will-the-ornn-h200-index-be-between-4pt50- YES A + NO B (in A's terms): asks 0.568 + 0.983 = 1.551, with fees 1.551, shares 20.0
+06:01:35 [rules differ: source page, same] will-the-ornn-h200-index-be-between-4pt50- | will-the-ornn-h200-index-be-between-4pt50- YES B + NO A (in A's terms): asks 0.072 + 0.992 = 1.064, with fees 1.064, shares 127.29
+06:01:35 [rules differ: source page, same] will-the-ornn-h200-index-be-between-5pt00- | will-the-ornn-h200-index-be-between-5pt00- YES A + NO B (in A's terms): asks 0.074 + 0.99 = 1.064, with fees 1.064, shares 0.85
+06:01:35 [rules differ: source page, same] will-the-ornn-h200-index-be-between-5pt00- | will-the-ornn-h200-index-be-between-5pt00- YES B + NO A (in A's terms): asks 0.167 + 0.992 = 1.159, with fees 1.159, shares 12.11
+06:01:35 [rules differ: source page, same] will-the-ornn-h200-index-be-between-5pt50- | will-the-ornn-h200-index-be-between-5pt50- YES A + NO B (in A's terms): asks 0.266 + 0.88 = 1.146, with fees 1.146, shares 9.97
+06:01:35 [rules differ: source page, same] will-the-ornn-h200-index-be-between-5pt50- | will-the-ornn-h200-index-be-between-5pt50- YES B + NO A (in A's terms): asks 0.23 + 0.931 = 1.161, with fees 1.161, shares 5.0
+06:01:35 [rules differ: source page, same] will-the-ornn-h200-index-be-between-6pt00- | will-the-ornn-h200-index-be-between-6pt00- YES A + NO B (in A's terms): asks 0.248 + 0.83 = 1.078, with fees 1.078, shares 15.0
+06:01:35 [rules differ: source page, same] will-the-ornn-h200-index-be-between-6pt00- | will-the-ornn-h200-index-be-between-6pt00- YES B + NO A (in A's terms): asks 0.22 + 0.834 = 1.054, with fees 1.054, shares 80.0
+06:06:35 [twin, same] will-microstrategy-announce-bankruptcy-bef | will-microstrategy-announce-bankruptcy-bef YES A + NO B (in A's terms): asks 0.005 + 0.997 = 1.002, with fees 1.0024, shares 243.41
+06:06:35 [twin, same] will-microstrategy-announce-bankruptcy-bef | will-microstrategy-announce-bankruptcy-bef YES B + NO A (in A's terms): asks 0.006 + 0.997 = 1.003, with fees 1.0034, shares 6.49
+06:06:35 [twin, same] opensea-fdv-above-100m-one-day-after-launc | opensea-fdv-above-100m-one-day-after-launc YES A + NO B (in A's terms): asks 0.01 + 0.991 = 1.001, with fees 1.0012, shares 107.8
+06:06:35 [twin, same] opensea-fdv-above-100m-one-day-after-launc | opensea-fdv-above-100m-one-day-after-launc YES B + NO A (in A's terms): asks 0.019 + 0.993 = 1.012, with fees 1.0123, shares 1235.0
+06:06:35 [twin, same] will-openai-not-ipo-before-2028-pct-sold | will-openai-not-ipo-before-2028 YES A + NO B (in A's terms): asks 0.56 + 0.94 = 1.5, with fees 1.5151, shares 19.04
+06:06:35 [twin, same] will-openai-not-ipo-before-2028-pct-sold | will-openai-not-ipo-before-2028 YES B + NO A (in A's terms): asks 0.19 + 0.93 = 1.12, with fees 1.131, shares 5.0
+06:06:35 [twin, same] will-no-new-spanish-government-be-formed-b | will-no-new-spanish-government-be-formed-b YES A + NO B (in A's terms): asks 0.18 + 0.94 = 1.12, with fees 1.122, shares 20.0
+06:06:35 [twin, same] will-no-new-spanish-government-be-formed-b | will-no-new-spanish-government-be-formed-b YES B + NO A (in A's terms): asks 0.15 + 0.98 = 1.13, with fees 1.1315, shares 5.0
+06:06:35 [twin, same] will-elon-musk-announce-presidential-run-b | will-elon-musk-announce-a-presidential-run YES A + NO B (in A's terms): asks 0.015 + 0.992 = 1.007, with fees 1.0072, shares 98.0
+06:06:35 [twin, same] will-elon-musk-announce-presidential-run-b | will-elon-musk-announce-a-presidential-run YES B + NO A (in A's terms): asks 0.01 + 0.992 = 1.002, with fees 1.0022, shares 24.08
+06:06:35 [rules differ: one clause, inverse] p-vs-np-not-solved-by-end-of-2027 | p-vs-np-solved-by-end-of-2027 YES A + NO B (in A's terms): asks 0.58 + 0.39 = 0.97, with fees 0.9941, shares 95.68
+06:06:35 [rules differ: one clause, inverse] p-vs-np-not-solved-by-end-of-2027 | p-vs-np-solved-by-end-of-2027 YES B + NO A (in A's terms): asks 0.65 + 0.45 = 1.1, with fees 1.1238, shares 20.1
+06:06:35 [rules differ: other rule document, inverse] will-openai-not-ipo-before-2028 | will-openai-ipo-before-2028 YES A + NO B (in A's terms): asks 0.19 + 0.73 = 0.92, with fees 0.9375, shares 5.0
+06:06:35 [rules differ: other rule document, inverse] will-openai-not-ipo-before-2028 | will-openai-ipo-before-2028 YES B + NO A (in A's terms): asks 0.45 + 0.94 = 1.39, with fees 1.4052, shares 19.04
+06:06:35 [rules differ: B needs a first trade, same] will-openai-not-ipo-before-2028 | will-openai-not-ipo-before-2028-exchange YES A + NO B (in A's terms): asks 0.19 + 0.97 = 1.16, with fees 1.1691, shares 5.0
+06:06:35 [rules differ: B needs a first trade, same] will-openai-not-ipo-before-2028 | will-openai-not-ipo-before-2028-exchange YES B + NO A (in A's terms): asks 0.77 + 0.94 = 1.71, with fees 1.7217, shares 19.04
+06:06:35 [rules differ: window start, same] will-trump-meet-with-netanyahu-by-december | will-trump-meet-with-benjamin-netanyahu-by YES A + NO B (in A's terms): asks 0.029 + 0.992 = 1.021, with fees 1.0213, shares 28.79
+
+--- Idea 50: research/screens/clarifications.py report ---
+
+sampled markets 839 texts 165 | with a midpoint before the note 587 | of those priced between 2c and 98c 385 in 126 texts, 135 events
+midpoint move after 5 minutes: n 385, median 0.025, 75th 0.141, 90th 0.310, over 5c 151 (39%), over 20c 81
+midpoint move after 1 hour: n 377, median 0.044, 75th 0.212, 90th 0.370, over 5c 180 (48%), over 20c 100
+midpoint move after 1 day: n 377, median 0.205, 75th 0.485, 90th 0.570, over 5c 278 (74%), over 20c 191
+texts whose largest sampled 1-day move is over 5c: 99 of 121
+tape reached back to the note for 381 of 385 | with a taker fill in the first 10 minutes 153 | dollars in those 10 minutes: total 964268 median 288 | dollars in the 10 minutes before: total 279018
+moved over 5c in a day and traded in the first 10 minutes: 102 markets, $ 560098 traded; cents a share left between that 10-minute average fill and the 1-day midpoint, in the direction of the move (hindsight, before fees): [3.6, 0.1, 0.1, 1.1, 0.2, 0.1, -1.4, -2.0, 20.3, 0.7, 0.3, 0.3, 0.1, 7.2, 41.6, 32.5, 63.0, 6.2, 0.3, 0.3, 31.3, 0.7, 7.2, -10.2, 5.9]
+dollars a share-weighted reader could have followed: sum of usd10 x that gap / price: 147228
+  10-23 20:01 nato-x-russia-military-clash-by-october-31-2026 before 0.285 5m 0.027 1h 0.0325 1d 0.000 | first 10 min $64008 in 219 fills by 121 wallets at 0.036 | note: 'Per the rules, "Interception of missiles or other one-way attack or loitering munitions (e.g. Shahed drones) w'
+  11-05 21:00 will-donald-trump-publicly-insult-ken-paxton-by-october before 0.378 5m 0.9995 1h 0.9995 1d 1.000 | first 10 min $59384 in 32 fills by 31 wallets at 0.999 | note: 'Per the rules, "a public statement qualifies as an insult if it mocks, degrades, or disparages the individual '
+  11-03 22:30 us-x-iran-ceasefire-continues-through-october-31-202609 before 0.876 5m 0.9975 1h 0.9925 1d 1.000 | first 10 min $59093 in 49 fills by 24 wallets at 0.999 | note: 'Per the rules, "Where multiple sources conflict regarding the occurrence, attribution, or timing of a relevant'
+  11-03 22:30 us-x-iran-ceasefire-continues-through-november-2 before 0.877 5m 0.9925 1h 0.9925 1d 1.000 | first 10 min $57866 in 90 fills by 32 wallets at 0.989 | note: 'Per the rules, "Where multiple sources conflict regarding the occurrence, attribution, or timing of a relevant'
+  11-02 17:12 dota2-p-hn-2026-11-02 before 0.597 5m 0.5005 1h 0.4985 1d 0.500 | first 10 min $50940 in 70 fills by 40 wallets at 0.502 | note: 'Esports Pro Circuit has disqualified HellNight- from Season 3 and voided the results of all of HellNight-‘s Gr'
+  11-23 16:18 new-nvidia-ceo-named-by-december-31-2026 before 0.207 5m 0.9995 1h 0.9985 1d 1.000 | first 10 min $42763 in 97 fills by 46 wallets at 0.999 | note: 'On November 23, 2026, Jensen Huang was announced as the Next CEO of NVIDIA. This market will resolve to “Yes”.'
+  10-23 20:01 nato-x-russia-military-clash-by-december-31-2026-244-53 before 0.405 5m 0.155 1h 0.175 1d 0.185 | first 10 min $31824 in 199 fills by 50 wallets at 0.171 | note: 'Per the rules, "Interception of missiles or other one-way attack or loitering munitions (e.g. Shahed drones) w'
+  12-06 22:00 russia-military-action-against-eu-country-by-december-3 before 0.300 5m 0.0845 1h 0.0875 1d 0.103 | first 10 min $25056 in 158 fills by 101 wallets at 0.083 | note: 'Per the rules, “munitions that enter the territory of an EU member state in the course of a Russian attack on '
+  12-06 20:50 russia-military-action-against-eu-country-by-december-3 before 0.436 5m 0.296 1h 0.2995 1d 0.101 | first 10 min $22252 in 122 fills by 71 wallets at 0.304 | note: "We're aware of the dispute on this market. If a clarification is to be issued, it will be at 5:00 PM ET on Dec"
+  10-21 14:41 cs2-9inea-ctrles-2026-10-21 before 0.775 5m 0.5065 1h 0.5015 1d 0.500 | first 10 min $19203 in 60 fills by 36 wallets at 0.507 | note: 'United21 has disqualified CTRL Esports from United21 Season 57 following suspected match-fixing and a discrepa'
+  11-24 23:00 jensen-huang-admits-to-another-affair-by-december-31 before 0.755 5m 0.9995 1h 0.9995 1d 1.000 | first 10 min $14644 in 51 fills by 40 wallets at 0.997 | note: 'Per the rules, this market resolves “Yes” if Jensen Huang “publicly acknowledges a romantic or sexual relation'
+  11-02 17:30 will-trump-say-burger-in-october-20261031 before 0.129 5m 0.0045 1h 0.0035 1d 0.000 | first 10 min $10708 in 75 fills by 38 wallets at 0.003 | note: 'Per the rules, "Closed compounds (a single word with no space or hyphen) qualify provided {word} remains a dis'
+  11-21 04:00 will-open-dip-to-1-25-by-november-16-2026 before 0.860 5m 0.0005 1h 0.0005 1d 0.000 | first 10 min $9413 in 13 fills by 9 wallets at 0.001 | note: 'Per the rules, “Prices will be used exactly as published by Pyth, without rounding.”\n\nPyth’s chart rounds pric'
+  10-21 14:41 cs2-9inea-ctrles-2026-10-21-game1 before 0.202 5m 0.4895 1h 0.4985 1d 0.500 | first 10 min $8063 in 25 fills by 12 wallets at 0.428 | note: 'United21 has disqualified CTRL Esports from United21 Season 57 following suspected match-fixing and a discrepa'
+  10-23 19:01 nato-x-russia-military-clash-by-october-31-2026 before 0.395 5m 0.43 1h 0.035 1d 0.000 | first 10 min $7567 in 48 fills by 22 wallets at 0.416 | note: "We're aware of the dispute on this market. If a clarification is to be issued, it will be at 4:00 PM ET on Oct"
+notes created over 10 minutes before they were posted: 95 sampled markets priced 2c-98c
+
+--- Idea 50: research/screens/clarifications.py seconds ---
+
+markets 102 (moved over 5c in a day, priced 2c-98c before, traded in the first 10 minutes); clearBook true on 97
+seconds  -600 to  -60: $   162600 taker dollars in  51 markets | takers on the winning side bought    161206 shares, average  27.6c a share below the 1-day midpoint (before fees), $   44495 in all
+seconds   -60 to    0: $    58602 taker dollars in  37 markets | takers on the winning side bought     82206 shares, average   9.8c a share below the 1-day midpoint (before fees), $    8036 in all
+seconds     0 to    5: $     5781 taker dollars in  21 markets | takers on the winning side bought      7027 shares, average   8.8c a share below the 1-day midpoint (before fees), $     619 in all
+seconds     5 to   15: $    14188 taker dollars in  24 markets | takers on the winning side bought     29728 shares, average   3.3c a share below the 1-day midpoint (before fees), $     975 in all
+seconds    15 to   30: $    13461 taker dollars in  28 markets | takers on the winning side bought     51937 shares, average   5.6c a share below the 1-day midpoint (before fees), $    2911 in all
+seconds    30 to   60: $    72026 taker dollars in  37 markets | takers on the winning side bought     94207 shares, average   4.0c a share below the 1-day midpoint (before fees), $    3736 in all
+seconds    60 to  120: $    76506 taker dollars in  47 markets | takers on the winning side bought    132596 shares, average   1.4c a share below the 1-day midpoint (before fees), $    1811 in all
+seconds   120 to  300: $   146219 taker dollars in  51 markets | takers on the winning side bought    149777 shares, average   4.9c a share below the 1-day midpoint (before fees), $    7393 in all
+seconds   300 to  600: $   231917 taker dollars in  64 markets | takers on the winning side bought    210164 shares, average   1.7c a share below the 1-day midpoint (before fees), $    3485 in all
+seconds   600 to  600: $        0 taker dollars in   0 markets | takers on the winning side bought         0 shares, average   0.0c a share below the 1-day midpoint (before fees), $       0 in all
+
+--- Idea 50: research/screens/clarification_lead.py ---
+
+385 sampled markets priced 2c to 98c before the post; one-minute midpoints for 36
+
+posted within a minute of writing: 19 markets, 19 postings; whole move over 5c in 14
+  hour before the note was written   median share of the whole move   -0%, mean   +0%; median size  0.3c; over half the move in 0 of 14
+  from writing to posting            median share of the whole move   -0%, mean   -1%; median size  0.0c; over half the move in 0 of 14
+  after the post                     median share of the whole move +100%, mean +100%; median size 29.8c; over half the move in 14 of 14
+  median wait 0 minutes; dollars traded in the 10 minutes after the post $22,562
+
+1 to 10 minutes after: 8 markets, 8 postings; whole move over 5c in 2
+
+10 minutes or more after: 9 markets, 9 postings; whole move over 5c in 6
+  hour before the note was written   median share of the whole move   +5%, mean   +9%; median size  2.2c; over half the move in 0 of 6
+  from writing to posting            median share of the whole move   -0%, mean   +7%; median size  0.9c; over half the move in 1 of 6
+  after the post                     median share of the whole move  +92%, mean  +84%; median size 37.4c; over half the move in 5 of 6
+  median wait 63 minutes; dollars traded in the 10 minutes after the post $30,082
+
+--- Idea 52: research/screens/gpu_rewards.py ---
+
+32 open events, 470 markets; live rewarded 332, pool $13,828 a day (+$0 a day listed on markets that take no orders)
+books read at 2026-12-14 06:25:01Z; the books' own timestamps run 06:04:38Z to 06:11:08Z (median 06:08:33Z)
+
+market                                    $/day  min    mid  sprd  $bid in  $ask in    Q one     Q hi | $1,000 here pays:    best   half   edge
+h200-december-2026-above-6pt00            285.0   50  0.570 0.020    1,561    2,570      711      940 |                   112.95  62.07 15.234
+h200-december-2026-above-6pt25            285.0   50  0.315 0.010    1,183    4,350    1,456    1,592 |                    95.15  40.24  9.197
+h100-december-2026-above-2pt90            142.5  200  0.520 0.040    1,851    2,188      242      259 |                    78.88  71.59 24.223
+h200-january-2027-above-6pt00             285.0   50  0.475 0.010    5,981    4,226    3,040    3,586 |                    51.89  19.39  4.159
+b300-january-2027-above-10pt50            285.0  200  0.550 0.020    7,986    6,006    3,118    3,438 |                    43.38  20.17  4.335
+b200-january-2027-above-9pt00             285.0  200  0.355 0.010    4,945   14,316    3,774    4,709 |                    41.30  15.01  3.178
+b300-december-2026-above-11pt00           285.0  200  0.285 0.010    3,918    9,036    3,839    4,976 |                    39.39  14.24  3.009
+h200-december-2026-above-6pt50            142.5   50  0.125 0.010      813    6,943    2,157    2,253 |                    37.27  14.83  3.280
+h100-december-2026-above-3pt00            285.0  200  0.230 0.020    1,738   12,148    3,857    4,131 |                    37.05  16.98  3.616
+b300-january-2027-above-12pt00            285.0  200  0.235 0.010    4,450   14,784    5,483    5,608 |                    35.51  12.71  2.673
+h200-january-2027-above-7pt00             285.0   50  0.155 0.010    3,059   16,972    6,203    6,313 |                    31.99  11.35  2.377
+h100-february-2027-above-3pt40            105.0  200  0.195 0.010    1,378    8,473    2,039    2,048 |                    29.45  11.90  2.654
+h200-march-2027-above-5pt00               105.0   50  0.685 0.010    3,625    2,251    2,033    2,059 |                    29.33  11.84  2.640
+b200-december-2026-above-8pt60            142.5  200  0.455 0.010    3,932    4,784    2,758    3,156 |                    28.76  10.92  2.358
+h100-january-2027-above-2pt90             285.0  200  0.465 0.010    7,332   13,130    5,859    7,124 |                    28.71  10.10  2.109
+h100-january-2027-above-2pt70             285.0  200  0.695 0.010    7,375   12,483    4,877    7,226 |                    28.35   9.96  2.079
+b300-january-2027-above-11pt50            142.5  200  0.335 0.010    1,633    9,105    2,151    3,230 |                    28.23  10.68  2.305
+h100-march-2027-above-2pt80               105.0  200  0.565 0.010    3,314    3,011    2,096    2,226 |                    27.71  11.05  2.447
+h100-january-2027-above-3pt20             285.0  200  0.245 0.010    4,139   18,712    6,805    7,625 |                    27.00   9.46  1.971
+h200-february-2027-above-7pt00            105.0   50  0.215 0.010    1,484    7,656    2,491    2,534 |                    25.15   9.83  2.155
+h200-january-2027-above-6pt50             142.5   50  0.295 0.010    3,652    6,705    3,734    4,082 |                    23.31   8.59  1.830
+b200-december-2026-above-8pt80            142.5  200  0.210 0.020    1,877    8,240    3,018    3,414 |                    21.82  10.15  2.183
+b200-march-2027-above-10pt00              105.0  200  0.235 0.010    5,081   11,947    3,621    3,851 |                    18.03   6.68  1.428
+h100-january-2027-above-2pt80             142.5  200  0.565 0.010   13,066    6,398    3,634    5,599 |                    17.78   6.36  1.339
+b200-december-2026-above-9pt20            285.0  200  0.070 0.020    2,191   25,256    9,475    9,475 |                    17.43   7.66  1.588
+b300-december-2026-above-11pt50           142.5  200  0.095 0.010    1,401   12,782    6,061    6,061 |                    16.58   5.90  1.237
+h100-january-2027-above-3pt00             142.5  200  0.385 0.010    4,054   14,553    4,159    6,082 |                    16.53   5.88  1.233
+b200-january-2027-above-8pt50             142.5  200  0.525 0.010    2,562   58,672    4,595    6,085 |                    16.52   5.88  1.233
+h100-january-2027-above-3pt30             142.5  200  0.175 0.010    2,466   16,217    5,144    6,120 |                    16.44   5.85  1.226
+h100-january-2027-above-3pt10             142.5  200  0.305 0.010    3,838   19,473    4,497    6,127 |                    16.42   5.84  1.224
+b300-january-2027-above-11pt00            142.5  200  0.445 0.010    5,188   15,117    5,628    6,339 |                    15.94   5.65  1.184
+h200-march-2027-above-7pt00               105.0   50  0.285 0.010    2,182    7,512    4,295    4,580 |                    15.58   5.68  1.203
+h100-march-2027-above-2pt40               105.0  200  0.745 0.010   10,271    5,070    4,089    4,945 |                    14.59   5.28  1.115
+b200-february-2027-above-8pt50            105.0  200  0.505 0.010    6,517    7,074    4,876    5,321 |                    13.69   4.92  1.037
+b300-june-2027-above-10pt00               105.0  200  0.565 0.010    4,976    6,663    4,644    5,379 |                    13.57   4.87  1.026
+b200-june-2027-above-9pt00                105.0  200  0.435 0.010    5,906   12,193    4,947    5,432 |                    13.45   4.83  1.016
+h100-february-2027-above-3pt00            105.0  200  0.425 0.010    5,388    8,782    4,870    5,699 |                    12.90   4.61  0.969
+b300-february-2027-above-12pt00           105.0  200  0.255 0.010    5,050   10,442    4,859    5,852 |                    12.60   4.50  0.944
+b200-january-2027-above-10pt00            285.0  200  0.135 0.010    6,609   43,200   17,630   17,632 |                    12.34   4.17  0.856
+h100-december-2026-above-3pt10            285.0  200  0.083 0.002    4,740   56,291   21,367   21,367 |                    12.23   3.45  0.007
+h100-june-2027-above-3pt20                105.0  200  0.395 0.010    5,863    8,300    5,981    6,158 |                    12.05   4.28  0.898
+b300-march-2027-above-13pt00              105.0  200  0.215 0.010    5,066    6,270    4,106    6,202 |                    11.97   4.25  0.891
+b300-march-2027-above-11pt00              105.0  200  0.425 0.010    7,575   10,661    5,901    6,230 |                    11.92   4.23  0.887
+b200-june-2027-above-7pt00                105.0  200  0.665 0.010    9,525    4,245    6,140    6,417 |                    11.61   4.12  0.862
+b200-march-2027-above-7pt00               105.0  200  0.795 0.010   11,362    3,611    5,889    6,644 |                    11.26   3.98  0.833
+h100-december-2026-above-3pt20            142.5  200  0.061 0.006    1,965   42,924   10,286   10,286 |                    11.19   3.54  0.008
+b300-february-2027-above-10pt00           105.0  200  0.655 0.010   17,585    7,976    6,777    7,001 |                    10.74   3.78  0.790
+b200-march-2027-above-8pt00               105.0  200  0.615 0.010   10,011    5,837    6,204    7,167 |                    10.52   3.70  0.772
+b300-june-2027-above-8pt00                105.0  200  0.715 0.010   11,484    4,434    7,103    7,185 |                    10.50   3.69  0.770
+b200-march-2027-above-11pt00              105.0  200  0.175 0.010    4,275   29,547    6,606    7,252 |                    10.41   3.66  0.763
+h100-march-2027-above-3pt20               105.0  200  0.355 0.010    5,292   18,159    5,499    7,625 |                     9.95   3.49  0.726
+b200-february-2027-above-9pt50            105.0  200  0.285 0.010    8,146   24,747    7,219    9,213 |                     8.37   2.90  0.602
+h200-december-2026-above-6pt75            142.5   50  0.060 0.009    5,540   40,898   13,755   13,755 |                     7.99   2.66  0.006
+b200-december-2026-above-9pt00            142.5  200  0.135 0.010    5,096   21,433   12,037   13,453 |                     7.98   2.72  0.560
+b200-december-2026-above-9pt40            285.0  200  0.028 0.009    2,756   86,680   30,003   30,003 |                     7.56   2.47  0.005
+b300-june-2027-above-12pt00               105.0  200  0.365 0.010    9,905   18,756   10,454   10,473 |                     7.43   2.56  0.530
+h100-june-2027-above-3pt60                105.0  200  0.285 0.010    8,448   15,692    9,836   10,508 |                     7.41   2.55  0.528
+b200-january-2027-above-9pt50             142.5  200  0.235 0.010    9,002   31,926   12,857   14,593 |                     7.39   2.51  0.517
+b200-march-2027-above-9pt00               105.0  200  0.415 0.010   12,117   22,899   10,613   11,469 |                     6.83   2.34  0.484
+b200-december-2026-above-9pt60            285.0  200  0.021 0.002    2,545  101,670   41,239   41,239 |                     6.47   1.80  0.004
+h200-june-2027-above-6pt00                105.0   50  0.475 0.010   12,320   24,754    8,796   12,219 |                     6.44   2.20  0.454
+h100-june-2027-above-2pt80                105.0  200  0.545 0.010   16,431   17,010   11,938   12,496 |                     6.30   2.15  0.444
+b300-december-2026-above-12pt00           285.0  200  0.014 0.007    2,410  102,371   38,105   38,105 |                     6.27   1.94  0.004
+b200-december-2026-above-9pt80            285.0  200  0.016 0.006    2,390  133,575   49,383   49,383 |                     4.97   1.50  0.003
+b200-june-2027-above-11pt00               105.0  200  0.215 0.010   10,571   23,588   12,193   16,129 |                     4.95   1.68  0.345
+b300-january-2027-above-12pt50            142.5  200  0.135 0.010    7,317   51,400   24,196   24,432 |                     4.51   1.51  0.309
+h100-june-2027-above-2pt40                105.0  200  0.685 0.010   24,740   13,792   18,562   18,766 |                     4.28   1.44  0.296
+rate $0-100: 265 markets, $2,698 a day, $2,140,102 inside the bands, $1,000 at the best pays median $1.59 (range 0.00 to 20.19) a day
+rate $100-200: 48 markets, $5,715 a day, $1,042,249 inside the bands, $1,000 at the best pays median $12.75 (range 4.28 to 78.88) a day
+rate $200-1e+09: 19 markets, $5,415 a day, $755,084 inside the bands, $1,000 at the best pays median $28.71 (range 4.97 to 112.95) a day
+pool on books read: $13,828 a day over 332 markets; resting inside the bands $983,467 bid + $2,953,968 ask = $3.51 a day per $1,000 already resting
+$1,000 split, quotes at the best: 3 markets, 1,000 shares a side, paid $133.70 a day (others at most) to $153.94 (others one maker)
+$1,000 split, quotes at the half: 2 markets, 1,000 shares a side, paid $79.62 a day (others at most) to $89.66 (others one maker)
+$1,000 split, quotes at the edge: 3 markets, 1,050 shares a side, paid $24.59 a day (others at most) to $25.97 (others one maker)
+
+tape of 67 markets ($11,130 a day of the pool), last 7 days: 14424 taker fills in 14424 transactions, $542,584 a day; 784 taker wallets, 649 maker wallets, 241 of them never a taker; the top 1 / 3 / 10 makers have 6% / 16% / 36% of the maker dollars
+makers' result per share filled (taker price against the hourly midpoint later; + is good for the maker): 1h -0.0083, 24h -0.008 over 6,578,600 shares; mean |24h move| of the midpoint over 14 days: median market 0.020, largest 0.081
+best split: our share of the touch would be filled about 77,142 shares a day; at each market's makers' 24h result that is $-1296.10 a day
+   picked h100-december-2026-above-2pt90             200 shares a side, taker $   29,927 a day, |24h move| 0.057, makers' 24h result -0.012
+   picked h200-december-2026-above-6pt25             300 shares a side, taker $   20,154 a day, |24h move| 0.081, makers' 24h result -0.026
+   picked h200-december-2026-above-6pt00             500 shares a side, taker $   28,639 a day, |24h move| 0.065, makers' 24h result -0.0138
+exit 0
+
+--- Idea 12: research/screens/reward_first_days.py ---
+
+96202 markets on the reward list; with a reward running today and 0-3 or 7-21 days old: 3292
+accept orders and not closed: 3292 (dropped 0)
+books read 06:38:10Z to 06:38:13Z on 2026-12-14; the books' own timestamps run 01:33:47Z to 06:11:08Z, median 06:03:25Z
+
+new 0-3d                            1342 markets  pool $  13,172/day  no two-sided book  704  $ inside band: median       144 (quartiles 93 - 293)  pay per $1,000 a day: median   3.71 (quartiles 0.94 - 9.70), others one maker 3.79  pool / $1,000 resting  17.15
+old 7-21d                           1950 markets  pool $  25,742/day  no two-sided book  878  $ inside band: median       515 (quartiles 200 - 1,645)  pay per $1,000 a day: median   2.24 (quartiles 0.91 - 4.54), others one maker 2.36  pool / $1,000 resting   2.66
+  of new: first day (0-1d)           496 markets  pool $   5,311/day  no two-sided book  377  $ inside band: median       127 (quartiles 92 - 310)  pay per $1,000 a day: median   4.86 (quartiles 1.88 - 10.93), others one maker 4.88  pool / $1,000 resting  24.29
+  of new: 1-3d                       846 markets  pool $   7,861/day  no two-sided book  327  $ inside band: median       147 (quartiles 93 - 288)  pay per $1,000 a day: median   2.92 (quartiles 0.94 - 9.32), others one maker 2.93  pool / $1,000 resting  15.97
+
+by reward size ($ a day):
+  $0-5  new 0-3d                     540 markets  pool $     805/day  no two-sided book  214  $ inside band: median       123 (quartiles 84 - 231)  pay per $1,000 a day: median   0.94 (quartiles 0.91 - 1.43), others one maker 0.95  pool / $1,000 resting   5.03
+  $0-5  old 7-21d                   1213 markets  pool $   2,016/day  no two-sided book  625  $ inside band: median       300 (quartiles 126 - 711)  pay per $1,000 a day: median   0.93 (quartiles 0.78 - 1.79), others one maker 0.94  pool / $1,000 resting   2.84
+  $5-20  new 0-3d                    629 markets  pool $   6,619/day  no two-sided book  424  $ inside band: median       163 (quartiles 104 - 349)  pay per $1,000 a day: median   7.20 (quartiles 4.65 - 10.80), others one maker 7.41  pool / $1,000 resting  19.33
+  $5-20  old 7-21d                   435 markets  pool $   3,183/day  no two-sided book  179  $ inside band: median       601 (quartiles 273 - 2,456)  pay per $1,000 a day: median   4.13 (quartiles 2.93 - 4.91), others one maker 4.21  pool / $1,000 resting   2.90
+  $20-100  new 0-3d                  168 markets  pool $   5,145/day  no two-sided book   61  $ inside band: median       225 (quartiles 118 - 862)  pay per $1,000 a day: median  20.79 (quartiles 18.16 - 24.67), others one maker 21.28  pool / $1,000 resting  25.02
+  $20-100  old 7-21d                 227 markets  pool $   7,196/day  no two-sided book   72  $ inside band: median     1,477 (quartiles 700 - 3,990)  pay per $1,000 a day: median  12.13 (quartiles 7.34 - 19.64), others one maker 13.20  pool / $1,000 resting   4.47
+  $100-1e+09  new 0-3d                 5 markets  pool $     603/day  no two-sided book    5  $ inside band: median       nan (quartiles nan - nan)  pay per $1,000 a day: median    nan (quartiles nan - nan), others one maker nan  pool / $1,000 resting   0.00
+  $100-1e+09  old 7-21d               75 markets  pool $  13,348/day  no two-sided book    2  $ inside band: median    37,073 (quartiles 9,997 - 123,146)  pay per $1,000 a day: median   8.71 (quartiles 3.35 - 22.05), others one maker 11.00  pool / $1,000 resting   2.28
+
+only markets with more than 21 days left to run (takes out games and dailies, which are all young):
+  new 0-3d                           235 markets  pool $   2,133/day  no two-sided book  108  $ inside band: median       433 (quartiles 150 - 1,330)  pay per $1,000 a day: median   2.23 (quartiles 0.87 - 6.41), others one maker 2.23  pool / $1,000 resting   6.57
+  old 7-21d                         1300 markets  pool $  20,379/day  no two-sided book  460  $ inside band: median       638 (quartiles 227 - 2,123)  pay per $1,000 a day: median   2.59 (quartiles 0.92 - 4.85), others one maker 2.69  pool / $1,000 resting   2.41
+  $0-5  new 0-3d                     102 markets  pool $     147/day  no two-sided book   26  $ inside band: median       347 (quartiles 108 - 1,126)  pay per $1,000 a day: median   0.93 (quartiles 0.63 - 1.77), others one maker 0.94  pool / $1,000 resting   1.99
+  $0-5  old 7-21d                    759 markets  pool $   1,397/day  no two-sided book  333  $ inside band: median       314 (quartiles 141 - 759)  pay per $1,000 a day: median   0.93 (quartiles 0.74 - 2.01), others one maker 0.95  pool / $1,000 resting   2.77
+  $5-20  new 0-3d                    108 markets  pool $   1,196/day  no two-sided book   74  $ inside band: median       405 (quartiles 252 - 1,112)  pay per $1,000 a day: median   6.79 (quartiles 4.78 - 8.94), others one maker 6.79  pool / $1,000 resting  13.80
+  $5-20  old 7-21d                   310 markets  pool $   2,364/day  no two-sided book   97  $ inside band: median       776 (quartiles 300 - 2,684)  pay per $1,000 a day: median   3.97 (quartiles 2.61 - 5.06), others one maker 4.13  pool / $1,000 resting   2.95
+  $20-100  new 0-3d                   24 markets  pool $     665/day  no two-sided book    7  $ inside band: median       986 (quartiles 443 - 4,509)  pay per $1,000 a day: median  15.87 (quartiles 7.00 - 26.84), others one maker 16.39  pool / $1,000 resting   8.03
+  $20-100  old 7-21d                 165 markets  pool $   4,946/day  no two-sided book   28  $ inside band: median     1,570 (quartiles 814 - 4,126)  pay per $1,000 a day: median  11.63 (quartiles 6.38 - 17.11), others one maker 12.45  pool / $1,000 resting   4.00
+  $100-1e+09  new 0-3d                 1 markets  pool $     125/day  no two-sided book    1  $ inside band: median       nan (quartiles nan - nan)  pay per $1,000 a day: median    nan (quartiles nan - nan), others one maker nan  pool / $1,000 resting   0.00
+  $100-1e+09  old 7-21d               66 markets  pool $  11,672/day  no two-sided book    2  $ inside band: median    85,269 (quartiles 10,207 - 129,526)  pay per $1,000 a day: median   7.23 (quartiles 3.05 - 21.75), others one maker 8.73  pool / $1,000 resting   2.05
+
+only old markets whose reward itself started in the last 3 days (an old market, a new pool):
+  old 7-21d, reward 0-3d old         777 markets  pool $   8,572/day  no two-sided book  304  $ inside band: median       409 (quartiles 197 - 937)  pay per $1,000 a day: median   2.22 (quartiles 0.91 - 4.91), others one maker 2.31  pool / $1,000 resting   5.39
+  old 7-21d, reward older           1173 markets  pool $  17,170/day  no two-sided book  574  $ inside band: median       708 (quartiles 208 - 3,272)  pay per $1,000 a day: median   2.26 (quartiles 0.90 - 4.36), others one maker 2.41  pool / $1,000 resting   2.27
+
+new rewarded markets still live: 496 created in the last day (pool $5,311), 447 a day over three days (pool $4,391 a day of new pools); pool size median $6, 90th percentile $21, largest $140; with more than 21 days left: 235; with a taker fee: 1342
+
+$1,000 split in minimum-size quotes at the best prices, wherever the formula pays most per dollar:
+  new 0-3d                            38 markets, paid $ 357.23 a day by the formula; those markets traded $65,666 in 24h.  Pools on markets with no two-sided qualifying book: $7,590 a day over 704 markets
+  old 7-21d                           14 markets, paid $ 205.96 a day by the formula; those markets traded $106,493 in 24h.  Pools on markets with no two-sided qualifying book: $4,916 a day over 878 markets
+  new 0-3d, more than 21 days left    11 markets, paid $ 116.44 a day by the formula; those markets traded $6,069 in 24h.  Pools on markets with no two-sided qualifying book: $1,158 a day over 108 markets
+  old 7-21d, more than 21 days left   14 markets, paid $ 162.96 a day by the formula; those markets traded $58,403 in 24h.  Pools on markets with no two-sided qualifying book: $2,492 a day over 460 markets

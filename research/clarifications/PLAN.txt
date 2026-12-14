@@ -1,0 +1,48 @@
+Trial 43: trading on a clarification note in the minutes after it is posted (idea 50)
+Written 2026-12-14, before any note dated earlier than 2026-10-15 was read or priced.
+
+Where it comes from
+  Polymarket posts notes on markets whose rules are in dispute, in a public feed with the time of the post
+  (Gamma /market-clarifications). Round 4 screened the 60 days from 2026-10-15: 16,542 postings of 188 texts;
+  in a sample of 385 markets priced 2c to 98c the midpoint moved a median 2.5c in five minutes and 20.5c in a day.
+  In the 102 markets that moved over 5c and traded, takers who bought the side that won paid 1.4c to 8.8c a
+  share less than the next day's midpoint in the first five minutes: $20.9k in ten minutes over the 60 days,
+  for every taker together, with the side known in hindsight. Where one-minute prices exist (36 markets) the
+  move comes after the post, not between the writing of a note and its post. Posting clears the book in most
+  cases, so there are no old orders to take: the gain, if any, is from reading the note faster than the quotes
+  come back. The screen knew which side won. This trial asks whether a reader who does not can pick it.
+
+Data
+  Every posting in the feed dated before 2026-10-15 (the feed reaches back to at least 2025-12), none of which
+  the screen read. One row a text and event: where a text is posted to several markets of an event, the market
+  with the most volume. Markets priced 5c to 95c at the last taker fill before the post.
+  The public trade history gives taker fills with their second; no book history exists.
+
+The label, made blind
+  For each row a reader is given only: the note's text, the market's question and rules, and the last price
+  before the post. It answers YES, NO or NONE (the note does not decide it, or it cannot tell) and nothing else.
+  The reader is a model run with no access to prices after the post, to the outcome or to the network; its
+  prompt and every answer are saved with the trial. Labels are final before any fill after a post is pulled.
+
+The rule
+  Where the label is YES or NO: buy that side at the taker fills of that side stamped 30 to 300 seconds after
+  the post, each fill weighted by its dollars up to $200 a market, at the price paid plus the market's fee.
+  Hold to the earlier of resolution and seven days after the post (then the last taker fill is the value).
+  A market with a label and no such fill is no bet, and is counted.
+
+Pass
+  Mean profit a share after the fee above zero with t of 3 or more, clustered by text; the same sign in the
+  first and the second half of the texts by date; at least 60 texts with a bet.
+
+Reported with the result, not criteria
+  The same with fills 5 to 30 seconds after the post (a faster reader), and 300 to 900; the share of labels
+  that were right; rows labelled NONE; how many bets a week and how many dollars the fills at the limits
+  carried; results apart for notes that clear the book and those that do not, and by category.
+
+What a pass would not show
+  That an order of ours finds those fills. The fills are what the fastest takers got. A pass makes the case
+  for a paper run that reads the feed and quotes its own delay; it is not a result about money.
+
+Tries counted
+  One rule, one reader prompt. The 30-to-300-second window was chosen from the screen's table, where it holds
+  three quarters of the hindsight dollars of the first five minutes ($12.9k of $17.4k).
