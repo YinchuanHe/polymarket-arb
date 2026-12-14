@@ -38,6 +38,7 @@ Scripts take a working directory or file paths as arguments and write there; not
 | An account promoted for a market-making bot on 5-minute Bitcoin markets | `screens/updown_account.py`, `updown_account_report.py` | Its resting fills make +0.30c a share in a week (t 0.7) and nothing in the second half; it has paid $198k in taker fees and half its profit is rebates. The published bot loses in its own paper test. |
 | The favourite in the last 30 seconds of 5-minute Bitcoin markets | `late_favourite/PLAN.txt`, `pull.py`, `backtest.py` | +1.14c a share on 796 bets (t 1.38), +0.61c for a follower two seconds later. Failed its bar. |
 | Buying the side a clarification note favours after it posts | `clarifications/PLAN.txt`; screens in `screens/clarifications.py`, `clarification_lead.py`, `clarification_feed.py` | Planned as trial 43. The screen: prices move after the post, a median 2.5c in five minutes and 20.5c in a day. |
+| Quotes left from before an engine stop (the migration of 2026-12-14) | `screens/restart_books.py` (the recording), `screens/restart_read.py` (the reading) | Makers had 12 minutes to cancel before matching came back. $276 of best quotes were off with hindsight, against $30 to $390 at an ordinary read; the clear $93 went in one to six seconds. Dropped. |
 
 ## Rules for calling something a result
 
