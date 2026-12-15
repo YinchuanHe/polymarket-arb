@@ -1,0 +1,33 @@
+{
+  "status": "incomplete",
+  "trial": {
+    "strategy": "midwin",
+    "run": "mid1",
+    "version": "28b06ad1dc1fa7a8",
+    "tier": 0,
+    "start_ts": 1796765283,
+    "duration_s": 604800,
+    "baseline_equity": 1000.0,
+    "max_gap_s": 300,
+    "current_capital": 0.0,
+    "max_drawdown": null,
+    "scoring": "opened_in_window",
+    "id": "mid1-w1",
+    "service": "paper-trials"
+  },
+  "end_ts": 1797370083,
+  "last_snapshot_ts": 1796943124,
+  "snapshots": 8893,
+  "last_equity": 802.56,
+  "net_pnl": -197.44,
+  "max_drawdown": 372.13,
+  "reasons": [],
+  "scored_at": 1797370481,
+  "evidence": {
+    "equity_rows": 8893,
+    "equity_sha256": "b23e9f40ac04d71d64da72393ef3d21705bb190754d2105eb1ff9f251e9a6234",
+    "status_sha256": "d1c4573462b27ec8e31f6e845cd667e24e37cb10c2a36847d8194a7db3c286b8",
+    "fills_rows": 1073,
+    "fills_sha256": "13cf9f67cf446d8d5703063db4bd7cd2c053d745a4d73543802f8522dda5c0d7"
+  }
+}

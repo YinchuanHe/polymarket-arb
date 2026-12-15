@@ -15,3 +15,4 @@
 {"action": "trial.start", "baseline_equity": 1000.0, "end_ts": 1798153944, "registry": "7eb8df899d1569a29a8b63588eb6c946a6cbe367", "run": "close1", "scoring": "opened_in_window", "service": "paper-trials", "start_ts": 1796944344, "subject": "close1-w1", "ts": 1796944354, "version": "4cbe8739dfaae3f4"}
 {"action": "trial.score", "pnl": -47.86, "reasons": ["strategy halted", "P&L on positions opened in the window was not positive"], "status": "failed", "subject": "risk1-w1", "ts": 1797365613}
 {"action": "trial.score", "pnl": 0.0, "reasons": ["P&L on positions opened in the window was not positive"], "status": "failed", "subject": "stop1-w1", "ts": 1797365918}
+{"action": "trial.score", "pnl": -197.44, "reasons": [], "status": "incomplete", "subject": "mid1-w1", "ts": 1797370498}
