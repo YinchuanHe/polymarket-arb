@@ -1,0 +1,44 @@
+{
+  "status": "failed",
+  "trial": {
+    "strategy": "optrisk",
+    "run": "risk1",
+    "version": "f7c4d33d62e45ca0",
+    "tier": 0,
+    "start_ts": 1796760397,
+    "duration_s": 604800,
+    "baseline_equity": 935.28,
+    "max_gap_s": 300,
+    "current_capital": 0.0,
+    "max_drawdown": null,
+    "scoring": "opened_in_window",
+    "id": "risk1-w1",
+    "service": "paper-trials"
+  },
+  "end_ts": 1797365197,
+  "last_snapshot_ts": 1797365203,
+  "snapshots": 30231,
+  "last_equity": 789.79,
+  "net_pnl": -145.49,
+  "max_drawdown": 175.65,
+  "reasons": [
+    "strategy halted",
+    "P&L on positions opened in the window was not positive"
+  ],
+  "opened_in_window": {
+    "scored_through": 1797365563,
+    "markets": 17,
+    "carried_in_markets": 16,
+    "realized": -47.08,
+    "open": -0.79,
+    "pnl": -47.86
+  },
+  "scored_at": 1797365567,
+  "evidence": {
+    "equity_rows": 30231,
+    "equity_sha256": "94814d0d98f0d85fbbabcf4dada36037c706cfa7898b09a3f2071286fa12e27c",
+    "status_sha256": "3d006f6cf9618d8fe1a856f438cd23a718c590d02dc5d96c75fa43c9c770cd94",
+    "fills_rows": 109,
+    "fills_sha256": "0dbf47efdf0fec4a2cd86415518d67ea0eaac6f0e40643673e2234b4d47d2e8f"
+  }
+}
