@@ -1,0 +1,133 @@
+Discovery funnel, round 5, 2026-12-21. Screens are not results: they decide what earns a backtest.
+Scripts in research/screens/, research/quake_counts/, research/odds_of_odds/ and research/clarifications/.
+Eleven ideas looked at side by side, two backtests run to plans committed before their data, one plan written.
+The round began on 2026-12-17 and stopped at an account usage limit; it was finished on 2026-12-21, and every
+screen that had read books before the stop read them again.
+
+=== VERDICT ===
+
+One backtest passed. Trial 43, buying the side a clarification note favours 30 to 300 seconds after it posts
+(idea 50), met the bar written before its data: +5.07c a share over 114 texts (t +3.20), both halves up,
++$2,088 on $20,988 at $200 a market. It is worth about $70 to $150 a month at that stake, and the reader may
+have known some outcomes, so it goes to paper, not to money. reports/2026-12-21/clarification-notes.txt.
+The other backtest failed. Trial 45, weekly magnitude-6.5 earthquake counts against a Poisson pace (idea 63):
++18.4% a week over 19 weeks (t +1.31), the halves of opposite sign.
+Of the eleven screens eight are dropped, two wait, and one (box office, idea 62) is a narrow lead whose plan
+is not written yet. None of the three reward pools measured pays a quoter more than takers take back.
+On paper, risk1 and stop1 failed their criteria and were retired (reports/2026-12-21/options-stops-paper.txt).
+The sweep added four ideas (68 to 71) and trial 45 left one (72).
+
+Funnel after the round: 20 in the pool (6 unscreened, 12 waiting, 2 to backtest), 2 in backtest (25, and 50
+which now waits for its paper deploy), 2 on paper (close1; farm2, halted), 1 live (opt1).
+
+=== BACKTESTS (plans written before the data) ===
+
+Trial 43. A clarification note's side, 30 to 300 seconds after the post (idea 50)
+  Passed its bar. The full report is reports/2026-12-21/clarification-notes.txt.
+
+Trial 45. Weekly counts of magnitude 6.5+ earthquakes against a Poisson pace (idea 63)
+  Plan: research/quake_counts/PLAN.txt. Script: research/screens/quake_counts.py with a second date.
+  Data: the 19 settled weeks that ended before 2026-06-01 (the screen read the 28 after it). The settled bin
+  is the bin of today's USGS count in 19 of 19. Taker fills $2.02M, $15,196 a day.
+  The rule (taker fills more than 3c under the Poisson value of their side, outside the hour after a quake):
+    19 weeks with a bet, where the plan asks for 20. Mean weekly return +18.4% (se 14.0, t +1.31), halves
+    -4.9% and +39.4%, 12 weeks up. +$22,182 on $152,954, of which the best week is $24,844.
+  Failed: t under 3, halves of opposite sign, one week short.
+  Reported: the resting side of the opposite fills made +24.8% a week (se 9.9, t +2.51), halves +9.2% and
+  +38.8%, 14 of 19 weeks up, +$31,886 on $439,481. By days left the two samples disagree except on the last
+  day of a week, which is up in both: resting side +$21,026 on $59,305 here (14 of 19 weeks up) and +$3,401
+  on $30,132 in the screen (26 of 27 up, one week 86% of the dollars); takers +$13,351 on $18,245 here (one
+  week 72%) and +$1,187 on $7,326 in the screen. That is a cut found after two looks, so it is a new pool
+  idea (72) for weeks not yet settled, not a result.
+
+Trial 44. The weekly market on the odds of another market (idea 44): plan only
+  research/odds_of_odds/PLAN.txt, written before any print after 2026-12-11 was read. It runs once, when 20
+  settlement prints have a bet, and closes as too small if that has not happened by 2027-03-31.
+
+=== SCREENS ===
+
+58. Same-day temperature bins from the running maximum of the airport reports. DROP.
+  screens/temp_running_max.py. 384 settled events, 48 cities, 8 days. The source is the Aviation Weather
+  Center's report list; our reading of it matched the settled bin in 384 of 384.
+  Money: fills on a bin the running maximum had already ruled in or out came to $402 a day for every taker
+  together, $274 of it within two minutes of the report. At 15:00 to 17:00 local the bin holding the running
+  maximum wins 90 to 96% of the time and is priced within a cent of that. A live read found $0 to take.
+  It is real, it is gone in two minutes, and it is $400 a day for everyone.
+
+59. Quoting hourly Bitcoin and Ether strike ladders. DROP.
+  screens/hourly_ladder_makers.py. 864 settled hours over 18 days, $31.5k a day of taker fills, $9.8k of it
+  priced 5c to 95c. Makers lost 1.12c a share at settlement (t -2.82), -$9,548. One taker is 61% of the
+  dollars and five are 75%; against those five makers lost $10,819, against the other 335 they made $1,272,
+  which is $71 a day. Books are 40c to 90c wide and there is no reward pool. The takers who come know more.
+
+11. Quoting only in thin hours. DROP.
+  screens/hour_markout.py. The 150 busiest markets that are not up-or-down or games, 6.9 days on the new
+  engine, $1.29M a day. Takers paid 1.16c of half-spread and makers were 0.19c behind after five minutes
+  (t -3.60), -$8,743 a day at 30 minutes. Makers lose in 18 of 24 hours; the thin hours are the worst, and
+  the best block of the first half did not repeat in the second.
+
+60. Month-end home value bins against the daily Parcl index. WAIT, for the 2026-12-31 settlements.
+  screens/parcl_bins.py. The public feed's values today match the settled bin in only 11 of 40 past events:
+  the feed has been restated since. So no backtest can be trusted until a settlement is checked against a
+  value saved before it. Live, one bin (Austin) is offered at 0.946 where the index has stayed inside such a
+  bin in 708 of 708 past windows of the same length: $57 on the first $1,000, once a city a quarter.
+  Wait: read the 2026-12-31 values now saved against their settlements (due by 2027-01-11).
+
+61. Weekly Netflix number one against the daily top-10 rows. DROP.
+  screens/netflix_weekly.py. 423 events over 52 weeks. The favourite is priced right at every point checked:
+  Thursday 0.585 against 57.3% winning, Saturday 0.776 against 77.7%, Monday 0.853 against 86.3%. The daily
+  rank page refuses automated reads. The reward pool is $43 a day, not the $410 the sweep listed.
+
+62. Box-office bins from Thursday previews and Friday actuals. TO BACKTEST, narrow, plan not written.
+  screens/box_office.py. 231 events, $36.0M; opening weekends carry $527k each. The winning bin's median
+  last fill is 0.45 on Friday 10:00 New York time, 0.70 on Saturday and 0.95 on Sunday. Rules on the clock
+  alone are unstable (+4.8% on opening weekends, -15% on later ones, +16% on the last eight). Takers who
+  bought Saturday's favourite more than three hours into the day made +$162k on $1.63M over 48 weekends.
+  What a backtest needs first: the times and figures of the trade press's Friday and Saturday estimates,
+  to test "buy the bin the estimate names, in the hour after it" on weekends the screen did not use.
+
+63. Weekly earthquake counts with a Poisson pace. DROPPED AFTER ITS BACKTEST (trial 45, above).
+  screens/quake_counts.py. The screen: 28 weeks, flagged taker fills +$5,614 on $46,110 on the magnitude
+  6.5 series ($200 a week, se $130); the magnitude 5.5 series lost $10,725 on the same rule.
+
+64. Reward pools that are large against volume. WAIT, inside the paper farm variant of idea 12.
+  screens/pool_vs_volume.py. 1,491 markets have a pool of $5 or more that is at least 20% of the day's
+  volume: $26,111 a day. 182 have no two-sided book and 430 have nobody scoring in the band (idea 46 saw
+  such rates fall from $40 to $5 when makers came). The 879 where somebody scores carry $18,166 a day on
+  $12.7M resting: $1.43 a day for $1,000. "Large against volume" was one quiet day: the same markets took
+  $278,941 a day of taker fills over ten days. Makers there are 2.9% behind a day later, about -$8,600 a
+  day against the $23,753 pool. A $50 quote earns about $1.05 a market a day after the farm's 48.5% and
+  loses $2.80 if it turns over once at that rate. It adds no edge beyond idea 12; its rule (bands where
+  somebody already scores, minimum-size quotes at half the band, ranked by pay per dollar) goes into that
+  paper variant.
+
+65. Quoting Anthropic KPI bins for their reward pool. DROP.
+  screens/anthropic_pools.py. 143 rewarded markets, $1,708 a day (the sweep listed $2,642), $751k resting
+  in band: $2.24 a day for $1,000. Makers lost 3.33% a day later on $79k a day of taker fills, about
+  -$2,640 a day against the pool. On the KPI bins alone: -$1,546 a day against $882.
+
+66. Penny bids on long shots in large multi-outcome events. DROP.
+  screens/penny_bids.py. The 16 largest events with 15 or more outcomes, 1,092 outcomes. Sellers hit bids at
+  5c or less for $9,284 a day in total; the median outcome gets $5.79 a day. A bid at a 1c to 5c midpoint,
+  sold at double or held: -6% at 7 days, -8% at 30 and at 90; 15 of 16 events negative. On real fills
+  -$6,682 on $66,046, nearly all of it one candidate who fell from 17c to 1c through the bids.
+
+67. Quoting low-tier tennis with public ratings as the line. DROP.
+  screens/tennis_low_tier.py. 1,832 matches in 21 days, $4,750 a day; only 411 matches had any fill.
+  Before the match makers made $44 on $22.8k; in play they lost $3,294 on $78.8k. $1,070 a day of flow
+  before the match is too little to learn a line from.
+
+=== WIDENING THE POOL ===
+
+Series listed since 2026-12-10 (24, of which 10 are new): four ideas.
+  68. Daily and weekly markets on the SPY fund (a close-above ladder at $1.8k a day with 34c spreads, an
+      up-or-down at $1.6k a day): the shape close1 trades, on new series.
+  69. The French presidential first round by department: 61 events listed on 2026-12-15, 376 markets, $26k a
+      day, 4c spreads, rewards $736 a day.
+  70. The open-weight share of tokens on OpenRouter: 24 markets, $904 a day, 18c spreads, rewards $180 a day,
+      settled on a public ranking page.
+  71. "Best AI lab" on a public benchmark index: 33 markets, $1.3k a day, rewards $29 a day.
+From trial 45: 72, the last day of the weekly magnitude-6.5 market.
+Exchange changes read on 2026-12-21: the taker delay on crypto markets fell from 150 to 100 ms on 2026-12-18;
+holding rewards rose to 5% on 2026-12-09 (idea 19: $50 a year on $1,000); from 2026-12-29 only maximum
+approvals of the collateral token are accepted, which the owner's live wallet should be checked for. No new idea.
