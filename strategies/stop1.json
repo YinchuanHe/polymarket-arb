@@ -1,7 +1,7 @@
 {
   "id": "stop1",
   "kind": "optrisk",
-  "stage": "paper",
+  "stage": "retired",
   "params": {
     "book_share": 0.8,
     "chain_every_s": 300,
