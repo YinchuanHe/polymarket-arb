@@ -30,6 +30,8 @@ Everything that has been tested, including what failed. The more things are trie
 
 **Tally at 2026-12-14: 42 directions run, one planned. Round 4 screened ten ideas (idea 57 alone in about 45 cells; idea 48 on the recording of the engine stop) and ran trial 42, which failed. Trial 43 is planned with its plan committed. Nothing new clears the bar. In paper: `close1`, `risk1`, `stop1`, `farm2`; live: `opt1`.**
 
+**Tally at 2026-12-21: 42 directions run, one planned. On paper, `risk1` and `stop1` (trial 28) failed and were retired; `close1` runs to 2026-12-25 and `farm2` is halted. The round of 2026-12-17 stopped at a usage limit and was finished on 2026-12-21.**
+
 | # | Direction | Variants tried | Result | Status |
 |---|---|---|---|---|
 | 1 | Structural arbitrage in multi-outcome events (buy all YES, buy NO sets) | 2 set types over 16,134 events | $0.72 after fees in total | Dropped |
@@ -97,6 +99,8 @@ Set on 2026-12-08, before either run started: the paper criteria for `risk1` and
 Result, 2026-12-05: the paper farm passes its gate at 48.5%, narrowly (see trial 4 and `reports/2026-12-05/farm-gate.txt`). The calibration uses the same market rules as the run that was tested: no weather, three days from resolution.
 
 Result, 2026-12-09: the options paper run ended on 2026-12-08 when the owner promoted `opt1`. On 76 closed or settled markets it made +$947.80 on $1,249.07 traded (+75.9%). Counted when positions closed, both halves are positive (+$352.87, +$594.92) and the gate passes; counted when they were opened, the second half is −$15.76. The gate did not say which. 11 "Will Bitcoin dip to X" markets made +$999.96 during one fall and the other 65 lost $52.16. Recommendation: real money stays at the tier the owner approved by hand, $100 with a $50 loss limit, not this table's $300. The farm calibration was not run, so the farm gets no real money. `reports/2026-12-09/options-gate.txt`.
+
+Result, 2026-12-21: `risk1` and `stop1` both failed and were retired. `risk1-w1`: the run halted at its loss limit, 17 markets entered in the window against the 30 needed, -$47.86 on them; over its nine days 36 markets, -$210.97 on $347.85 staked, 35 of the 36 bets on a fall of Bitcoin or Ether while prices rose. `stop1-w1`: no trade in the window. The record traded from the moment it was added, fourteen hours before the window opened, lost $175.27 in twelve hours (33 of 35 markets stopped, every stop a loss, median 30% of the stake, one of 33 over the 46% allowance) and had no budget left. Trial 28's book run had said a stop would lose about $155 and freeze. Nothing goes on and `opt1` is unchanged; it takes the same signals, and its paper profit came from one fall. `reports/2026-12-21/options-stops-paper.txt`.
 
 If nothing passes, no real money goes in. Real orders are switched on by the owner, on the owner's server, and by nobody else.
 
