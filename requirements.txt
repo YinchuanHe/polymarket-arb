@@ -4,3 +4,5 @@ websocket-client>=1.6
 # Time zones for the close-favourite paper kind (pmarb/closefav.py), so it does not depend on the image's own.
 tzdata>=2024.1
 pytest>=8.0
+# The reader of the clarification-note paper kind (pmarb/notes.py). Imported only when a note is read; it takes its key from the environment.
+anthropic>=2.20,<3

@@ -1,0 +1,76 @@
+Paper trial of the clarification-note kind: note1
+Written 2026-12-21, before the record has run. The criteria below are not moved afterwards.
+
+What runs
+  One record of kind notes (pmarb/notes.py) on paper-trials, with $1,000 of paper cash. Every 20 seconds it
+  reads the newest posts of Polymarket's public feed of clarification notes. A text posted to several markets
+  of one event is one note; its market is the one with the most volume among those posted in the first 20
+  seconds. If that market's last taker fill before the post was priced 5c to 95c, a model (the reader of
+  trial 43, with the same instructions) is given the note, the market's question, its rules and that price,
+  and answers YES, NO or NONE. On YES or NO the side is bought on paper once, on the first poll 30 to 300
+  seconds after the post that shows an ask of 0.98 or less: the asks up to 2c above the best one, $100 at
+  most. The bet is held to resolution, or sold at the bid seven days after the post. No orders are sent.
+  The loss budget is $200 and at most $600 is open at once.
+
+Why it runs
+  Trial 43: on 114 texts posted before 2026-10-15, takers who bought the side the reader named, 30 to 300
+  seconds after the post, made +5.07c a share after fees (t 3.20), both halves up; buying against the label
+  lost 7.25c. Two things the history cannot show:
+  1. Whether the reader picks the side when it cannot know the outcome. It is a model whose knowledge ends in
+     June 2026 and 99 of the 114 texts are older. Every note this record reads is newer than the model.
+  2. Whether an ask is there for an order that arrives then. The trial's fills are what takers got.
+
+Three things here are not in the trial, and are said so that the result is read with them
+  The ceiling of 0.98 on the price paid was chosen after the trial's result: it kept $2,055 of the $2,088 on
+  58% of the stake. The reader answers one note a call, not twelve, at low effort. The bet is made once, at the
+  asks showing on one read, where the trial counted every taker fill in the window up to its cap.
+
+Before the record is added
+  The reader needs a key for the model in the paper service's own variables (ANTHROPIC_API_KEY on
+  paper-trials, set by the owner on Railway). It is never written into this repository or a chat. With the key
+  set, `python -m pmarb.notes` in the service's shell asks the reader about one made-up note and prints
+  "reader says: YES". Without a key every note is logged as UNREAD and nothing is bet.
+  Deploy after close1-w1 has ended (2026-12-25 07:12 Shanghai time): a deploy restarts the service, and a gap
+  of more than 300 seconds would fail that window.
+
+Window
+  672 hours, scored on positions opened in the window, 300-second maximum gap (Start trial on the portal, or
+  pipeline trial-start note1-w1 note1 --hours 672), opened right after the record's first poll. Four weeks,
+  because the rule is expected to bet about once a week: the trial had 1.4 bets a week in the feed's 48
+  weeks, and the ceiling leaves about two thirds of them.
+
+note1 passes when all of these hold
+  1. pmarb.promotion qualifies the window: complete, no gap, one version, no halt, and a profit after fees on
+     the positions opened in it.
+  2. At least 8 bets were made in the window. Fewer is no verdict: one more window of 672 hours on the same
+     record, and the two together are judged as one. Fewer than 8 bets in the two together closes it as too
+     rare to matter at this size.
+  3. The reader was right: of the notes labelled YES or NO in the window, bet or not, at least three in four
+     ended on the labelled side of the price before the post (at resolution, or by the midpoint seven days
+     after the post). At least 12 such labels are needed for this check; with fewer it waits for the second
+     window. The trial's figure was about nine in ten.
+  4. The reader was there: no more than one note in ten of those priced 5c to 95c was logged UNREAD.
+
+What follows
+  All four hold           The case for a real-money test at the smallest size is made. It needs a change of its
+                          own first: a runner that sends a real order from the execution host. That change, and
+                          every dollar after it, is the owner's decision. The paper record keeps running.
+  3 fails                 The reader does not pick the side of notes it has not seen resolved: the trial's
+                          result was the reader's memory. Retired, and idea 50 is dropped.
+  1 fails with 3 holding  The side is right and the price is gone by the time we buy. One more window on the
+                          same record; the two together must show a profit. Otherwise retired, unless the
+                          misses show the ask under the ceiling in the first 30 seconds in most of them; then
+                          one new record that bets from 5 seconds, with a window of its own.
+  4 fails, a halt, a gap  The run is checked and the window run again.
+
+Reported with the result, not criteria
+  Bets, wins and the price paid against the price before the post; how long after the post the bet was made;
+  labels that found no ask at 0.98 or less (misses.jsonl) and the ask they saw; how long the reader took; the
+  result apart for notes that clear the book; what the same bets would have made without the ceiling's limit
+  on later asks is not known and is not estimated.
+
+What it can be worth
+  At $100 a market and about one bet a week, a few dollars a week. The trial's own figure at $200 a market
+  was $16 to $36 a week. This record is run to learn whether the reading is real, which would make the faster
+  windows worth building for (5 to 30 seconds after the post made +8.66c a share in the trial, and the gap
+  between a note's queue and its post +15.19c on 30 texts); it is not run for what it earns.

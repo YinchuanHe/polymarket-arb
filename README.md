@@ -175,6 +175,8 @@ A fifth paper strategy, kind `midwin` (`pmarb/midwindow.py`), bets inside the wi
 
 A sixth paper strategy, kind `closefav` (`pmarb/closefav.py`), follows a taker into the favourite of daily share and index markets in the last ten minutes before the New York close (trial 40). When the public trade feed shows a taker buy at a price above 0.50 and at most 0.90, it buys the same side on paper at its ask while the ask is in that band, and holds to resolution. It sends no orders. Its record and criteria are `research/index_close/close1.json` and `PAPER.txt`.
 
+A seventh paper strategy, kind `notes` (`pmarb/notes.py`), reads Polymarket's public feed of clarification notes (trial 43). A model is given each note with the market's question, its rules and the last price before the post; on a YES or NO label the run buys that side on paper at its asks of 0.98 or less, 30 to 300 seconds after the post, and holds to resolution or seven days. It sends no orders. The reader takes its key from `ANTHROPIC_API_KEY` in the service's environment; without one it bets nothing. Its record and criteria are `research/clarifications/note1.json` and `PAPER.txt`. It is prepared and not yet deployed.
+
 ### Strategy records
 
 A strategy is a kind plus a record. The kind is code, registered in `pmarb/registry.py`: its parameter type, its paper runner, the modules whose source decides its behaviour, and for a kind that can trade live, the modules that execute it (`options`, `optrisk`, `midwin`, `farm`, `spread`). The record is data: one JSON file in the `strategies/` folder of the [`registry` branch](https://github.com/YinchuanHe/polymarket-arb/tree/registry), named after its id:
