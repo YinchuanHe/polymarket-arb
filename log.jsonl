@@ -16,3 +16,4 @@
 {"action": "trial.score", "pnl": -47.86, "reasons": ["strategy halted", "P&L on positions opened in the window was not positive"], "status": "failed", "subject": "risk1-w1", "ts": 1797365613}
 {"action": "trial.score", "pnl": 0.0, "reasons": ["P&L on positions opened in the window was not positive"], "status": "failed", "subject": "stop1-w1", "ts": 1797365918}
 {"action": "trial.score", "pnl": -197.44, "reasons": [], "status": "incomplete", "subject": "mid1-w1", "ts": 1797370498}
+{"action": "record.stage", "from": "paper", "subject": "risk1", "to": "retired", "ts": 1797832091}
