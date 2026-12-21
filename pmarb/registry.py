@@ -49,6 +49,7 @@ from .promotion import Trial, next_tier
 from .source import DEFAULT, LOG, Snapshot, open_source
 from .closefav import CloseConfig, CloseFav
 from .midwindow import MidConfig, MidWindow
+from .notes import NoteConfig, Notes
 from .risk import RiskConfig, RiskTaker
 from .strategy import Config
 from .taker import Taker, TakerConfig
@@ -90,6 +91,10 @@ def _closefav(api: Api, cfg: CloseConfig, out: Path, version: str, **deps) -> Cl
     return CloseFav(api, cfg, out, version=version, **deps)
 
 
+def _notes(api: Api, cfg: NoteConfig, out: Path, version: str, **deps) -> Notes:
+    return Notes(api, cfg, out, version=version, **deps)
+
+
 MAKER = ("api.py", "fills.py", "markout.py", "paper.py", "strategy.py")
 KINDS = {
     "options": Kind(TakerConfig, ("api.py", "fair.py", "fills.py", "taker.py"), _options,
@@ -100,6 +105,8 @@ KINDS = {
     "midwin": Kind(MidConfig, ("api.py", "fills.py", "midwindow.py", "midwindow_model.json"), _midwin),
     # Following a taker into the favourite in the last ten minutes of daily share and index markets (trial 40). Paper only.
     "closefav": Kind(CloseConfig, ("api.py", "closefav.py", "fills.py"), _closefav),
+    # Buying the side a clarification note favours, as a model reads it, 30 to 300 seconds after the post (trial 43). Paper only.
+    "notes": Kind(NoteConfig, ("api.py", "fills.py", "notes.py"), _notes),
     "farm": Kind(Config, MAKER, _maker),
     "spread": Kind(Config, MAKER, _maker),
 }

@@ -1,0 +1,31 @@
+{
+  "id": "note1",
+  "kind": "notes",
+  "stage": "paper",
+  "params": {
+    "feed_rows": 100,
+    "gather_s": 20,
+    "hold_s": 604800,
+    "mark_every_s": 60,
+    "max_open_usd": 600.0,
+    "max_price": 0.98,
+    "min_shares": 5.0,
+    "poll_s": 20.0,
+    "pre_band": [
+      0.05,
+      0.95
+    ],
+    "reader_effort": "low",
+    "reader_model": "claude-sonnet-5-5",
+    "settle_every_s": 600,
+    "stake_usd": 100.0,
+    "start_cash": 1000.0,
+    "stop_loss": 200.0,
+    "sweep": 0.02,
+    "window": [
+      30,
+      300
+    ]
+  },
+  "note": "Trial 43 on paper: a model reads each clarification note with the market's question, rules and last price; on a YES or NO label, $100 of that side at its asks of 0.98 or less, 30 to 300 seconds after the post, held to resolution or sold at the bid after seven days. Criteria in research/clarifications/PAPER.txt."
+}
