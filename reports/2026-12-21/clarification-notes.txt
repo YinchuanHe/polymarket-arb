@@ -1,0 +1,141 @@
+Trial 43: buying the side a clarification note favours, 30 to 300 seconds after it posts (idea 50)
+Scored 2026-12-21. Plan: research/clarifications/PLAN.txt, committed 2026-12-14 before this data was read.
+Scripts: research/clarifications/trial43.py (the trial), trial43_checks.py (checks made after the score).
+The reader's prompt and every label are saved beside them (trial43_reader_prompt.txt, trial43_labels.jsonl).
+
+=== VERDICT ===
+
+It meets the bar written before the data. It is the second trial to do so (after trial 40) and it goes to a
+paper run, which the owner deploys.
+  The rule: where a reader who sees only the note, the question, the rules and the last price says YES or NO,
+  buy that side at the taker fills of that side 30 to 300 seconds after the post, up to $200 a market, and hold
+  to resolution or seven days.
+  Result: 123 markets in 114 texts, +5.07c a share after fees (se 1.59, t +3.20 over texts), +2.53c in the
+  first half by date and +7.61c in the second, +$2,088 on $20,988. The bar was t of 3, both halves, 60 texts.
+
+What it is worth in dollars: small. In the 48 weeks in which notes went through the feed, 66 bets, 1.4 a week,
++$36 a week at $200 a market, and +$16 a week without the one largest bet. That is $70 to $150 a month, not
+$500. Two thirds of the bets are bought at 0.90 or more and earn 2c a share; the dollars come from the third
+bought lower.
+
+What is not shown, and what the paper run is for:
+  1. The reader may have known how things ended. It is a model whose knowledge ends in June 2026, and 99 of the
+     114 texts are older than that. It was told to use only the text, and the notes mostly say outright what a
+     market will count, but only a forward run rules it out. The 15 texts from July 2026 on: +5.59c a share
+     (t +2.46), +$167 on $2,521, all 15 with a profit.
+  2. The fills are what takers got. An order of ours has to find an ask in the same seconds.
+  3. One bet is 46% of the dollars (+$953 on $200). Without it: +4.39c a share (t +3.04), +$1,135.
+
+=== WHAT WAS RUN ===
+
+Feed: every posting created before 2026-10-15 that carries a post time: 28,918 postings of 1,795 texts.
+  The feed's own first entry is from 2025-11-13. On 2025-12-22 it was also loaded with older notes, which keep
+  their true post times, back to 2024-02; 57 of the 123 bets are on such notes. Post time is the feed's
+  txTimestamp throughout.
+Rows: one a text and event (its market with the most volume): 3,823. Left out before any label: 272 with no
+  volume, 36 whose tape could not be paged back to the post, 551 with no fill before the post, 1,120 priced
+  outside 5c to 95c at the last fill before the post. Labelled: 1,844 rows in 908 texts.
+Reader: a model run from the command line with every tool off, 12 rows a call, one prompt, no retry of the
+  wording. YES 141, NO 143, NONE 1,560.
+Value: the resolved outcome where the market closed within seven days (1,104 rows), else the last taker fill
+  within seven days (697), else the price before the post (43).
+Fee: each market's own rate times p times (1 - p), charged on every fill.
+
+One departure from the plan. The plan says the labels are final before any fill after a post is pulled. The
+trade history is served newest first and takes no time filter, so the last price before a post can only be
+reached by paging back through the fills after it. The first pass did that, kept one number from each tape (the
+last fill before the post), stored the pages unread and printed nothing else. The scoring step is the first
+that reads a fill after a post; it refuses to run until every row has a label, and the labels were copied into
+the repository before it ran.
+
+Not reported though the plan lists it: the result by category (the saved market records carry no category).
+
+=== RESULT (the scoring step's output, unchanged) ===
+
+Trial 43, scored 2026-12-21 06:02 UTC. Reader: sonnet, tools off. Rows priced 5c to 95c before the post: 1844 in 908 texts, 2024-02-08 to 2026-10-14
+labels: YES 141, NO 143, NONE 1560
+value: resolved 1104, last fill in seven days 697, no fill after the post 43
+label against where the value ended (more than 2c from the price before): labelled NO ended NO: 131, labelled NO ended NONE: 3, labelled NO ended YES: 9, labelled NONE ended NO: 737, labelled NONE ended NONE: 193, labelled NONE ended YES: 630, labelled YES ended NO: 14, labelled YES ended NONE: 5, labelled YES ended YES: 122
+
+Profit a share is per text (its markets pooled), then the mean over texts; t is over texts.
+                30 to 300 s (the rule):  123 markets,  114 texts |  +5.07c a share (se 1.59, t +3.20) | halves +2.53c, +7.61c | $+2088 on $20988 | 1.0 bets a week | at the $200 cap 91
+                             5 to 30 s:   59 markets,   56 texts |  +8.66c a share (se 2.38, t +3.64) | halves +9.92c, +7.40c | $+1245 on $8161 | 0.5 bets a week | at the $200 cap 31
+                          300 to 900 s:  122 markets,  110 texts |  +3.74c a share (se 1.30, t +2.88) | halves +1.67c, +5.81c | $+775 on $19538 | 0.9 bets a week | at the $200 cap 85
+
+Reported, not criteria
+       queue to post, post within 20 s: 0 markets, 0 texts
+  queue to post, post slower than 20 s:   33 markets,   30 texts | +15.19c a share (se 4.94, t +3.08) | halves +11.78c, +18.61c | $+1328 on $4479 | 0.8 bets a week | at the $200 cap 20
+                the rule, notes that clear the book:   89 markets,   81 texts |  +6.13c a share (se 2.08, t +2.94) | halves +2.15c, +10.01c | $+1962 on $15303 | 0.7 bets a week | at the $200 cap 65
+                the rule, notes that do not:   34 markets,   33 texts |  +2.47c a share (se 1.93, t +1.28) | halves +2.23c, +2.70c | $+126 on $5684 | 0.4 bets a week | at the $200 cap 26
+                the rule, posts before 2026-07-01:  107 markets,   99 texts |  +4.99c a share (se 1.80, t +2.78) | halves +2.97c, +6.98c | $+1921 on $18466 | 0.9 bets a week | at the $200 cap 80
+                the rule, posts from 2026-07-01:   16 markets,   15 texts |  +5.59c a share (se 2.27, t +2.46) | halves +8.96c, +2.64c | $+167 on $2521 | 1.5 bets a week | at the $200 cap 11
+largest bets of the rule by dollars won or lost:
+  $   +953 on $200  wch-can-nor-2026-05-31
+  $   +307 on $200  will-donald-trump-announce-that-the-united-states-blockade-of-the-stra
+  $   +213 on $200  will-apple-vision-pro-2-be-released-by-december-31
+  $   +198 on $200  us-china-trade-deal-before-june
+  $   -192 on $192  pakistan-airmissile-strike-on-indian-soil-by-friday-956
+  $   -160 on $160  gpt-5pt3-released-by-february-28-394-385
+  $   -138 on $138  atp-toronto-oconnell-vs-de-minaur
+  $   +119 on $200  ruben-rocha-out-as-governor-of-sinaloa-by-may-31
+
+The labels: of 143 NO labels the price ended lower in 131 and higher in 9; of 141 YES labels higher in 122 and
+lower in 14. About nine in ten.
+The window from a note's queue to its post: no labelled row was posted within 20 seconds of its queue time with
+a taker fill in the gap; the 30 texts with a slower post made +15.19c a share. Few, and they need a reader
+within seconds.
+
+=== CHECKS MADE AFTER THE SCORE (not in the plan; trial43_checks.py) ===
+
+  the rule:  123 mkts  114 texts |  +5.07c (t +3.20) | median +1.30c | up 102/114 | halves +2.53 +7.61 | $+2088 on $20988
+  the rule without the largest bet:  122 mkts  113 texts |  +4.39c (t +3.04) | median +1.25c | up 101/113 | halves +3.49 +5.28 | $+1135 on $20788
+  against the label (placebo):  112 mkts  106 texts |  -7.25c (t -4.13) | median -1.88c | up 9/106 | halves -4.61 -9.90 | $-6920 on $9854
+  NONE notes, takers who bought YES:  307 mkts  229 texts |  -1.52c (t -0.65) | median -1.00c | up 109/229 | halves -1.06 -1.97 | $-3179 on $29075
+  NONE notes, takers who bought NO:  385 mkts  244 texts |  -2.57c (t -1.14) | median -0.04c | up 122/244 | halves -3.50 -1.64 | $-372 on $32591
+  the rule, $50 a market:  123 mkts  114 texts |  +5.37c (t +3.12) | median +1.34c | up 103/114 | halves +3.11 +7.64 | $+726 on $5754
+  the rule, 60 to 300 s:  110 mkts  103 texts |  +5.27c (t +3.14) | median +1.15c | up 94/103 | halves +2.63 +7.85 | $+2037 on $18862
+  the rule, 120 to 300 s:  101 mkts   94 texts |  +5.42c (t +3.51) | median +1.08c | up 86/94 | halves +1.70 +9.14 | $+1988 on $17268
+  the rule, value from resolution only:   95 mkts   89 texts |  +5.50c (t +3.17) | median +1.07c | up 85/89 | halves +3.67 +7.29 | $+1641 on $16399
+  the rule, value from the last fill:   28 mkts   25 texts |  +3.55c (t +0.93) | median +2.40c | up 17/25 | halves +3.25 +3.82 | $+447 on $4589
+  the rule, last price under 5 minutes old:   99 mkts   92 texts |  +4.86c (t +2.86) | median +1.20c | up 82/92 | halves +3.65 +6.07 | $+1794 on $17554
+  the rule, last price over 5 minutes old:   24 mkts   24 texts |  +6.02c (t +1.55) | median +1.45c | up 22/24 | halves +0.66 +11.38 | $+294 on $3434
+entry price minus the price before the post, labelled side: mean +0.168 median +0.092
+entry price: under 0.5: 14 0.5-0.9: 30 0.9+: 79
+  the rule, entry price 0 to 0.5:   14 mkts   14 texts | +15.03c (t +1.52) | median -0.00c | up 7/14 | halves +0.31 +29.75 | $+1109 on $1747
+  the rule, entry price 0.5 to 0.9:   30 mkts   28 texts |  +8.83c (t +2.21) | median +11.33c | up 23/28 | halves +7.88 +9.78 | $+668 on $4511
+  the rule, entry price 0.9 to 1.01:   79 mkts   77 texts |  +1.98c (t +7.12) | median +1.00c | up 77/77 | halves +2.09 +1.87 | $+311 on $14730
+age of the last price before the post, s: median 53 p90 1204
+bets by month {'2024-04': 1, '2024-05': 1, '2024-06': 1, '2024-07': 5, '2024-08': 4, '2024-09': 3, '2024-10': 1, '2024-11': 1, '2025-01': 2, '2025-02': 2, '2025-03': 6, '2025-04': 1, '2025-05': 4, '2025-06': 2, '2025-07': 3, '2025-08': 8, '2025-09': 3, '2025-10': 8, '2025-11': 13, '2025-12': 9, '2026-01': 5, '2026-02': 6, '2026-03': 1, '2026-04': 4, '2026-05': 5, '2026-06': 8, '2026-07': 2, '2026-08': 1, '2026-09': 6, '2026-10': 7}
+  the rule, notes loaded into the feed later:   57 mkts   55 texts |  +3.53c (t +2.41) | median +1.00c | up 48/55 | halves +3.04 +4.01 | $+352 on $10380
+  the rule, notes posted through the feed:   66 mkts   59 texts |  +6.51c (t +2.37) | median +1.46c | up 54/59 | halves +0.92 +11.91 | $+1737 on $10608
+feed era: 66 bets in 48 weeks = 1.4 a week; $36 a week at $200 a market; without the largest $16 a week
+  fills at 0.999 or less, $200 a market:  123 mkts  114 texts |  +5.07c (t +3.20) | median +1.30c | up 102/114 | halves +2.53 +7.61 | $+2088 on $20988
+  fills at 0.999 or less, $100 a market:  123 mkts  114 texts |  +5.17c (t +3.03) | median +1.29c | up 103/114 | halves +2.94 +7.39 | $+1253 on $11174
+  fills at 0.98 or less, $200 a market:   79 mkts   72 texts |  +8.30c (t +3.36) | median +5.90c | up 60/72 | halves +5.37 +11.23 | $+2055 on $12189
+  fills at 0.98 or less, $100 a market:   79 mkts   72 texts |  +8.41c (t +3.16) | median +6.43c | up 61/72 | halves +5.99 +10.83 | $+1238 on $6601
+  fills at 0.95 or less, $200 a market:   66 mkts   62 texts |  +9.92c (t +3.47) | median +7.90c | up 50/62 | halves +4.78 +15.05 | $+1999 on $9221
+  fills at 0.95 or less, $100 a market:   66 mkts   62 texts |  +9.83c (t +3.19) | median +7.87c | up 51/62 | halves +5.38 +14.28 | $+1206 on $5158
+  fills at 0.9 or less, $200 a market:   49 mkts   47 texts | +12.01c (t +3.14) | median +11.34c | up 35/47 | halves +7.40 +16.42 | $+1863 on $6668
+  fills at 0.9 or less, $100 a market:   49 mkts   47 texts | +11.86c (t +2.88) | median +11.25c | up 36/47 | halves +8.10 +15.46 | $+1132 on $3804
+
+Read:
+  Buying against the label loses 7.25c a share (t -4.13), and takers after notes the reader called NONE make
+  nothing either way. So the gain is in the label, not in buying after any note.
+  The stake does not matter to the per-share figure ($50, $100, $200).
+  Waiting one or two minutes costs nothing: 60 to 300 s +5.27c, 120 to 300 s +5.42c.
+  Where the value is a resolution (89 texts) it is +5.50c (t +3.17); where it is a last fill (25 texts) +3.55c.
+  By price paid: 0.90 and over, 79 markets, +1.98c a share, every one of 77 texts with a profit, $311 on
+  $14,730; 0.50 to 0.90, 30 markets, +8.83c, $668 on $4,511; under 0.50, 14 markets, +15.03c, half of them
+  winning, $1,109 on $1,747. By the time 30 seconds have passed the labelled side costs 17c more than before
+  the post on average (median 9c).
+  A ceiling of 0.98 on the price paid keeps the dollars ($2,055 of $2,088) on 58% of the stake: 72 texts,
+  +8.30c a share (t +3.36). Chosen after the result; the paper record carries it as a parameter and says so.
+  The six largest losses: a note read as deciding a market that then went the other way at 0.09, 0.47, 0.01
+  and 0.75 (-$192, -$160, -$138, -$104), and two at 0.89 (-$17 each).
+
+=== WHAT FOLLOWS ===
+
+A paper record that polls the feed, has the same reader label each new note, and buys the labelled side at the
+ask between 30 and 300 seconds after the post. It needs a key for the reader in the paper service's own
+settings; no key goes into the repository or a chat. Its criteria are written before it runs, in
+research/clarifications/PAPER.txt, in a pull request of its own that is left for the owner.

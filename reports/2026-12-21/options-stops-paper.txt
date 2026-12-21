@@ -1,0 +1,55 @@
+Paper trial of the loss-budget options kind: risk1 and stop1, scored
+Written 2026-12-21. Criteria: research/opt_stops/PAPER.txt, set 2026-12-08 before either record ran.
+Evidence: the worker scored both windows on 2026-12-15 (registry branch, reports/risk1-w1.json and
+reports/stop1-w1.json, with the digests of the equity and fill logs). The breakdowns below are from the
+paper service's fill log of each run (/fills), read 2026-12-17 and again 2026-12-21.
+
+Verdict
+  Both failed. Neither goes on. Both records were retired on 2026-12-21.
+  risk1 lost $210.97 on $347.85 staked in 36 markets in nine days and stopped at its $200 loss limit.
+  stop1 lost $175.27 in its first twelve hours, which used up its loss budget, and never traded again.
+  35 of risk1's 36 bets were bets on a fall of Bitcoin or Ether. The live opt1 takes the same signals.
+
+risk1 (no stop, $10 a signal), window 2026-12-08 20:06 to 2026-12-15 20:06 UTC
+  Criterion 1, the window qualifies with a profit on positions opened in it     failed: the run halted, and
+                                                                                -$47.86 as scored
+  Criterion 2, at least 30 markets entered in the window                        failed: 17
+  The whole run, from 2026-12-08 05:35 UTC to its last exit on 2026-12-17:
+    36 markets, 3 with a profit, -$210.97 after $3.32 of fees on $347.85 staked (-61%).
+    Opened before the window: 19 markets, -$162.30 on $213.93. In the window: 17 markets, -$48.67 on $133.93
+    (the worker's -$47.86 was scored before the last exits).
+    By kind of market:   daily "above X", bought NO    15 markets   -$109.50 on $122.00
+                         weekly "dip to X", bought YES 11 markets    -$52.21 on $157.92
+                         daily "dip to X", bought YES   9 markets    -$50.46 on  $61.14
+                         hourly "above X", bought YES   1 market      +$1.19 on   $6.80
+    Buying YES on a dip and NO on "above" are the same bet. 35 of 36 were on a fall; prices rose.
+    By the day positions closed: 12-09 -$63.7, 12-11 +$25.5, 12-12 -$36.2, 12-13 -$121.4; other days under $9.
+    The largest win was $36.32 (weekly dip to 46k). No market lost more than $19.57: the stake cap held.
+
+stop1 (20% stop, $21.74 a signal), same window
+  Criterion 1, a profit on positions opened in the window     failed: nothing was opened in the window
+  Criterion 2, at least 30 markets in the window              failed: 0
+  Criterion 3, at least 15 stops in the window                failed: 0
+  The record began trading when it was added, 2026-12-08 05:35 UTC, fourteen and a half hours before the trial
+  window was opened. By 17:35 it had entered 35 markets and lost $175.27 on $636.89 staked ($8.33 of fees).
+  Losses count against its $160 budget, so it had no room to enter anything and sat at $824.74 for the whole
+  window. The window therefore measured nothing; the twelve hours before it are a description, not a trial:
+    33 of the 35 markets were stopped (124 stop fills) and all 33 lost.
+    Loss as a share of the stake, by market: median 30.2%, worst 55.2%, one of 33 over the 46% allowance.
+    The allowance held (3% over it against the 10% allowed), but the median stop cost 30% where the stop is set
+    at 20%, and every stop was a loss.
+    Over the same hours risk1, with stakes less than half the size, was down $64.72 including open positions.
+  Trial 28's book run said a stop would lose about $155 and freeze. It lost $175 and froze.
+
+What follows, as PAPER.txt wrote it
+  "neither passes: Nothing goes on. opt1 stays as it is." No change to pmarb/live_options.py is made.
+  The stop is dropped: it turned a slow loss into a fast one.
+
+Outside the criteria, for the owner
+  opt1's paper profit (+$947.80) came from eleven dip markets during one fall. risk1 ran the same entry rule
+  over the nine days after, when prices rose, and lost 61% of what it staked. Taken together the rule looks
+  like one standing bet on falls, bought where the book prices a fall cheaper than the options do, and not a
+  spread that pays in both directions. The live opt1 (tier 1, $100, $50 loss limit) takes these signals with
+  a cap of $15 a direction. Its journal is on the worker and was not read for this report.
+  One thing to change in how trials are opened: a record should not trade before its window opens. close1's
+  record and window were opened together; these two were not, and stop1's whole life fell outside its trial.

@@ -1,0 +1,43 @@
+Trial 44: bins on an odds index, bought in the last 72 hours when the index's own history says they are cheap (idea 44)
+Written 2026-12-21, before any fill of the data below was read.
+
+Where it comes from
+  Polymarket lists markets that settle on PredictionMarketOdds.com's hourly print of an index (a weighted mean of
+  several venues' prices for one outcome), not on any Polymarket price. Round 4 screened the two weekly series on
+  the Democratic 2028 index: 5 bin weeks and 4 up-or-down weeks to 2026-12-11, $100.7k of taker fills. Fills
+  bought more than 3c under a value built from the index's past changes made +29.6% on $14,552 one to three
+  days before the print and +15.7% on $5,925 in the last day. One week held nearly all of it and all five weeks
+  settled in the same bin, so the screen is five wins of one kind. This trial asks whether it holds elsewhere.
+
+Data, none of which the screen read
+  Every market that settles on a single hourly print of one index of that site and closed after 2026-12-11:
+  the two weekly Democratic series from the week of 2026-12-18 on, and the bins and up-or-down markets on any
+  other index. On 2026-12-21 a search found 25 open events that name the site, most of them "hit by" and
+  "leader on" markets, which are not in the rule (see below). Taker fills from the Data API; the index's
+  hourly history from the site.
+  The trial is run once, when at least 20 settlement prints (an index and a date) have settled. Until then it
+  waits. If 20 are not reached by 2027-03-31 it is closed as too small to test.
+
+The rule
+  The value of a bin at a moment = the share of that index's own past changes over the hours still left, taken
+  only from history complete at that moment and with their mean removed, that carry the latest published print
+  into the bin (research/screens/odds_of_odds.py, unchanged). For a taker fill in the 72 hours before the
+  settlement print: if value - price - fee is above 3c for the token the taker bought, we count the same
+  purchase, weighted by its dollars up to $200 a market. Held to settlement.
+
+Pass
+  Mean profit per dollar staked after the fee above zero with t of 3 or more, clustered by settlement print (all
+  markets of one index and date are one cluster); the same sign in the first and the second half of the prints
+  by date; at least 20 prints with a bet; and no single print holding more than a third of the profit.
+
+Reported with the result, not criteria
+  The last 24 hours apart from 24 to 72; bins that hold the latest print apart from the others; the same rule
+  on "hit by" markets with the value taken from the highest (or lowest) print on simulated paths; dollars a week
+  the flagged fills carried; the live book's flags on the day of the run.
+
+What a pass would not show
+  That an order of ours gets those fills: they are what takers got, and round 4 found $144 of flagged flow in a
+  quiet week. A pass makes the case for a paper kind that quotes or takes when the flag is up.
+
+Tries counted
+  One rule, the screen's, with its margin (3c) and its window (72 hours) as the screen chose them.

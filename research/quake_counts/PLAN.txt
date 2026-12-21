@@ -1,0 +1,38 @@
+Trial 45: weekly counts of magnitude 6.5+ earthquakes against a Poisson pace (idea 63)
+Written 2026-12-21, before any week that ended earlier than 2026-06-01 was read.
+
+Where it comes from
+  Polymarket lists a weekly market on how many earthquakes of magnitude 6.5 or more the USGS records, with bins
+  0, 1, 2 and so on. Round 5 screened the 28 weeks from 2026-06-01: the count is close to Poisson (0.78 a week,
+  variance over mean 1.26), and the bin that settled matched the catalogue in 28 of 28 weeks. Taker fills that
+  bought more than 3c under the Poisson value of their bin, given the count so far and the days left, staked
+  $46,110 and made $5,614 at settlement, $200 a week with a standard error of $130, 19 weeks of 28 up. The
+  sister market on magnitude 5.5 lost on the same rule (the counts cluster and the catalogue is revised), so
+  it is left out, and that choice was made on the screen's data.
+
+Data
+  Every settled week of the series 6pt5-earthquake-weekly whose window ended before 2026-06-01, none of which
+  the screen read. Taker fills from the Data API; the USGS catalogue for the rate (all quakes from 2016 to the
+  window's start, so nothing later than the week is used) and for the count so far (a quake counts 30 minutes
+  after its origin time). research/screens/quake_counts.py with a second date, unchanged otherwise.
+
+The rule
+  A taker fill outside the hour after a qualifying quake, where the Poisson value of the side the taker took
+  less the price less the fee is above 3c: we count the same purchase, held to settlement. A week's return is
+  its dollars made over its dollars staked.
+
+Pass
+  Mean weekly return above zero with t of 3 or more over weeks; the same sign in the first and the second half
+  of the weeks by date; at least 20 weeks with a bet.
+
+Reported with the result, not criteria
+  Dollars staked and made a week; the share from the largest week; the resting side (fills where the taker gave
+  up more than 3c of Poisson value); the result by days left in the week.
+
+What a pass would not show
+  That $1,000 gets a useful share: the screen's flagged flow was $1,647 a week for all takers together and 464
+  wallets shared it, and on 2026-12-21 the live book showed nothing over the margin. The catalogue is read as it
+  stands today, so a magnitude revised across 6.5 after a fill is seen with its final value.
+
+Tries counted
+  One rule, the screen's, with its 3c margin. The 5.5 series was dropped at the screen.

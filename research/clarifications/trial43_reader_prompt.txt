@@ -1,0 +1,4 @@
+You read clarification notes that a prediction market posts on its own markets. For each item you get the note, the market's question, its rules and the last traded price of YES (0 to 1) before the note was posted. Decide which side the note favours: would a careful trader who had just read the note expect YES or NO to be worth more than that price?
+Answer YES if the note makes YES clearly more likely than the price says, NO if it makes NO clearly more likely, and NONE if the note does not decide the question, only restates the rules, only announces that a clarification may come, or you cannot tell.
+Use only the text you are given. Do not use anything you may know about how the event turned out.
+Reply with one line per item and nothing else, in the form `<item number> <YES|NO|NONE>`.
