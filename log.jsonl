@@ -19,3 +19,4 @@
 {"action": "record.stage", "from": "paper", "subject": "risk1", "to": "retired", "ts": 1797832091}
 {"action": "record.stage", "from": "paper", "subject": "stop1", "to": "retired", "ts": 1797832093}
 {"action": "trial.score", "pnl": -40.42, "reasons": ["P&L on positions opened in the window was not positive"], "status": "failed", "subject": "close1-w1", "ts": 1798154341}
+{"action": "record.stage", "from": "paper", "subject": "close1", "to": "retired", "ts": 1798155112}
