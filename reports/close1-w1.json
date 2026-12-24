@@ -1,0 +1,43 @@
+{
+  "status": "failed",
+  "trial": {
+    "strategy": "closefav",
+    "run": "close1",
+    "version": "4cbe8739dfaae3f4",
+    "tier": 0,
+    "start_ts": 1796944344,
+    "duration_s": 1209600,
+    "baseline_equity": 1000.0,
+    "max_gap_s": 300,
+    "current_capital": 0.0,
+    "max_drawdown": null,
+    "scoring": "opened_in_window",
+    "id": "close1-w1",
+    "service": "paper-trials"
+  },
+  "end_ts": 1798153944,
+  "last_snapshot_ts": 1798153946,
+  "snapshots": 60473,
+  "last_equity": 959.58,
+  "net_pnl": -40.42,
+  "max_drawdown": 61.94,
+  "reasons": [
+    "P&L on positions opened in the window was not positive"
+  ],
+  "opened_in_window": {
+    "scored_through": 1798154246,
+    "markets": 30,
+    "carried_in_markets": 0,
+    "realized": -40.42,
+    "open": 0.0,
+    "pnl": -40.42
+  },
+  "scored_at": 1798154248,
+  "evidence": {
+    "equity_rows": 60473,
+    "equity_sha256": "8c7faeef5acb909dfc52760cbf3180d416a86b3cfec9a409ebd40a8926992225",
+    "status_sha256": "fa9af069e782b2f317f5731362416897355f697237c8cb4a099b02c4e8719c2a",
+    "fills_rows": 60,
+    "fills_sha256": "778ee704ad18897acd09f7a035063c2a2427c37857e64b8c2d384b2905e7fd39"
+  }
+}
