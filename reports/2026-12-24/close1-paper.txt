@@ -1,0 +1,52 @@
+CLOSE1 ON PAPER: THE TWO WEEKS OF TRIAL 40'S RULE
+2026-12-24 23:40 UTC (2026-12-25 07:40 Shanghai). Criteria: research/index_close/PAPER.txt, written 2026-12-10 before
+the record ran, and not moved.
+
+VERDICT
+Failed, and retired. In two weeks close1 made 30 paper bets and lost $40.42. It fails two of its four criteria: no
+profit, and the ask it paid was 2.62c a share above the trade it followed, where 2.0c was the most allowed. The rule
+PAPER.txt wrote for that outcome is "retired", and close1 was moved to retired in the registry (156773c). The worker
+had already scored the window as failed (8564972, 23:19 UTC).
+
+THE FOUR CRITERIA
+  1. The window qualifies with a profit after fees       FAILS   complete, no gap, one version (4cbe8739dfaae3f4), no
+                                                                 halt; -$40.42 on the 30 markets opened in the window
+  2. At least 15 triggers                                holds   38
+  3. A bet for at least half of the triggers             holds   30 of 38; 8 had no ask left in the band
+  4. Slip of 2.0c a share or less                        FAILS   2.62c on average (median 1.0c)
+
+REPORTED WITH THE RESULT (PAPER.txt asks for these; they are not criteria)
+  Bets won and at what price     23 of 30 (77%) at a mean price of 0.803. Trial 40: 80% at 0.745. At 0.803 a rule needs
+                                 more than 80% before the fee and about 81% after it.
+  Where the loss came from       Per share: -1.01c had every bet been filled at the price of the trade it followed
+                                 (23 of 30 at 0.777), a further -2.62c of slip, and -0.76c of fee. The first of the three
+                                 is two weeks of outcomes and says nothing: its standard error is 8c. The slip is the
+                                 measurement the trial was for.
+  The slip, bet by bet (cents)   -15.5, -8, -5, -2, -1, -1, 0 (seven times), 1, 1, 1, 2, 3, 4, 4, 5, 5, 6, 7, 8, 8.1,
+                                 10, 13, 16, 17. Half the bets paid a cent or less over; eight paid 6c or more.
+  First read against later ones  25 bets were made on the first read of the book after the trigger: 1.58c of slip, 20
+                                 won, -$11.90. Five were made on a later read: 7.8c of slip, 3 won.
+  How late the feed was          The public feed showed the trade 10 seconds after it at the median (1 to 22); the bet
+                                 was made 12.5 seconds after it at the median, 84 at the most.
+  Shares at the ask taken        26.9 at the median. 16 of the 30 bets were under $25 because fewer shares showed;
+                                 $481.62 was staked in all, $20.59 at the median.
+  By kind of market              "up or down": 17 bets, 12 won at 0.818, -$64.26. "close above": 13 bets, 11 won at
+                                 0.784, +$23.84.
+  By day                         9 trading days with a bet (2026-12-11 to 12-23), 1 to 7 bets a day. 2026-12-23 alone:
+                                 7 bets, 4 won, -$41.15.
+  Trial 40's own rule on the     For the 30 triggers that got a bet, see "where the loss came from": -1.01c a share at
+  same days                      the trigger's price before the fee. The 8 triggers with no bet are rows of misses.jsonl
+                                 on the paper service's volume; the status API serves fills and equity only, so their
+                                 outcomes are not in this report.
+
+WHAT IT MEANS
+Trial 40 found +4.88c a share after the fee for the first taker. A follower who reads every 20 seconds gives up 2.6c of
+it to the price moving before the read and has no ask at all one time in five. What is left, about 2c on an 80c price on
+two bets a day of $20, is around a dollar a day if the backtest's edge is real, and two weeks of bets cannot tell whether
+it is: they came out below zero at the trigger's own price.
+
+WHAT FOLLOWS
+close1 is retired. PAPER.txt allows one new record that reads faster only if the log of missed triggers shows the ask in
+the band on the first read in most of them. That log (8 rows) is not readable from a research session. Idea 56 waits on
+it. The first-read bets argue against expecting much: they were inside the slip limit and still lost.
+No real money was involved at any point.
