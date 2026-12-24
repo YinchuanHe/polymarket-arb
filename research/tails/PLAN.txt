@@ -1,0 +1,65 @@
+TRIALS 46 AND 47: THE CHEAP SIDE OF A NUMERIC LADDER IN ITS LAST DAYS, BOUGHT AS A FOLLOWER
+Written 2026-12-24, before any market that ended before 2026-08-25 was read.
+
+WHERE IT COMES FROM
+Round 6's wide screen (screens/taker_bands.py; ideas 73 and 75 to 78) read every taker buy made 72 to 24 hours before the
+scheduled end of 23,293 markets that ended from 2026-08-25. With the same number of shares in every market, the buyer of a
+side priced 5c to 15c made +4.13c a share in "numeric ladders" outside crypto (tweet counts, shares and indices, economy,
+weather; 1,003 markets, 460 events, t 3.94, both halves up) and the buyer of the 85c to 99c side lost 4.00c (t -5.53).
+Crypto ladders lean the same way. Markets on names, votes and events show nothing. Counted in dollars the sign turns
+over, because a few large markets carry the dollars.
+That table uses the prices of whoever bought first, who may have known something. follow.py asks a harder question: after
+the first taker buy in the band, wait 600 seconds and take the next taker buy of the same side at a price no higher. On
+the screen's own period that left +2.70c a share at 5c to 15c (718 bets, t 2.48) and +4.19c at 15c to 30c (815 bets,
+t 3.01) for the numeric group, and +1.65c (t 2.34) and +2.50c (t 2.78) for crypto. With one signal at 5c to 30c, the cell
+scored below, the screen's period gives +3.56c for the numeric group (1,085 bets, 461 events, t 3.39, halves +3.16c and
++3.96c, +2.56c with a cent added; tweet counts +0.34c, shares and indices +5.76c, economy +6.64c, weather +10.38c) and
++1.91c for crypto (2,017 bets, t 2.88, +0.91c with a cent added). Those numbers are the screen. They are not results:
+the bands and the groups were chosen on that period.
+
+WHO WOULD BE LOSING, AND WHY THEY MIGHT KEEP LOSING
+The seller of the cheap side of a ladder one to three days out: a maker or a holder who prices the last days as if the
+number will move as little as it has so far. opt1 earns from the same mistake in crypto with an option value. If it is a
+mistake about how far a count or a price can still move, it lasts as long as those sellers are not replaced.
+What would sink it: the fills followed are small (the median one is $2 to $5), so there may be no size at these prices;
+the first buyers are the informed ones and the price is gone ten minutes later; one family carries it.
+
+DATA THE SCREEN DID NOT TOUCH
+Events whose end date falls from 2026-04-25 to 2026-08-24, collected with screens/settled_census.py (the screen took
+events ending from 2026-08-25, so no event is in both). Taker tapes from the Data API, as in the screen.
+
+THE RULE (one cell a trial, fixed here)
+  Markets   listed at least four days before their scheduled end, still open 72 hours before it, $5,000 or more traded
+            (the collection's floor).
+  Window    72 to 24 hours before the scheduled end.
+  Signal    the first taker buy of a side in the window at a price from 0.05 up to, not including, 0.30.
+  Bet       the next taker buy of that side at least 600 seconds later, inside the window, at a price no higher than the
+            signal's: one share at that price plus the taker fee (rate x p x (1 - p), the market's own rate), held to
+            settlement. One bet at most for each side of a market.
+  Trial 46  the numeric group: Gamma tags Tweet Markets; Stocks, Equities, Indices, Earnings, Finance; Economy, Fed, Fed
+            Rates, Economic Policy, Business; Weather, Temperature, Daily Temperature (a market tagged as a game, as
+            crypto or as mentions first is not in it; the order of the list in follow.py decides).
+  Trial 47  the crypto group: tags Crypto, Crypto Prices, Bitcoin.
+follow.py prints the bands 0.05-0.15 and 0.15-0.30 apart and the trial's own band, 0.05-0.30, as the rule above states
+it (one signal and one bet for a side); score.py reads that band and prints the bar.
+
+THE BAR (each trial on its own)
+  1. Mean gain a share above zero with t of 3 or more, standard error clustered by event.
+  2. The earlier and the later half of the bets by end date both above zero.
+  3. Still above zero with t of 2 or more when 1c is added to every price paid (close1 paid 2.6c over its trigger on
+     paper; a cent is the least a follower should expect to give up).
+  4. Not one family or one event: above zero without the largest event, and at least two of the group's families
+     above zero (trial 46 only; crypto is one family).
+  5. Tradable with $1,000: 20 bets a month or more.
+What the tape cannot say: how many shares were offered at the price. The followed fill is another account's order, not the
+depth. A pass therefore goes to paper as a rule that reads the asks, not to money.
+
+TRIES COUNTED
+Two cells, one for each trial. The screen looked at about 110 family and band cells, 335 tag and band pairs, and the
+follower rule in 15 cells on its own period; none of those is scored here. Whatever follow.py prints for other groups
+and bands on the new period is printed for comparison and is not a result.
+
+WHAT FOLLOWS
+Pass: a paper rule that reads the order book 48 hours before the end of each market in the group and buys asks of 5c to
+30c, in a pull request left for the owner. Fail: both ideas are dropped with the numbers, and the screen's table stays in
+the report as a description of who was right, not as a rule.
