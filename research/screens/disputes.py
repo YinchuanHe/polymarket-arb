@@ -113,5 +113,19 @@ lines += ["", "Not games: events by dollars bought (bought, gain):"] + [f"  {ev[
 if by:
     top = max(by, key=lambda ev: by[ev][0]); x = line([b for b in bets if b[1] != top])
     if x: lines.append(f"Without the largest event: bought ${x[2]:,.0f}, gain ${x[3]:+,.0f}, {x[4]:+.2f}c a share (se {x[5]:.2f}, t {x[6]:+.2f})")
+# games again, only fills made after play: at least six hours after the scheduled start (a game's end date) and an hour before the close
+late = collections.defaultdict(lambda: [0.0, 0.0, None])
+for r, fills in zip(rows, tapes):
+    if not game(r): continue
+    try: te = ts(r["end"])
+    except Exception: continue
+    for t, price, size, side, idx in fills:
+        if side == "BUY" and idx in (0, 1) and 0.50 <= price <= 0.97 and te + 6 * 3600 <= t <= r["t1"] - TO:
+            won = (r["yes"] == 1.0) == (idx == 0); a = late[r["cond"]]
+            a[0] += size * ((1.0 if won else 0.0) - price - (r["fee"] or 0) * price * (1 - price)); a[1] += size; a[2] = r["event"]
+if late:
+    per = [a[0] / a[1] for a in late.values()]
+    lines += ["", f"Games, fills at least six hours after the scheduled start: {len(late)} markets in {len({a[2] for a in late.values()})} events had a taker buy of a "
+              f"side at 0.50 to 0.97; {sum(x > 0 for x in per)} were up; mean over markets {100 * sum(per) / len(per):+.2f}c a share."]
 open(OUT + "/disputes.txt", "w").write("\n".join(lines) + "\n")
 print("\n".join(lines))

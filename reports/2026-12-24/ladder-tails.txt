@@ -1,0 +1,128 @@
+TRIALS 46 AND 47: THE CHEAP SIDE OF A NUMERIC LADDER IN ITS LAST DAYS
+2026-12-24. Plan: research/tails/PLAN.txt, committed (529b201) before any market that ended before 2026-08-25 was read.
+
+VERDICT
+Both fail the bar written first. Trial 46 (tweet counts, shares and indices, economy, weather) is above zero on the new
+period, in both halves and in all four families, but at t 2.26, and a cent of slip leaves it at t 1.08: not told from
+luck. Trial 47 (crypto ladders) is at zero: +0.50c a share, t 0.77, the first half below zero.
+Nothing goes to paper on this. One thing is kept running because it costs nothing: a read of the real asks for trial 46's
+markets at each discovery pass (research/tails/shadow.py), since the tape cannot say what a follower would have paid.
+
+THE RULE
+In the window from 72 to 24 hours before a market's scheduled end: the first taker buy of a side at 5c up to 30c is the
+signal; the bet is the next taker buy of that side at least 600 seconds later at a price no higher, one share at that
+price plus the fee, held to settlement. One bet a side. Markets listed four days or more before their end.
+
+WHAT WAS RUN
+  python3 research/screens/settled_census.py OUT/pN <since> 5000 <until>     five stretches, end dates 2026-04-25 to 2026-08-24
+  python3 research/tails/follow.py OUT OUT/p*/settled.jsonl
+  python3 research/tails/score.py OUT/bets.json
+137,799 settled markets were collected; 13,804 that are not games were listed four days before their end and open 72 hours
+before it; 22 were left out because 20 pages of tape did not reach the window. No event of the screen's period (end dates
+from 2026-08-25) is in this one. The bets' own end dates run from 2026-02-28: a market can end before its event does.
+
+THE SCORE (score.py, verbatim)
+  TRIAL 46, the numeric group, signal at 0.05 to 0.30: 1301 bets in 1276 markets and 584 events, end dates 2026-02-28 to 2026-08-23
+    mean price paid 0.133; 201 won
+    1. +1.91c a share, se 0.85, t +2.26            fails
+    2. halves +2.42c and +1.41c                 meets
+    3. with 1c added +0.91c, t +1.08                  fails
+    4. without the largest event (central-bank-of-colombia-decision-in-apr) +1.77c, t +2.12; families: tweet counts 573 bets +1.95c; shares and indices 439 bets +1.62c; economy 171 bets +0.02c; weather 118 bets +5.58c    meets
+    5. 224 bets a month; median fill followed $3; at $25 or the fill's dollars if smaller: $+1,539 in 5.8 months    meets
+  
+  TRIAL 47, the crypto group, signal at 0.05 to 0.30: 1718 bets in 1658 markets and 642 events, end dates 2025-11-26 to 2026-08-24
+    mean price paid 0.126; 227 won
+    1. +0.50c a share, se 0.65, t +0.77            fails
+    2. halves -0.52c and +1.52c                 fails
+    3. with 1c added -0.50c, t -0.77                  fails
+    4. without the largest event (bitcoin-above-on-june-4-2026) +0.39c, t +0.61; families: crypto 1718 bets +0.50c    meets
+    5. 193 bets a month; median fill followed $2; at $25 or the fill's dollars if smaller: $-355 in 8.9 months    meets
+
+EVERYTHING follow.py PRINTED ON THE NEW PERIOD (only the 0.05-0.30 rows of "numeric" and "crypto" are the trials)
+  13804 markets read, 22 left out (window not reached in 20 pages); end dates 2025-10-04 to 2026-08-25.
+  
+  group     band       bets  mkts  evts  price  c/share    se      t   half1   half2     +1c      t   won  bets/wk  fill $  $ at 25
+  numeric   0.05-0.15   892   891   434  0.076    +2.89  0.95  +3.04   +2.51   +3.27   +1.89  +1.99    95     19.2       2    +1811
+  numeric   0.15-0.30   940   912   461  0.176    +1.46  1.15  +1.26   +1.29   +1.63   +0.46  +0.40   182     20.2       4     +140
+  numeric   0.01-0.05   776   776   325  0.021    +0.95  0.62  +1.54   +0.22   +1.68   -0.05  -0.08    24     16.7       1     -810
+  numeric   0.05-0.30  1301  1276   584  0.133    +1.91  0.85  +2.26   +2.42   +1.41   +0.91  +1.08   201     28.0       3    +1539
+  
+  deadline  0.05-0.15   329   327   197  0.074    +0.67  1.60  +0.42   -3.66   +4.99   -0.33  -0.20    27      7.1       2     +250
+  deadline  0.15-0.30   376   351   218  0.169    +3.13  1.99  +1.57   -1.45   +7.71   +2.13  +1.07    77      8.1       4     +286
+  deadline  0.01-0.05   299   298   171  0.022    -0.26  1.05  -0.25   -2.23   +1.70   -1.26  -1.20     6      6.4       1     -477
+  deadline  0.05-0.30   523   498   289  0.128    +2.53  1.42  +1.79   -1.33   +6.39   +1.53  +1.08    82     11.3       3     +150
+  
+  crypto    0.05-0.15  1384  1374   597  0.075    +0.31  0.67  +0.47   -0.19   +0.81   -0.69  -1.02   109     29.8       2     -332
+  crypto    0.15-0.30  1115  1051   520  0.180    +2.10  0.98  +2.14   +0.70   +3.49   +1.10  +1.12   226     24.0       3     -110
+  crypto    0.01-0.05  1665  1664   505  0.019    +0.02  0.41  +0.06   -0.20   +0.25   -0.98  -2.39    33     35.9       1    +3871
+  crypto    0.05-0.30  1718  1658   642  0.126    +0.50  0.65  +0.77   -0.52   +1.52   -0.50  -0.77   227     37.0       2     -355
+  
+  the rest  0.05-0.15   662   657   347  0.074    +1.00  1.23  +0.81   +0.17   +1.84   +0.00  +0.00    56     14.3       2     -179
+  the rest  0.15-0.30   660   641   303  0.183    -0.48  1.62  -0.29   +1.17   -2.12   -1.48  -0.91   119     14.2       4     -375
+  the rest  0.01-0.05   507   505   284  0.020    +0.93  0.86  +1.08   +1.55   +0.31   -0.07  -0.08    15     10.9       1      -44
+  the rest  0.05-0.30   961   936   425  0.135    +0.17  1.21  +0.14   +0.57   -0.24   -0.83  -0.69   133     20.7       3     -478
+  
+  
+  numeric, band 0.05-0.30, by family: tweet counts 573 bets +1.95c; shares and indices 439 bets +1.62c; economy 171 bets +0.02c; weather 118 bets +5.58c
+  numeric: largest events by gain in shares: central-bank-of-colombia-decision-in-apr +1.88; cz-binance-of-tweets-april-24-may-1-2026 +1.84; white-house-of-tweets-june-26-july-3-202 +1.67; white-house-of-tweets-june-5-june-12-202 +1.56; elon-musk-of-tweets-may-2026 +1.52
+  numeric: without the largest event +1.77c a share (se 0.84, t +2.12)
+  deadline, band 0.05-0.30, by family: shares and indices 244 bets +2.68c; geopolitics 119 bets +0.48c; elections 51 bets +3.99c; tech and AI 40 bets +7.96c; politics 26 bets -4.27c; economy 25 bets +4.87c; culture 17 bets +5.24c; other 1 bets -7.12c
+  deadline: largest events by gain in shares: 2026-aberdeen-south-by-election-winner-2 +1.66; clacton-by-election-turnout-202607171557 +1.63; kai-and-speed-beat-minecraft-challenge-b +1.49; will-xauusd-hit-week-of-august-3-2026 +1.46; us-x-iran-diplomatic-meeting-by-329 +1.24
+  deadline: without the largest event +2.23c a share (se 1.39, t +1.60)
+
+THE SAME ON THE SCREEN'S PERIOD (end dates from 2026-08-25; this is where the rule was chosen, so it is not a result)
+  15293 markets read, 13 left out (window not reached in 20 pages); end dates 2025-11-30 to 2026-12-24.
+  
+  group     band       bets  mkts  evts  price  c/share    se      t   half1   half2     +1c      t   won  bets/wk  fill $  $ at 25
+  numeric   0.05-0.15   718   714   325  0.079    +2.70  1.09  +2.48   +2.09   +3.32   +1.70  +1.56    77     12.9       2     +883
+  numeric   0.15-0.30   815   793   390  0.182    +4.19  1.39  +3.01   +3.25   +5.12   +3.19  +2.29   184     14.7       4     +499
+  numeric   0.01-0.05   605   604   204  0.021    +0.14  0.63  +0.23   +0.82   -0.54   -0.86  -1.37    14     10.9       1     -957
+  numeric   0.05-0.30  1085  1061   461  0.139    +3.56  1.05  +3.39   +3.16   +3.96   +2.56  +2.44   191     19.5       3     +952
+  
+  deadline  0.05-0.15   454   451   296  0.078    +1.45  1.43  +1.01   -0.08   +2.97   +0.45  +0.31    43      8.2       3     +458
+  deadline  0.15-0.30   533   515   332  0.181    +3.77  1.85  +2.04   +5.79   +1.76   +2.77  +1.50   119      9.6       5     +140
+  deadline  0.01-0.05   284   282   164  0.021    +0.69  0.99  +0.70   +0.59   +0.80   -0.31  -0.31     8      5.1       1     -466
+  deadline  0.05-0.30   764   746   453  0.140    +3.25  1.45  +2.25   +3.64   +2.86   +2.25  +1.56   134     13.8       4     +661
+  
+  crypto    0.05-0.15  1632  1614   539  0.073    +1.65  0.71  +2.34   +0.69   +2.62   +0.65  +0.93   147     29.4       3    +1739
+  crypto    0.15-0.30  1378  1302   537  0.172    +2.50  0.90  +2.78   -0.13   +5.13   +1.50  +1.67   274     24.8       5     -252
+  crypto    0.01-0.05  1882  1880   473  0.020    +0.84  0.41  +2.05   +0.51   +1.17   -0.16  -0.39    54     33.9       2    +1597
+  crypto    0.05-0.30  2017  1939   590  0.121    +1.91  0.66  +2.88   +0.97   +2.85   +0.91  +1.37   285     36.3       4     -164
+  
+  the rest  0.05-0.15   920   912   512  0.072    -1.12  0.80  -1.40   -1.52   -0.72   -2.12  -2.65    57     16.6       2     -494
+  the rest  0.15-0.30   939   902   535  0.177    +1.41  1.30  +1.09   +4.83   -2.00   +0.41  +0.32   181     16.9       4     +147
+  the rest  0.01-0.05   700   696   426  0.020    -0.85  0.40  -2.10   -0.58   -1.12   -1.85  -4.57     8     12.6       1     -496
+  the rest  0.05-0.30  1432  1398   737  0.131    +0.64  0.89  +0.72   +3.02   -1.74   -0.36  -0.41   199     25.8       3     +418
+  
+  
+  numeric, band 0.05-0.30, by family: tweet counts 524 bets +0.34c; shares and indices 284 bets +5.76c; economy 221 bets +6.64c; weather 56 bets +10.38c
+  numeric: largest events by gain in shares: will-ewy-hit-week-of-august-31-2026 +3.08; how-many-6pt5-or-above-earthquakes-world +2.10; reserve-bank-of-new-zealand-decision-in- +1.90; white-house-of-tweets-august-21-august-2 +1.80; how-many-5pt5-or-above-earthquakes-world +1.79
+  numeric: without the largest event +3.29c a share (se 1.02, t +3.23)
+  deadline, band 0.05-0.30, by family: elections 321 bets +4.61c; shares and indices 156 bets +9.60c; geopolitics 103 bets -2.91c; tech and AI 81 bets -6.23c; culture 40 bets +3.78c; economy 34 bets +10.80c; politics 28 bets -7.24c; other 1 bets -3.92c
+  deadline: largest events by gain in shares: next-fable-model-5pt2-released-byptptpt -3.10; will-ewy-hit-week-of-august-31-2026 +3.08; mississippi-senate-election-winner +1.76; south-carolina-senate-election-greenvill +1.74; reserve-bank-of-india-decision-in-decemb +1.56
+  deadline: without the largest event +3.75c a share (se 1.40, t +2.68)
+
+HOW TO READ IT
+The two periods agree on the sign for the numeric group: +3.56c where the rule was chosen, +1.91c where it was not.
+A rule usually loses about half between the period that suggested it and the next one, and this one did. What is left is
+14% on a 13c price before slip, 7% after one cent of it, and neither is separated from zero by the plan's measure.
+"Economy" carried the screen's period (+6.64c) and is at zero here (+0.02c); "weather" is up in both (+10.38c, +5.58c)
+on 56 and 118 bets; tweet counts are +0.34c and +1.95c.
+The fills followed are small: the median is $3. The column "$ at 25" (+$1,539 in 5.8 months) therefore rests on the few
+larger fills and is not an estimate of income.
+Deadline markets and "the rest", printed beside the trials, show nothing on either period.
+
+WHAT THE TAPE CANNOT SAY, AND THE READ THAT CAN
+A taker fill is another account's order. It does not show the ask a follower would have met, or how many shares stood
+there. The public order-book archive the replay trials used (r2v2.pmxt.dev) now answers "Forbidden", so there is no
+history of books to test on. shadow.py reads the books instead, forward: at a pass it saves every side of the numeric
+group's markets that end in 24 to 72 hours and are offered at 5c to 30c, with the shares on offer; a later pass settles
+them. The first read, 2026-12-24 06:51 UTC (research/tails/shadow/2026-12-24.json): 69 markets in the window, 24 sides
+offered in the band (11 shares and indices, 8 tweet counts, 4 weather, 1 economy), median ask 15c, median $35 offered
+within a cent of the ask, 13 sides with $25 or more. Christmas week is thin; the tape has about 50 bets a week.
+At two reads a week this gives 300 settled sides in about two months. That is a paper trial that needs no deploy.
+
+WHAT FOLLOWS
+Ideas 73 (numeric ladders) and 80 (crypto ladders) are not rules as they stand. Idea 80 is dropped. Idea 73 stays in the pool as waiting on the shadow
+reads: score them at each pass (shadow.py score research/tails/shadow/*.json) and take a new read. If 300 settled sides
+are above zero with t of 3 at the asks read, the rule is written up for paper; if they are at zero, it is dropped.

@@ -1,0 +1,183 @@
+DISCOVERY, ROUND 6
+2026-12-24. Scheduled pass. Eleven ideas screened, two backtests run (trials 46 and 47), both failed.
+
+VERDICT
+Nothing passed. The round's wide screen read who was right in the last three days of 23,293 settled markets, on prices
+that were paid. It found one lean that held up on a second period without clearing the bar: in ladders on a number
+(tweet counts, share and index levels, economic prints, weather) the cheap side, 5c to 30c, is bought too cheaply one to
+three days before the end. Trial 46 put it at +1.91c a share on a 13c price on a period the screen had not seen, t 2.26;
+the bar is 3. Crypto ladders (trial 47) are at zero. A read of the real asks now runs at each pass to settle it.
+On paper, close1 is at -$40.42 after 30 bets with a day of its two weeks left and will not meet its criteria.
+
+THE POOL BEFORE THE ROUND
+20 ideas: 6 unscreened (28 and 51 wait for a listing or a delisting; 68 to 71 from the last sweep), 12 waiting,
+2 to backtest. 2 in backtest (25; 50, which waits for its paper deploy).
+
+WIDENING
+New series since 2026-12-18 (screens/new_series.py): three, none with volume worth a row (a weekly SPY hit-price series
+at $0 a day, a snow series, and a regrouping of the Gemini release markets at $2,317 a day).
+Exchange changelog: no entry since 2026-12-15. That entry names a new kind of event, "directional": lines on one value
+whose pairs can be merged for $1 plus bucket tokens. Seven are listed (idea 79).
+The public order-book archive the replay trials used now answers "Forbidden". Idea 25, in backtest since round 3 with
+a plan to replay archived books, has no data to run on.
+From this round's own tables: ideas 73 to 80, and two leads left unscreened (81 and 82 below).
+Nothing came from the owner this round.
+
+THE WIDE SCREEN (ideas 73, 75, 76, 77, 78)
+Collection (screens/settled_census.py): every settled market from events ending 2026-08-25 to 2026-12-24 with $5,000
+or more traded, outside the "Up or Down" recurring series: 174,428 markets.
+First pass (screens/calibration.py): the daily midpoint a week after listing against the outcome, 30,707 markets.
+It showed long shots winning more than their price in every family (5c to 15c: +5.90c, t 7.9) and favourites less.
+It is not evidence and is kept only as a record of why: a midpoint of a wide book sits nearer 0.5 than any price that
+can be traded, and keeping markets by whole-life volume keeps the ones that surprised. Both lean that way.
+Second pass (screens/taker_bands.py): every taker buy from 72 to 24 hours before the scheduled end, at its price plus
+the fee, held to settlement, in markets listed four days or more before that end: 15,293 that are not games and a fixed
+sample of 8,000 of 73,229 games; 15 left out.
+
+By dollars (the buyer's gain, clustered by event):
+  family               paid         mkts  evts    bought $     gain $  c/share    se      t   half1   half2
+  all                  0.00-0.05   6851  2262   1,111,293   -469,767    -0.54  0.19  -2.80   -0.55   -0.53
+  all                  0.05-0.15   5378  2597   2,547,207 -1,039,559    -3.21  0.95  -3.36   -4.23   -2.25
+  all                  0.15-0.30   5453  3052   5,489,917   +844,737    +3.55  7.77  +0.46   +5.47   +2.29
+  all                  0.30-0.50   4970  3342   6,742,127 +1,469,568    +8.30  7.64  +1.09   -6.20  +15.46
+  all                  0.50-0.70   4953  3427   8,657,515   -621,446    -4.25  5.56  -0.77   -8.19   -1.21
+  all                  0.70-0.85   5379  3028  13,191,302   +470,455    +2.73  5.21  +0.52  -11.39  +13.16
+  all                  0.85-0.95   5277  2585  12,806,103   +344,097    +2.44  1.05  +2.34   +4.15   -0.04
+  all                  0.95-0.99   5921  2471  22,625,072   +286,170    +1.23  0.60  +2.04   +0.58   +1.75
+  all but games        0.00-0.05   6708  2131   1,097,989   -455,828    -0.53  0.20  -2.70   -0.54   -0.52
+  all but games        0.05-0.15   4963  2212   2,514,623 -1,022,466    -3.19  0.97  -3.30   -4.18   -2.26
+  all but games        0.15-0.30   4604  2235   5,300,607   +741,839    +3.24  8.04  +0.40   +4.78   +2.21
+  all but games        0.30-0.50   3397  1909   5,134,747 +1,698,740   +12.09  9.00  +1.34  +11.18  +12.57
+  all but games        0.50-0.70   3309  1942   6,033,015   -136,656    -1.38  7.48  -0.18   -7.45   +2.03
+  all but games        0.70-0.85   4569  2256  12,484,664   +495,450    +3.04  5.45  +0.56  -11.58  +13.88
+  all but games        0.85-0.95   4907  2225  12,392,815   +364,114    +2.67  1.04  +2.56   +4.36   +0.23
+  all but games        0.95-0.99   5720  2282  22,218,555   +276,008    +1.21  0.62  +1.96   +0.53   +1.75
+By dollars the buyer of a favourite at 0.85 and over is up and the buyer of a long shot is down: the textbook lean.
+The dollars sit in a few large markets (elections, CPI). With the same shares in every market it turns over:
+
+  EQUAL SHARES IN EVERY MARKET
+  
+  numeric ladders outside crypto (tweet counts, shares and indices, economy, weather)
+  paid          mkts  evts  price  c/share    se      t   half1   half2  median $ a market
+  0.00-0.05     1379   384  0.015    +0.69  0.42  +1.63   +1.35   +0.03                 10
+  0.05-0.15     1003   460  0.095    +4.13  1.05  +3.94   +4.49   +3.77                 43
+  0.15-0.30      983   476  0.219    +2.15  1.23  +1.75   +0.64   +3.66                 93
+  0.05-0.30     1387   594  0.157    +3.16  0.93  +3.40   +2.46   +3.86                 88
+  0.70-0.85      999   490  0.777    -0.23  1.17  -0.20   +1.30   -1.76                239
+  0.85-0.95     1045   497  0.903    -4.88  1.03  -4.75   -5.05   -4.71                338
+  0.95-0.99     1106   473  0.974    -2.44  0.62  -3.94   -3.04   -1.84                339
+  0.85-0.99     1500   601  0.938    -4.00  0.72  -5.53   -4.67   -3.34                485
+  
+  crypto
+  paid          mkts  evts  price  c/share    se      t   half1   half2  median $ a market
+  0.00-0.05     2959   570  0.018    +1.09  0.32  +3.39   +0.52   +1.66                 38
+  0.05-0.15     1911   607  0.090    +1.83  0.66  +2.79   +0.27   +3.38                111
+  0.15-0.30     1567   596  0.214    -1.03  0.81  -1.28   -2.63   +0.56                158
+  0.05-0.30     2290   649  0.138    +0.66  0.57  +1.17   -0.94   +2.27                200
+  0.70-0.85     1464   578  0.781    +1.32  0.83  +1.59   +3.54   -0.91                328
+  0.85-0.95     1812   592  0.909    -2.41  0.68  -3.53   -0.96   -3.86                574
+  0.95-0.99     2453   613  0.974    -1.95  0.43  -4.54   -1.43   -2.46              1,028
+  0.85-0.99     2911   644  0.950    -2.59  0.45  -5.74   -1.39   -3.79              1,329
+  
+  deadlines, not games, crypto prices or weather
+  paid          mkts  evts  price  c/share    se      t   half1   half2  median $ a market
+  0.00-0.05      755   365  0.019    +0.57  0.56  +1.03   +0.28   +0.87                  7
+  0.05-0.15      807   500  0.099    +4.22  1.23  +3.45   +2.68   +5.76                 25
+  0.15-0.30      927   551  0.214    +2.61  1.36  +1.92   +1.16   +4.05                 45
+  0.05-0.30     1362   710  0.163    +3.43  0.99  +3.47   +2.35   +4.52                 43
+  0.70-0.85      992   568  0.778    -1.09  1.23  -0.89   +0.43   -2.60                133
+  0.85-0.95      798   479  0.900    -3.99  1.19  -3.35   -3.73   -4.25                229
+  0.95-0.99      775   417  0.973    -1.69  0.76  -2.22   -1.66   -1.72                278
+  0.85-0.99     1163   616  0.933    -3.40  0.84  -4.07   -3.11   -3.68                331
+  
+  everything else that is not a game
+  paid          mkts  evts  price  c/share    se      t   half1   half2  median $ a market
+  0.00-0.05     2370  1177  0.021    -0.23  0.28  -0.82   -0.06   -0.40                  5
+  0.05-0.15     2049  1145  0.095    +0.22  0.65  +0.34   -0.15   +0.59                 26
+  0.15-0.30     2054  1163  0.217    +0.99  0.95  +1.05   +1.56   +0.43                 52
+  0.05-0.30     3250  1605  0.156    +1.01  0.64  +1.59   +1.54   +0.49                 46
+  0.70-0.85     2106  1188  0.777    -1.05  0.93  -1.13   -2.22   +0.13                171
+  0.85-0.95     2050  1136  0.903    -0.67  0.65  -1.02   -0.23   -1.11                283
+  0.95-0.99     2161  1196  0.973    -0.96  0.44  -2.16   -1.91   -0.01                209
+  0.85-0.99     3194  1653  0.937    -1.17  0.46  -2.55   -1.57   -0.78                294
+
+What that says:
+  - Where the dollars are large, favourites are bought right. Where a market is small, the favourite's buyer loses 1c to
+    5c a share and the long shot's buyer wins. A blind rule that buys every favourite loses; one that buys every long
+    shot wins only in ladders on a number.
+  - Ladders on a number, outside crypto: the 5c to 15c side +4.13c (t 3.94), the 0.85 to 0.99 side -4.00c (t -5.53),
+    both halves. Crypto ladders lean the same way, less. Markets on names, votes and events: nothing.
+  - These are first buyers' prices. With a ten-minute wait and a price no higher (research/tails/follow.py) the numeric
+    group keeps +3.56c at 5c to 30c on this period (t 3.39). That went to a backtest on an earlier period: trial 46.
+The cuts guessed before the table was read (screens/taker_band_cuts.py):
+  75 earnings          62 markets. Takers as a whole are up 4.24c a share (t 3.31) but no band stands out and the
+                       favourite's buyer is down 9.59c (t -1.25). Too few. Dropped.
+  76 token launches    17 markets in 9 events. Buyers at 0.95 to 0.99 lost 33.55c a share, most of it one launch.
+                       Too few to say anything. Dropped.
+  77 deadlines         2,277 markets. The guess was that the buyer of No near the deadline is paid for waiting. By
+                       dollars yes (+8.33c at 0.70 to 0.99, t 3.27); with equal shares no (-3.40c at 0.85 to 0.99,
+                       t -4.07). The follower rule on the cheap side: +3.25c (t 2.25) here, +2.53c (t 1.79) on the
+                       earlier period with the first half below zero. Dropped.
+  78 many outcomes     The guess was that long shots are most overpriced where there are many names. They are not:
+                       in events of 10 outcomes or more the buyer under 0.30 is at +1.31c (t 0.73); in events of 2 to
+                       9 the buyer loses 3.45c (t -2.84) by dollars. No rule. Dropped.
+
+THE OTHER SCREENS
+  68 SPY fund markets  The daily ladder never had a market reach $5,000. The weekly and monthly "hit price" series
+                       traded $1.05M in four months; they are share-level ladders and fall under idea 1 (needs option
+                       chains) and under trial 46's group. Dropped as an idea of its own.
+  69 French first round by department (screens/pool_vs_volume.py, one read, 2026-12-24 05:50 UTC)
+                       85 rewarded markets list $3,199 a day on $995 of volume, $320k resting in the bands. $992 in
+                       minimum-size two-sided quotes at half the band, where somebody already scores, is paid $103 a
+                       day by the formula, $34 of it from one market whose band is nearly empty. Makers were $611
+                       behind a day later on $11,042 of taker fills in ten days. It is the best family for a reward
+                       farm seen so far and the vote is in April. Waiting: named in the farm variant (idea 12).
+  70 OpenRouter share  7 rewarded markets, $88 a day of rewards, $155 a day of volume. Too small. Dropped.
+  71 best AI lab       2 rewarded markets, $24 a day, $10,572 already resting in the bands. Dropped.
+  74 disputed resolutions (screens/disputes.py)
+                       433 disputed markets in four months. Outside games the buyer of the favourite in the last 36
+                       hours lost 8.38c a share (71 markets, t -1.12): disputed favourites do flip (22 of 390).
+                       In games the window holds fills made in play; after play, 18 markets in four months. Dropped.
+  79 directional lines (screens/directional_lines.py, one read)
+                       Neighbouring pairs read: 40. Pairs that cost under $1 after fees (a bucket for less than nothing): 0.
+                       Seven events, four of them box-office weekends. No bucket for less than nothing. Dropped;
+                       the box-office ones belong to idea 62.
+
+TRIALS 46 AND 47 (reports/2026-12-24/ladder-tails.txt)
+Plan committed before the data. Events ending 2026-04-25 to 2026-08-24, 13,804 markets read.
+  46 numeric ladders, signal at 5c to 30c: 1,301 bets, +1.91c a share (se 0.85, t 2.26), halves +2.42c and +1.41c,
+     +0.91c with a cent added (t 1.08); all four families above zero. Fails lines 1 and 3 of its bar.
+  47 crypto ladders: 1,718 bets, +0.50c (t 0.77), first half -0.52c. Fails.
+The forward read of the asks (research/tails/shadow.py) took its first read: 24 sides at 5c to 30c in 69 markets,
+median $35 offered within a cent.
+
+NOT RUN THIS ROUND
+  62 box office: its plan needs the times of the trade press's estimates; not gathered. Still to backtest.
+  35 the two venues: needs both venues' books for a week from the owner's workers. Still to backtest.
+  25 sweeps: its data source is gone (above). It stays in backtest until a recorder of our own exists or it is dropped.
+  12 the farm variant (with 46, 64 and now 69): a paper record of a new kind, not written this round.
+
+PAPER AND LIVE
+  close1   -$40.42 after 30 bets (23 won at a mean price of 0.803; it needs more than 80%). The ask paid was 2.62c
+           over the trigger on average (median 1c); the criteria allow 2.0c. Eight triggers had no ask left. The
+           window close1-w1 ends 2026-12-24 23:12 UTC and today's half-day is skipped by the record, so these are the
+           final numbers bar the score. It fails criteria 1 and 4 of research/index_close/PAPER.txt.
+  farm2    halted, -$48.32 on fills, $232.56 of estimated rewards since 2026-12-02.
+  note1    pull request 90 (trial 43 on paper) is open and waits for the owner.
+  opt1     live at tier 1; its journal is on the worker and is not readable from here.
+
+THE FUNNEL AFTER THE ROUND
+  Pool 20: 4 unscreened (28, 51, 81, 82), 14 waiting (1, 10, 12, 16, 17, 23, 44, 46, 56, 60, 64, 69, 72, 73),
+           2 to backtest (35, 62).
+  Screened this round 11: 68, 70, 71, 74, 75, 76, 77, 78, 79 dropped; 69 waiting; 73 to backtest, then waiting.
+  Backtests run 2: trials 46 (idea 73) and 47 (idea 80), both failed.
+  In backtest 2: 25 (no data), 50 (passed; waits for its paper deploy in pull request 90).
+  On paper 2: close1 (ends tonight, failing), farm2 (halted). Live 1: opt1.
+  New in the pool: 81 following large buys of favourites (where the dollars are large the favourite is bought right:
+  +2.67c at 0.85 to 0.95 and +1.21c at 0.95 to 0.99 outside games, by dollars); 82 culture favourites at 0.70 to 0.95
+  (up by both counts, t 1.4 to 2.3).
+
+TRIES COUNTED
+The first pass: about 90 family and band cells, 50 series pairs, 126 tag pairs. The second: about 110 family and band
+cells, 335 tag pairs, 60 cells in the four cuts, about 100 equal-share cells, and the follower rule in 16 cells on the
+screen's period. Disputes: 24 cells. None of these is a result. Two cells were scored as trials.
