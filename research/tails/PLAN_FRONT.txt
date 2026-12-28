@@ -1,0 +1,53 @@
+TRIALS 50 AND 51: THE CHEAP SIDE OF A LADDER IN ITS LAST DAYS, BID ONE TICK INSIDE
+Written 2026-12-28, after trials 48 and 49 and before any market that ended before 2026-04-25 was read.
+
+WHERE IT COMES FROM
+Trials 48 and 49 rested one bid at the price of the first buyer of the favourite and counted a fill only when the price
+traded through it, the back of the queue. On events ending 2026-04-25 to 2026-08-24 that made +0.76c a share (t 1.09)
+in numeric ladders and lost money in dollars; crypto lost outright. Both failed.
+tails/front.py then read the same tapes for the maker the census had measured, the one at the FRONT of the queue for
+every taker who bought the favourite at 0.85 to 0.99. On that earlier period, which the census had not read:
+  numeric, front of the queue      1,957 markets, 820 events: +3.45c a share by market (t 4.84), halves +2.60c, +4.30c;
+                                   +$7,243 on $31,763 at a $25 cap (t 2.07)
+  numeric, one tick inside         +2.76c (t 3.88), halves +1.94c, +3.59c; +$3,597 (t 1.12)
+  crypto, front / one tick inside  +1.91c (t 3.47) / +1.32c (t 2.40), first half +0.88c / +0.30c
+So the census lean repeats on a second period, and the whole of it turns on the place in the queue: front +$7.2k, one
+tick inside +$3.6k, back -$6.9k. Those numbers are a screen: the rule below was written after seeing them.
+
+WHO WOULD BE LOSING, AND WHY THEY MIGHT KEEP LOSING
+As in PLAN_REST.txt: takers who pay 85c to 99c for the likely rung of a ladder one to three days out. What a bid one
+tick inside adds is a better price for them, so the tick is what it costs to be met first.
+What would sink it: other makers step in front again within seconds, so "inside" is the back of the queue most of the
+time; the tape cannot show the bid that stood there, so a fill at a tick over the printed price is an assumption; cheap
+sides pay 10 to 1 or more, so a few hundred markets hold few wins.
+
+DATA NEITHER SCREEN TOUCHED
+Events whose end date falls from 2025-12-25 to 2026-04-24, collected on 2026-12-28 with screens/settled_census.py
+(96,432 markets with $5,000 or more traded). No tape of theirs has been read. Full tapes are pulled by tails/rest.py.
+
+THE RULE (one cell a trial, fixed here)
+  Markets   as before: listed at least four days before the scheduled end, open 72 hours before it.
+  Window    72 to 24 hours before the scheduled end.
+  Order     while the favourite trades at 0.85 up to 0.99, a bid for the cheap side one tick above the best bid, for 100
+            shares a market in all. Modelled on the tape as: every taker buy of the favourite at p, 0.85 <= p < 0.99,
+            fills the bid at 1 - p + one tick (0.1c when p is above 0.96, 1c otherwise), share for share, until 100
+            shares are filled. The favourite is the side of the first such buy. Held to settlement. No fee.
+  Sizing    in shares, not dollars: a cheap side at 3c and one at 13c carry the same payout, so no market's win
+            outweighs the others and the money at risk in a market is $15 at most.
+  Trial 50  the numeric group (tweet counts; shares and indices; economy; weather).
+  Trial 51  the crypto group.
+front.py prints the bar from these fills; it also prints the front of the queue and the $25 sizing for comparison.
+
+THE BAR (each trial on its own)
+  1. Dollars a market above zero with t of 3 or more, standard error clustered by event.
+  2. The earlier and the later half of the markets by end date both above zero.
+  3. Above zero without the largest event, and at least two of the group's families above zero (trial 50 only).
+  4. Tradable with $1,000: 20 filled markets a month or more; the dollars made a month and the cost of the fills printed.
+A pass is not a result about money: it says the front of the queue earned it on a third period. It goes to paper, in a
+pull request left for the owner, as a quoting rule whose paper fills are judged against the real book: filled only by a
+print at or through its price while it is the best bid. A fail drops the resting versions of idea 73.
+
+TRIES COUNTED
+Two cells. Before them: the census (about 110 cells and 335 tag pairs), round 7's cuts (about 250 rows), trials 46 to
+49 (four cells), and front.py on the earlier period (36 rows, of which these two cells are the numeric and the crypto
+"inside" rows with another sizing).

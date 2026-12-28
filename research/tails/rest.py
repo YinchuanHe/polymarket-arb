@@ -69,7 +69,8 @@ def tape(r):
     if os.path.exists(path): return json.load(gzip.open(path, "rt"))
     lo, hi = r["te"] - FROM, r["te"] - TO; fills, cursor, reached = [], None, False
     for _ in range(PAGES):
-        j = get(D + "/trades", {"condition": r["cond"], "limit": 500, "takerOnly": "true", **({"cursor": cursor} if cursor else {})}) or {}
+        j = get(D + "/trades", {"condition": r["cond"], "limit": 500, "takerOnly": "true", **({"cursor": cursor} if cursor else {})})
+        if j is None: return None                      # the request failed five times: nothing is cached, the market is left out
         d = j.get("data") or []
         fills += [[x["timestamp"], x["price"], x["size"], x.get("outcome_index"), 1 if x["side"] == "BUY" else 0] for x in d if lo <= x["timestamp"] <= hi]
         cursor = (j.get("pagination") or {}).get("next_cursor")
