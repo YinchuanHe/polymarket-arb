@@ -21,6 +21,9 @@ import requests
 
 args = sys.argv[1:]; GAMES = 0
 if "--games" in args: i = args.index("--games"); GAMES = int(args[i + 1]); del args[i:i + 2]
+ONLY = CUSTOM = None                                   # trial 50: --only FAMILY reads that family alone, --bands lo-hi,lo-hi sets the bands (the first is the trial's)
+if "--only" in args: i = args.index("--only"); ONLY = args[i + 1]; del args[i:i + 2]
+if "--bands" in args: i = args.index("--bands"); CUSTOM = [tuple(float(v) for v in b.split("-")) for b in args[i + 1].split(",")]; del args[i:i + 2]
 OUT, FILES = args[0], args[1:]
 D = "https://data-api.polymarket.com/v2"; HEAD = {"User-Agent": "research-screen/0.1"}
 os.makedirs(OUT + "/tape", exist_ok=True); FROM, TO, PAGES, WAIT = 72 * 3600, 24 * 3600, 20, 600
@@ -33,6 +36,7 @@ FAMILIES = [("mentions", ("Mentions",)), ("tweet counts", ("Tweet Markets",)), (
 NUMERIC = ("tweet counts", "shares and indices", "economy", "weather")
 DEADLINE = r"-by-|-before-20\d\d|-before-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|-in-20\d\d$"
 BANDS = [(0.05, 0.15), (0.15, 0.30), (0.01, 0.05), (0.05, 0.30)]     # the last is the trials' band; the others are printed beside it
+if CUSTOM: BANDS = CUSTOM
 
 
 def ts(x):
@@ -83,6 +87,7 @@ for f in FILES:
         if r["te"] - r["t0"] >= 4 * 86400 and r["t1"] >= r["te"] - FROM: r["fam"] = family(r["tags"]); rows[r["cond"]] = r
 games = sorted((r for r in rows.values() if r["fam"] == "games"), key=lambda r: zlib.crc32(r["cond"].encode()))
 rows = [r for r in rows.values() if r["fam"] != "games"] + games[:GAMES]
+if ONLY: rows = [r for r in rows if r["fam"] == ONLY]
 print(f"markets listed four days or more before their end date and open 72 hours before it: {len(rows)} ({min(GAMES, len(games))} of {len(games)} games)", flush=True)
 tapes = []
 with ThreadPoolExecutor(32) as ex:
@@ -92,6 +97,7 @@ with ThreadPoolExecutor(32) as ex:
 
 
 def groups(r):
+    if ONLY: return [ONLY[:9]]
     g = []
     if r["fam"] in NUMERIC: g.append("numeric")
     if re.search(DEADLINE, r["slug"]) and r["fam"] not in ("games", "crypto", "weather"): g.append("deadline")
@@ -131,7 +137,7 @@ ends = [x[4] for x in bets]; weeks = max((max(ends) - min(ends)) / 604800, 1) if
 lines = [f"{len(rows)} markets read, {missed} left out (window not reached in {PAGES} pages); end dates "
          f"{dt.datetime.fromtimestamp(min(ends), dt.timezone.utc):%Y-%m-%d} to {dt.datetime.fromtimestamp(max(ends), dt.timezone.utc):%Y-%m-%d}." if ends else "no bets", "",
          f"{'group':9} {'band':9} {'bets':>5} {'mkts':>5} {'evts':>5} {'price':>6} {'c/share':>8} {'se':>5} {'t':>6} {'half1':>7} {'half2':>7} {'+1c':>7} {'t':>6} {'won':>5} {'bets/wk':>8} {'fill $':>7} {'$ at 25':>8}"]
-for g in ("numeric", "deadline", "crypto", "the rest", "games"):
+for g in ((ONLY[:9],) if ONLY else ("numeric", "deadline", "crypto", "the rest", "games")):
     for b, (lo, hi) in enumerate(BANDS):
         sel = [x for x in bets if g in x[0] and x[1] == b]; x = line(sel)
         if not x: continue
@@ -142,11 +148,12 @@ for g in ("numeric", "deadline", "crypto", "the rest", "games"):
                      f"{x[0]:+8.2f} {x[1]:5.2f} {x[2]:+6.2f} {hm[0]:+7.2f} {hm[1]:+7.2f} {y[0]:+7.2f} {y[2]:+6.2f} {sum(v[6] > 0 for v in sel):5d} {len(sel) / weeks:8.1f} "
                      f"{statistics.median(v[7] for v in sel):7.0f} {money:+8.0f}")
     lines.append("")
-for g in ("numeric", "deadline"):
-    sel = [x for x in bets if g in x[0] and x[1] == 3]
+TRIAL = 0 if CUSTOM else 3
+for g in ((ONLY[:9],) if ONLY else ("numeric", "deadline")):
+    sel = [x for x in bets if g in x[0] and x[1] == TRIAL]
     fam = collections.defaultdict(list)
     for v in sel: fam[v[8]].append(v)
-    lines.append(f"{g}, band {BANDS[3][0]:.2f}-{BANDS[3][1]:.2f}, by family: " + "; ".join(
+    lines.append(f"{g}, band {BANDS[TRIAL][0]:.2f}-{BANDS[TRIAL][1]:.2f}, by family: " + "; ".join(
         f"{k} {len(v)} bets {100 * statistics.mean(z[6] for z in v):+.2f}c" for k, v in sorted(fam.items(), key=lambda kv: -len(kv[1]))))
     ev = collections.defaultdict(float)
     for v in sel: ev[v[2]] += v[6]
