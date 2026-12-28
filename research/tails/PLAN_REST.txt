@@ -1,0 +1,67 @@
+TRIALS 48 AND 49: THE CHEAP SIDE OF A LADDER IN ITS LAST DAYS, BOUGHT WITH A RESTING BID
+Written 2026-12-28, before the favourite's side of any market that ended before 2026-08-25 was read, and before the
+taker sells of any market were read at all.
+
+WHERE IT COMES FROM
+Trial 46 bought the cheap side of numeric ladders as a taker who follows another taker. It came out above zero on both
+periods and under its bar (+1.91c a share, t 2.26; +0.91c with a cent of slip). The same census (round 6,
+screens/taker_bands.py, events ending from 2026-08-25) has a stronger line on the other side of the same trade: with
+equal shares in every market, the taker who BOUGHT THE FAVOURITE at 0.85 to 0.99 in the last three days lost 4.00c a
+share in numeric ladders outside crypto (1,500 markets, 601 events, t -5.53, halves -4.67c and -3.34c) and 2.59c in
+crypto ladders (t -5.74). Round 7's cut by the size of the fill (screens/tape_cuts.py, the same period) shows it at
+every size with equal shares in every market: -5.21c for fills under $10, -3.63c at $10 to $100, -3.18c at $100 to
+$1,000. Counted by dollars the sign turns over (+7.22c for fills of $1,000 or more at 0.85 to 0.95): the favourite wins
+where the large money buys it and loses, more often than its price says, in the many markets where small money buys it.
+Whoever sold those takers the favourite holds the cheap side at one minus the price, pays no fee and no spread, and is
+the one who made the 4c. A resting bid on the cheap side is that seller. Those numbers are the screen. They are not
+results: the group and the band were chosen on that period.
+
+WHO WOULD BE LOSING, AND WHY THEY MIGHT KEEP LOSING
+Takers who pay 85c to 99c for the likely rung of a ladder one to three days out, in small size, as a safe few per cent.
+The number still moves more often than they pay for. They are many and small, and nothing in the product tells them.
+What would sink it: a resting bid is filled when the price is falling through it, which is the worst moment (trial 10:
+the front of the queue is not ours); the lean is a feature of the four months it was found in; with a cap of $25 a
+market the markets that fill the cap are the ones where the favourite wins; the bid ties up money in hundreds of
+markets at once.
+
+DATA THE SCREEN DID NOT TOUCH
+Events whose end date falls from 2026-04-25 to 2026-08-24 (screens/settled_census.py's collection for trials 46 and 47;
+the census took events ending from 2026-08-25). Trials 46 and 47 read these markets' taker BUYS at 0.01 to 0.30 only.
+The favourite's side and every taker sell are new. Tapes are pulled again in full (buys and sells) by rest.py.
+
+THE RULE (one cell a trial, fixed here)
+  Markets   as trials 46 and 47: listed at least four days before the scheduled end, open 72 hours before it, $5,000
+            or more traded.
+  Window    72 to 24 hours before the scheduled end.
+  Signal    the first taker buy of a side in the window at a price p0 from 0.85 up to, not including, 0.99. That side
+            is the favourite; the other side is the cheap side. One signal a market.
+  Order     a bid for the cheap side at b = 1 - p0, the price the taker's counterparty just got, for $25 (25 / b
+            shares), resting from 60 seconds after the signal until 24 hours before the end. What is filled is held to
+            settlement; the rest is cancelled.
+  Fill      TRADE-THROUGH: a later print in the window that prices the cheap side strictly under b fills the bid, share
+            for share, until the $25 is used: a taker buy of the favourite above p0, or a taker sell of the cheap side
+            under b. Such a taker would have met our bid first, whoever else was resting at b. A print at b itself
+            fills nothing (we are taken to be last in the queue).
+  Gain      a share: 1 - b if the cheap side wins, -b if not. No fee (makers pay none).
+  Trial 48  the numeric group of trial 46 (tweet counts; shares and indices; economy; weather).
+  Trial 49  the crypto group of trial 47.
+rest.py also prints, for comparison and not as results: the same with fills at b counted (front of the queue), the
+bands 0.85-0.95 and 0.95-0.99 apart, and the deadline group and the rest.
+
+THE BAR (each trial on its own, on the trade-through fills)
+  1. Mean gain a share over the filled bids above zero with t of 3 or more, standard error clustered by event.
+  2. The earlier and the later half of the filled bids by end date both above zero.
+  3. In dollars at the $25 cap: the gain summed over markets above zero, with t of 2 or more on the dollars a market,
+     clustered by event. (This is the line a cap can fail when the per-share mean passes.)
+  4. Not one event or one family: above zero without the largest event, and at least two of the group's families above
+     zero (trial 48 only; crypto is one family).
+  5. Tradable with $1,000: 20 filled bids a month or more, and the most money resting or held at one time, with every
+     signal quoted, printed beside it.
+A pass goes to paper as a resting-order rule, in a pull request left for the owner: the tape cannot show whether a real
+bid at b would have changed what the takers did. A fail drops the resting version; the forward read of the asks for
+idea 73 (tails/shadow.py) goes on either way.
+
+TRIES COUNTED
+Two cells. The census looked at about 110 family and band cells and 335 tag and band pairs; round 7's cuts printed about
+250 more rows (size of the fill, weekend, sport) on the screen's period; trials 46 and 47 were two cells on the earlier
+period. rest.py on the screen's own period is run for comparison only.
