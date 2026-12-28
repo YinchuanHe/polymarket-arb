@@ -1,0 +1,181 @@
+DISCOVERY, ROUND 7
+2026-12-28. Scheduled pass. Ten ideas screened, four backtests run (trials 48 to 51), all four failed.
+
+VERDICT
+Nothing passed. The round followed the one lead round 6 left, the cheap side of ladders on a number, to the other side
+of the trade: instead of buying it from a seller, be the seller's counterparty with a resting bid. Four trials on two
+periods the screen had not read say no: a bid at the back of the queue loses money, and a bid one tick inside the front
+does not make it either on the third period (-$1,779). The reason is now measured: the cheap side wins in the markets
+where few shares trade, and a bid fills in the markets where many do (reports/2026-12-28/ladder-resting.txt).
+One narrower lead is left for a paper test: the same bid without daily temperature markets is above zero on all three
+periods, about $450 a month if it is always met first, which no tape can show (idea 91).
+Eight other screens found nothing to trade and one (Kalshi's temperature prices) did not finish. The first settled read of the real asks for idea 73: 0 of 23 sides won.
+
+THE POOL BEFORE THE ROUND
+20 ideas: 4 unscreened (28, 51, 81, 82), 14 waiting, 2 to backtest (35, 62). In backtest: 25 (no data) and 50 (passed,
+waits for its paper deploy). On paper: farm2, halted. Live: opt1. close1 was retired on 2026-12-24.
+
+WIDENING
+New series since 2026-12-24 (screens/new_series.py): none, and no family of new events outside a series.
+Exchange changelog: no entry since 2026-12-15. From 2026-12-29 only maximum pUSD approvals are accepted (earlier entry).
+Perpetuals: nine listed since 2026-12-07 (Anduril, Cognition, DeepSeek, Perplexity, Ramp, Revolut, Stripe, an H200
+rental index, NET), none delisted since the fifteen of 2026-12-10. The docs now say the new pre-IPO listings share the
+maker pool and give a 50% taker-fee discount "rather than a new daily cash taker pool for each market" (idea 28).
+Leaderboard: not swept this round.
+From the round's own tables: ideas 83 to 91. Nothing came from the owner this round.
+
+THE SCREENS
+
+16. Maker markout on the new matching engine (screens/hour_markout.py, the 150 busiest markets that are not up-or-down
+or games, 13.9 days since 2026-12-14 08:08 UTC, 65,721 fills):
+  all                    fills  65721 markets 148 | taker $  489,319 a day, largest market  17% | half-spread paid +1.60c | makers after 5 min -0.20c (t -1.40), after 30 min -0.08c (t -0.41)
+  crypto                 fills   6052 markets  12 | taker $   49,990 a day, largest market  33% | half-spread paid +1.97c | makers after 5 min +1.09c (t +1.16), after 30 min +1.30c (t +1.15)
+  sports                 fills   1053 markets   7 | taker $    7,008 a day, largest market  54% | half-spread paid +1.94c | makers after 5 min -0.10c (t -0.23), after 30 min +0.02c (t +0.06)
+  other                  fills  58616 markets 129 | taker $  432,321 a day, largest market  19% | half-spread paid +1.55c | makers after 5 min -0.36c (t -2.85), after 30 min -0.25c (t -1.30)
+  without largest market fills  59793 markets 147 | taker $  408,350 a day, largest market   5% | half-spread paid +1.75c | makers after 5 min -0.20c (t -1.13), after 30 min -0.05c (t -0.20)
+  other hours, first half fills  23413 markets 126 | taker $  242,130 a day, largest market   7% | half-spread paid +1.32c | makers after 5 min -0.50c (t -5.85), after 30 min -0.59c (t -4.51)
+  other hours, second    fills  24060 markets 142 | taker $1,013,831 a day, largest market  23% | half-spread paid +1.92c | makers after 5 min +0.03c (t +0.09), after 30 min +0.41c (t +0.88)
+  Makers are 0.20c behind after five minutes and 0.08c behind after thirty, about -$1,400 a day in all. The migration
+  did not change the picture of trials 2 and 10 or of idea 11's week. Dropped.
+
+28. Taker reward pools on newly listed pre-IPO perpetuals. The docs answer it (above): the new listings carry no cash
+  taker pool. Their open interest is 35 to 1,193 contracts, with 18 to 73 open positions a market. Dropped.
+
+81 and 88. The size of the fill (screens/tape_cuts.py on the census's tapes, events ending from 2026-08-25; 23,278
+markets; taker buys 72 to 24 hours before the end, fee in; "by $" every share counts, "by mkt" every market counts once):
+group, price paid, fill              mkts  evts     bought $ | by $ c/sh      t | by mkt c/sh      t   half1   half2
+all but games 0.05-0.30 under $10    6501  2728      488,083 |     -0.20  -0.24 |       +1.51  +3.68   +1.57   +1.45
+all but games 0.05-0.30 $10-$100     4998  2175    1,650,608 |     +0.00  +0.00 |       +1.57  +3.18   +1.85   +1.29
+all but games 0.05-0.30 $100-$1,000   1910   959    2,206,832 |     -0.34  -0.19 |       +1.70  +2.06   +0.75   +2.66
+all but games 0.05-0.30 $1,000 or more    178   132    3,469,706 |     -0.94  -0.13 |       +4.53  +1.30   +7.37   +1.69
+all but games 0.85-0.95 under $10    3748  1765      185,971 |     -0.18  -0.23 |       -1.88  -3.75   -1.42   -2.33
+all but games 0.85-0.95 $10-$100     4263  1992    1,712,349 |     -0.66  -0.78 |       -1.79  -3.91   -1.01   -2.58
+all but games 0.85-0.95 $100-$1,000   2709  1359    4,141,686 |     +1.19  +1.38 |       -0.40  -0.73   +0.33   -1.13
+all but games 0.85-0.95 $1,000 or more    608   432    6,352,808 |     +4.63  +3.48 |       -0.41  -0.34   +1.70   -2.52
+all but games 0.95-0.99 under $10    4427  1869      253,008 |     -0.44  -0.87 |       -1.41  -4.60   -1.60   -1.23
+all but games 0.95-0.99 $10-$100     4694  1929    2,047,078 |     -0.38  -0.80 |       -1.44  -4.79   -1.61   -1.26
+all but games 0.95-0.99 $100-$1,000   3417  1384    6,771,214 |     +0.03  +0.08 |       -0.75  -2.43   -0.42   -1.09
+all but games 0.95-0.99 $1,000 or more    898   491   13,147,255 |     +2.09  +2.87 |       -0.54  -0.99   -0.62   -0.47
+numeric       0.05-0.30 under $10    1338   572      176,513 |     +2.27  +1.97 |       +3.78  +4.04   +3.74   +3.82
+numeric       0.05-0.30 $10-$100     1011   437      508,996 |     -0.37  -0.26 |       +3.08  +2.71   +3.22   +2.94
+numeric       0.05-0.30 $100-$1,000    332   137      405,838 |     -4.04  -1.18 |       +1.57  +0.93   +0.79   +2.35
+numeric       0.05-0.30 $1,000 or more     14    12      673,161 |     -9.39  -2.96 |       +4.11  +0.30  -18.94  +27.15
+numeric       0.85-0.95 under $10     815   394       69,434 |     +0.04  +0.03 |       -5.21  -4.40   -5.61   -4.82
+numeric       0.85-0.95 $10-$100      912   438      583,559 |     -1.45  -0.88 |       -3.63  -3.42   -2.04   -5.22
+numeric       0.85-0.95 $100-$1,000    538   264      979,190 |     +0.66  +0.36 |       -3.18  -2.39   -1.19   -5.17
+numeric       0.85-0.95 $1,000 or more     96    67    2,247,005 |     +7.22  +3.50 |       -7.59  -1.88   -3.14  -12.05
+numeric       0.95-0.99 under $10     836   354       78,929 |     +0.31  +0.41 |       -1.71  -2.51   -2.59   -0.83
+numeric       0.95-0.99 $10-$100      890   373      620,680 |     -0.22  -0.23 |       -1.97  -2.94   -3.46   -0.47
+numeric       0.95-0.99 $100-$1,000    613   265    1,100,501 |     +0.12  +0.14 |       -0.83  -1.26   -0.69   -0.96
+numeric       0.95-0.99 $1,000 or more    131    81    2,582,262 |     +2.66  +4.13 |       +1.55  +2.04   +0.88   +2.21
+  81, following large buys of favourites: by dollars the buyer of $1,000 or more at 0.85 to 0.95 is up 4.63c a share
+  (t 3.48), by market he is at -0.41c. The money was made by the size of a few fills, not by a signal a $25 follower
+  can copy. Dropped.
+  88, the small buyer as the one who is wrong: by market the lean in numeric ladders is the same at every size (the
+  cheap side up 1.6c to 4.1c, the favourite down 3.2c to 7.6c). Size is not the signal; the side is. Went into idea 83.
+
+87. Weekend fills against weekday fills (the same tapes):
+all but games 0.05-0.30 weekday      5768  2450    5,457,815 |     -2.81  -1.44 |       +1.37  +3.10   +1.13   +1.62
+all but games 0.05-0.30 weekend      3127  1565    2,357,415 |     +5.92  +0.72 |       +1.14  +1.78   +1.43   +0.86
+all but games 0.85-0.95 weekday      3955  1848    9,871,926 |     +3.15  +2.74 |       -2.66  -5.40   -2.32   -2.99
+all but games 0.85-0.95 weekend      1971  1125    2,520,889 |     +0.82  +0.47 |       -1.08  -1.57   -1.56   -0.60
+numeric       0.05-0.30 weekday      1159   520    1,345,335 |     -4.57  -2.30 |       +3.57  +3.37   +2.25   +4.88
+numeric       0.05-0.30 weekend       509   211      419,174 |     -7.78  -1.41 |       +1.50  +1.07   +2.73   +0.27
+numeric       0.85-0.95 weekday       832   413    3,515,808 |     +4.99  +2.46 |       -5.27  -4.59   -5.62   -4.93
+numeric       0.85-0.95 weekend       352   175      363,380 |     -4.20  -1.33 |       -3.44  -1.84   -5.19   -1.69
+  The lean has the same sign on weekends and is smaller there; no weekend row reaches t of 2.5 by both counts.
+  Nothing is special about the weekend. Dropped.
+
+82. Culture favourites at 0.70 to 0.95. The first buyers (tape_cuts.py), on the census's period and on the earlier one:
+                                     mkts  evts     bought $ | by $ c/sh      t | by mkt c/sh      t   half1   half2
+culture 0.70-0.95                     484   237    1,151,148 |     +3.47  +0.78 |       +1.85  +1.45   +2.45   +1.24
+culture 0.70-0.95                     464   196    1,200,324 |     +5.22  +2.45 |       +3.18  +2.06   +2.47   +3.89
+  The follower's version (tails/follow.py --only culture: the next buy at least 600 seconds later at a price no higher):
+group     band       bets  mkts  evts  price  c/share    se      t   half1   half2     +1c      t   won  bets/wk  fill $  $ at 25
+culture   0.70-0.95   378   332   170  0.747    -1.27  1.84  -0.69   -1.45   -1.09   -2.27  -1.23   278     20.3      14      +86      events ending from 2026-08-25
+culture   0.70-0.95   355   321   147  0.765    +1.37  2.12  +0.65   +3.28   -0.53   +0.37  +0.17   277     20.9      13      -21      events ending 2026-04-25 to 2026-08-24
+  -1.27c and +1.37c a share, neither far from zero. What the first buyer makes is gone ten minutes later. Dropped.
+
+86. Games before the start, by sport (tape_cuts.py; the fixed sample of 8,000 games):
+all games            0.05-0.30       1207  1123      221,894 |     +6.97  +0.63 |       +1.25  +1.10   +0.36   +2.13
+all games            0.30-0.70       2108  1868    4,231,880 |     -8.52  -2.83 |       -1.24  -1.39   -1.14   -1.33
+all games            0.70-0.85        810   772      706,639 |     -2.73  -0.31 |       -1.52  -1.03   -1.63   -1.42
+all games            0.85-0.95        370   360      413,289 |     -4.37  -0.75 |       -4.15  -2.31   -1.31   -6.99
+all games            0.95-0.99        201   189      406,517 |     +2.43  +6.99 |       +0.11  +0.10   -0.80   +1.02
+Soccer               0.95-0.99        151   144      320,838 |     +2.72 +14.39 |       +1.14  +1.01   +0.50   +1.77
+  Nothing by market. The cells with a large t at 0.95 to 0.99 (37 mention markets and 12 college games by market,
+  soccer by dollars only) are cells with no losing market or almost none, and such a cell has no variance to measure:
+  37 wins in 37 at about 96.5c is what the price itself says one time in four. Dropped.
+
+84. Temperature bins against Kalshi's price for the same city (one read of Kalshi's public API, no script). Kalshi
+  has series for cities abroad, but the three read (Tokyo, Seoul, London) hold no events; where Polymarket's weather
+  volume is, there is no Kalshi price. For US cities it has live events, a cent wide, 300 to 4,300 contracts a bin.
+  Its two-degree bins start on a different degree from day to day (Miami 69-70 and 71-72, Los Angeles 68-69 and 70-71
+  on the day read; Polymarket's start on even degrees), it settles on another source (The Weather Company against
+  airport reports), and its API refuses after a few requests. The screen did not get to a price comparison inside
+  its hour. Waiting: a slower read on the US cities and days whose bins line up.
+
+85. Quoting a new market in its first hours (screens/first_hours.py: 515 markets that started 2026-12-08 to 2026-12-24
+with $5,000 or more traded, games and up-or-down left out; maker markout to the midpoint a day later, taker's fee not in):
+Maker markout to the midpoint a day later, by age of the market at the fill. 515 markets used, 0 left out (first trade not reached in 40 pages, or no trades).
+age      fills          mkts  evts       shares   makers $ | by $ c/sh      t | by mkt c/sh      t
+0-1 h    all             505   215      231,652     -5,347 |     -2.31  -2.53 |       -1.88  -3.01
+1-6 h    all             393   163      386,412     -7,329 |     -1.90  -3.91 |       -0.43  -0.97
+6-24 h   all             432   181      917,185     -2,849 |     -0.31  -0.71 |       -0.70  -2.85
+24-72 h  all             489   207    1,698,174    -21,190 |     -1.25  -3.95 |       -0.60  -3.02
+0-1 h    0.10-0.90       400   200      157,096     -5,132 |     -3.27  -2.88 |       -2.89  -4.07
+1-6 h    0.10-0.90       329   155      277,086     -6,800 |     -2.45  -4.36 |       -0.90  -1.95
+6-24 h   0.10-0.90       359   175      688,464     -3,497 |     -0.51  -0.96 |       -1.01  -3.36
+24-72 h  0.10-0.90       394   194    1,203,594    -21,747 |     -1.81  -4.23 |       -0.80  -3.24
+  The other way round: makers lose 2.3c a share to takers in the first hour and 0.3c to 1.9c after that. Whoever takes
+  first in a new market is right. That is no rule for a follower: by market the takers are 1.9c ahead in the first
+  hour and 0.4c to 0.7c ahead after it, less than the fee and the spread a follower pays. It leaves a question for
+  the pool (idea 89). Dropped.
+
+83. The cheap side of a ladder with a resting bid. The census's strongest line is the favourite's buyer losing 4.00c a
+  share at 0.85 to 0.99 (t -5.53). To backtest: trials 48 to 51, below.
+
+THE TRIALS (reports/2026-12-28/ladder-resting.txt)
+  48  numeric ladders, one bid at the first buyer's price, filled only when traded through; events ending 2026-04-25
+      to 2026-08-24: 1,622 filled bids, +0.76c a share (t 1.09), -$6,939 on $31,434. Failed.
+  49  the same on crypto ladders: 2,308 filled bids, -1.00c a share (t -2.14), -$6,746. Failed.
+  50  numeric ladders, a bid one tick inside the front for 100 shares; events ending 2025-12-25 to 2026-04-24, a third
+      period collected for it: 5,865 markets, -$1,779 on $37,580 of fills (t -1.18), both halves below zero. Failed.
+  51  the same on crypto ladders: 4,479 markets, -$951 (t -0.60). Failed.
+Between them, front.py on the periods already read: the maker at the very front made +4.22c and +3.45c a share by
+market (t 5.4, 4.8), and +1.87c (t 6.3) on the third period. By market it repeats three times; in dollars it does not,
+because full fills come where the favourite wins (6% to 9% of cheap sides win there) and part fills where it loses
+(15% to 18%).
+
+THE FORWARD READ FOR IDEA 73 (tails/shadow.py; no orders, no money)
+24 sides saved in 1 reads; 23 have settled
+  one share a side: -15.20c a share (se 1.43, t -10.61), 0 of 23 won, mean ask 0.149, 6 events; at $25 or what was offered within a cent: $-425.09 on $415
+  by family: shares and indices 11 sides -13.87c; tweet counts 8 sides -17.36c; weather 4 sides -14.50c
+read 2026-12-28T05:48:24Z: 261 markets of the numeric group end in 24 to 72 hours; 18 sides are offered at 0.05 to 0.30 (24 held by earlier files left out)
+  by family: {'tweet counts': 5, 'shares and indices': 13} | median ask 0.0625 | median dollars offered within a cent $20 | sides with $25 or more within a cent: 6
+  Seven events, so 23 sides are not 23 draws; still, 3 or 4 wins were expected at these asks and none came. The plan is
+  300 settled sides. The read of 2026-12-28 found 261 markets in the window and 18 new sides, most of them year-end
+  currency and index ladders.
+
+NOT RUN THIS ROUND
+51 (no delisting since 2026-12-10). 35 and 62 (to backtest: both need data that is not public history). 1, 23 and 46
+(the operator's). 10 (December resolves on 2027-01-01), 60 (by 2027-01-11), 72 (20 new settled weeks), 44 (20 prints).
+The leaderboard sweep.
+
+PAPER AND LIVE (read 2026-12-28 05:48 UTC)
+farm2    halted; equity $984.53 (-$15.47), $430 resting in 25 markets. Nothing is running on the paper service but it.
+close1   retired 2026-12-24 after failing its window (reports/2026-12-24/close1-paper.txt).
+note1    trial 43 passed its backtest on 2026-12-21; its paper kind waits in pull request 90 for the owner's deploy.
+opt1     live at tier 1 on the Hong Kong worker; its journal is not readable from a research session.
+
+THE FUNNEL AFTER THE ROUND
+Pool 20: 3 unscreened (51; 89, opening prices of a recurring series against the instance still running; 90, pre-IPO
+perpetuals against Polymarket's own valuation and IPO markets), 15 waiting (1, 10, 12, 17, 23, 44, 46, 56, 60, 64, 69,
+72, 73, 84, and 91 for a paper quoting kind), 2 to backtest (35, 62).
+Screened this round: 10 (16, 28, 81, 82, 83, 84, 85, 86, 87, 88). Dropped: nine, 83 after four trials. Waiting: 84.
+In backtest: 25 (no data), 50 (passed; waits for its deploy). On paper: farm2 (halted). Live: opt1.
+
+TRIES COUNTED
+Trials: four cells (48 to 51). Screens on the census's own period: about 250 rows of tape_cuts.py; the first-hours
+table (20 rows); the maker-markout table (5 rows and the hourly table); the culture follower in 3 bands on 2 periods;
+front.py's 39 rows on 3 periods, of which the row without weather was added after trial 50.

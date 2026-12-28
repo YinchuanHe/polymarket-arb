@@ -90,12 +90,12 @@ ends = [x[3] for x in recs]; months = max((max(ends) - min(ends)) / (30.44 * 864
 out = [f"The maker of the favourite's buyers, 72 to 24 hours before the end. End dates {dt.datetime.fromtimestamp(min(ends), dt.timezone.utc):%Y-%m-%d} to "
        f"{dt.datetime.fromtimestamp(max(ends), dt.timezone.utc):%Y-%m-%d}.", "",
        f"{'group':18} {'p':9} {'rule':6} {'mkts':>5} {'evts':>5} {'cost':>6} {'c/share':>8} {'t':>6} {'half1':>7} {'half2':>7} {'won':>5} {'mkts/mo':>8} {'staked $':>9} {'made $':>8} {'t of $':>6} {'half1 $':>8} {'half2 $':>8}"]
-groups = ["numeric", "crypto", "deadline", "the rest"] + list(NUMERIC)
+groups = ["numeric", "crypto", "deadline", "the rest"] + list(NUMERIC) + ["numeric, no weather"]     # the last row was added after trial 50: a cut made after the fact
 for g in groups:
     for bi, (lo, hi) in enumerate(BANDS):
-        if g in NUMERIC and bi: continue
+        if (g in NUMERIC or g == "numeric, no weather") and bi: continue
         for rule in ("front", "inside", "in100"):
-            x = line([v for v in recs if (v[0] == g or v[1] == g) and v[4] == bi and v[5] == rule])
+            x = line([v for v in recs if (v[0] == g or v[1] == g or (g == "numeric, no weather" and v[0] == "numeric" and v[1] != "weather")) and v[4] == bi and v[5] == rule])
             if x: out.append(f"{g:18} {lo:.2f}-{hi:.2f} {rule:6} {x[0]:5d} {x[1]:5d} {x[2]:6.3f} {x[3]:+8.2f} {x[4]:+6.2f} {x[5][0]:+7.2f} {x[5][1]:+7.2f} {int(x[6]):5d} {x[0] / months:8.1f} "
                               f"{x[7]:9,.0f} {x[8]:+8,.0f} {x[9]:+6.2f} {x[10][0]:+8,.0f} {x[10][1]:+8,.0f}")
     out.append("")
@@ -112,6 +112,9 @@ for g in ("numeric", "crypto"):
     fam = collections.defaultdict(list)
     for v in sel: fam[v[1]].append(v[6] * v[8] - v[7])
     out.append(f"{g}: by family: " + "; ".join(f"{k} {len(v)} markets ${sum(v):+,.0f}" for k, v in sorted(fam.items(), key=lambda kv: -len(kv[1]))))
+    for name, part in (("filled to 100 shares", [v for v in sel if v[6] > 99.99]), ("filled less", [v for v in sel if v[6] <= 99.99])):
+        if part: out.append(f"{g}: {name}: {len(part)} markets, {100 * statistics.mean(v[8] for v in part):.1f}% won at a mean cost of {statistics.mean(v[7] / v[6] for v in part):.3f}, "
+                            f"median {statistics.median(v[6] for v in part):.0f} shares, ${sum(v[6] * v[8] - v[7] for v in part):+,.0f}")
     byend = collections.defaultdict(float)
     for v in sel: byend[dt.datetime.fromtimestamp(v[3], dt.timezone.utc).strftime("%Y-%m")] += v[6] * v[8] - v[7]
     out.append(f"{g}: by month of the end date: " + "; ".join(f"{k} ${v:+,.0f}" for k, v in sorted(byend.items())))
