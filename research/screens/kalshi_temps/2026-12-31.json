@@ -1,0 +1,1756 @@
+{
+"read": 1798696686.0208273,
+"rows": [
+{
+"city": "atlanta",
+"day": "26DEC31",
+"read": 1798696686.0208273,
+"poly_slug": "highest-temperature-in-atlanta-on-december-31-2026",
+"poly_station": "Hartsfield-Jackson International Airport (KATL)",
+"kalshi_rule": "If the maximum temperature recorded at Atlanta (CLIATL) for Dec 31, 2026, is less than 51\u00b0 fahrenheit according to The Weather Company, then the market resolves",
+"same_station": true,
+"poly": [
+{
+"lo": -999,
+"hi": 45,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 206.21,
+"fee": 0.01,
+"cond": "0x025b2d009844b39e8bb4aa74b2b14ad87e000b00000000000000000000000000"
+},
+{
+"lo": 46,
+"hi": 47,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 180.4,
+"fee": 0.01,
+"cond": "0x025b2d009844b39e8bb4aa74b2b14ad87e000b00000000000000000000000100"
+},
+{
+"lo": 48,
+"hi": 49,
+"bid": null,
+"ask": 0.006,
+"ask_shares": 105.56,
+"fee": 0.01,
+"cond": "0x025b2d009844b39e8bb4aa74b2b14ad87e000b00000000000000000000000200"
+},
+{
+"lo": 50,
+"hi": 51,
+"bid": 0.013,
+"ask": 0.035,
+"ask_shares": 20.0,
+"fee": 0.01,
+"cond": "0x025b2d009844b39e8bb4aa74b2b14ad87e000b00000000000000000000000300"
+},
+{
+"lo": 52,
+"hi": 53,
+"bid": 0.51,
+"ask": 0.56,
+"ask_shares": 164.46,
+"fee": 0.01,
+"cond": "0x025b2d009844b39e8bb4aa74b2b14ad87e000b00000000000000000000000400"
+},
+{
+"lo": 54,
+"hi": 55,
+"bid": 0.42,
+"ask": 0.46,
+"ask_shares": 299.0,
+"fee": 0.01,
+"cond": "0x025b2d009844b39e8bb4aa74b2b14ad87e000b00000000000000000000000500"
+},
+{
+"lo": 56,
+"hi": 57,
+"bid": 0.006,
+"ask": 0.013,
+"ask_shares": 40.74,
+"fee": 0.01,
+"cond": "0x025b2d009844b39e8bb4aa74b2b14ad87e000b00000000000000000000000600"
+},
+{
+"lo": 58,
+"hi": 59,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 45.686,
+"fee": 0.01,
+"cond": "0x025b2d009844b39e8bb4aa74b2b14ad87e000b00000000000000000000000700"
+},
+{
+"lo": 60,
+"hi": 61,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 242.8,
+"fee": 0.01,
+"cond": "0x025b2d009844b39e8bb4aa74b2b14ad87e000b00000000000000000000000800"
+},
+{
+"lo": 62,
+"hi": 63,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 303.77,
+"fee": 0.01,
+"cond": "0x025b2d009844b39e8bb4aa74b2b14ad87e000b00000000000000000000000900"
+},
+{
+"lo": 64,
+"hi": 999,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 429.42,
+"fee": 0.01,
+"cond": "0x025b2d009844b39e8bb4aa74b2b14ad87e000b00000000000000000000000a00"
+}
+],
+"kalshi": [
+{
+"lo": -999,
+"hi": 50,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHTATL-26DEC31-T51"
+},
+{
+"lo": 51,
+"hi": 52,
+"bid": 0.08,
+"ask": 0.09,
+"ticker": "KXHIGHTATL-26DEC31-B51.5"
+},
+{
+"lo": 53,
+"hi": 54,
+"bid": 0.64,
+"ask": 0.65,
+"ticker": "KXHIGHTATL-26DEC31-B53.5"
+},
+{
+"lo": 55,
+"hi": 56,
+"bid": 0.22,
+"ask": 0.25,
+"ticker": "KXHIGHTATL-26DEC31-B55.5"
+},
+{
+"lo": 57,
+"hi": 58,
+"bid": 0.01,
+"ask": 0.02,
+"ticker": "KXHIGHTATL-26DEC31-B57.5"
+},
+{
+"lo": 59,
+"hi": 999,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHTATL-26DEC31-T58"
+}
+]
+},
+{
+"city": "austin",
+"day": "26DEC31",
+"read": 1798696686.0208273,
+"poly_slug": "highest-temperature-in-austin-on-december-31-2026",
+"poly_station": "Austin-Bergstrom International Airport (KAUS)",
+"kalshi_rule": "If the maximum temperature recorded at Austin (CLIAUS) for Dec 31, 2026, is less than 73\u00b0 fahrenheit according to The Weather Company, then the market resolves ",
+"same_station": true,
+"poly": [
+{
+"lo": -999,
+"hi": 65,
+"bid": 0.004,
+"ask": 0.009,
+"ask_shares": 15.01,
+"fee": 0.01,
+"cond": "0x02dfc41e573c6b1d890634ab99cf00553c000b00000000000000000000000000"
+},
+{
+"lo": 66,
+"hi": 67,
+"bid": 0.025,
+"ask": 0.082,
+"ask_shares": 20.0,
+"fee": 0.01,
+"cond": "0x02dfc41e573c6b1d890634ab99cf00553c000b00000000000000000000000100"
+},
+{
+"lo": 68,
+"hi": 69,
+"bid": 0.117,
+"ask": 0.168,
+"ask_shares": 10.0,
+"fee": 0.01,
+"cond": "0x02dfc41e573c6b1d890634ab99cf00553c000b00000000000000000000000200"
+},
+{
+"lo": 70,
+"hi": 71,
+"bid": 0.27,
+"ask": 0.32,
+"ask_shares": 5.0,
+"fee": 0.01,
+"cond": "0x02dfc41e573c6b1d890634ab99cf00553c000b00000000000000000000000300"
+},
+{
+"lo": 72,
+"hi": 73,
+"bid": 0.29,
+"ask": 0.34,
+"ask_shares": 85.0,
+"fee": 0.01,
+"cond": "0x02dfc41e573c6b1d890634ab99cf00553c000b00000000000000000000000400"
+},
+{
+"lo": 74,
+"hi": 75,
+"bid": 0.13,
+"ask": 0.18,
+"ask_shares": 43.994444,
+"fee": 0.01,
+"cond": "0x02dfc41e573c6b1d890634ab99cf00553c000b00000000000000000000000500"
+},
+{
+"lo": 76,
+"hi": 77,
+"bid": 0.05,
+"ask": 0.06,
+"ask_shares": 77.32,
+"fee": 0.01,
+"cond": "0x02dfc41e573c6b1d890634ab99cf00553c000b00000000000000000000000600"
+},
+{
+"lo": 78,
+"hi": 79,
+"bid": 0.008,
+"ask": 0.021,
+"ask_shares": 25.01,
+"fee": 0.01,
+"cond": "0x02dfc41e573c6b1d890634ab99cf00553c000b00000000000000000000000700"
+},
+{
+"lo": 80,
+"hi": 81,
+"bid": 0.001,
+"ask": 0.005,
+"ask_shares": 145.01,
+"fee": 0.01,
+"cond": "0x02dfc41e573c6b1d890634ab99cf00553c000b00000000000000000000000800"
+},
+{
+"lo": 82,
+"hi": 83,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 192.33,
+"fee": 0.01,
+"cond": "0x02dfc41e573c6b1d890634ab99cf00553c000b00000000000000000000000900"
+},
+{
+"lo": 84,
+"hi": 999,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 178.34,
+"fee": 0.01,
+"cond": "0x02dfc41e573c6b1d890634ab99cf00553c000b00000000000000000000000a00"
+}
+],
+"kalshi": [
+{
+"lo": -999,
+"hi": 72,
+"bid": 0.51,
+"ask": 0.52,
+"ticker": "KXHIGHAUS-26DEC31-T73"
+},
+{
+"lo": 73,
+"hi": 74,
+"bid": 0.38,
+"ask": 0.39,
+"ticker": "KXHIGHAUS-26DEC31-B73.5"
+},
+{
+"lo": 75,
+"hi": 76,
+"bid": 0.14,
+"ask": 0.15,
+"ticker": "KXHIGHAUS-26DEC31-B75.5"
+},
+{
+"lo": 77,
+"hi": 78,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHAUS-26DEC31-B77.5"
+},
+{
+"lo": 79,
+"hi": 80,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHAUS-26DEC31-B79.5"
+},
+{
+"lo": 81,
+"hi": 999,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHAUS-26DEC31-T80"
+}
+]
+},
+{
+"city": "chicago",
+"day": "26DEC31",
+"read": 1798696686.0208273,
+"poly_slug": "highest-temperature-in-chicago-on-december-31-2026",
+"poly_station": "Chicago O'Hare Intl Airport (KORD)",
+"kalshi_rule": "If the maximum temperature recorded at Chicago (CLIMDW) for Dec 31, 2026, is less than 44\u00b0 fahrenheit according to The Weather Company, then the market resolves",
+"same_station": false,
+"poly": [
+{
+"lo": -999,
+"hi": 37,
+"bid": 0.002,
+"ask": 0.019,
+"ask_shares": 5.0,
+"fee": 0.01,
+"cond": "0x024ca7da81b1955ce627d5fcc40aa2c31a000b00000000000000000000000000"
+},
+{
+"lo": 38,
+"hi": 39,
+"bid": 0.003,
+"ask": 0.021,
+"ask_shares": 48.0,
+"fee": 0.01,
+"cond": "0x024ca7da81b1955ce627d5fcc40aa2c31a000b00000000000000000000000100"
+},
+{
+"lo": 40,
+"hi": 41,
+"bid": 0.05,
+"ask": 0.09,
+"ask_shares": 30.0,
+"fee": 0.01,
+"cond": "0x024ca7da81b1955ce627d5fcc40aa2c31a000b00000000000000000000000200"
+},
+{
+"lo": 42,
+"hi": 43,
+"bid": 0.24,
+"ask": 0.29,
+"ask_shares": 90.0,
+"fee": 0.01,
+"cond": "0x024ca7da81b1955ce627d5fcc40aa2c31a000b00000000000000000000000300"
+},
+{
+"lo": 44,
+"hi": 45,
+"bid": 0.41,
+"ask": 0.47,
+"ask_shares": 149.58,
+"fee": 0.01,
+"cond": "0x024ca7da81b1955ce627d5fcc40aa2c31a000b00000000000000000000000400"
+},
+{
+"lo": 46,
+"hi": 47,
+"bid": 0.16,
+"ask": 0.21,
+"ask_shares": 57.61,
+"fee": 0.01,
+"cond": "0x024ca7da81b1955ce627d5fcc40aa2c31a000b00000000000000000000000500"
+},
+{
+"lo": 48,
+"hi": 49,
+"bid": 0.045,
+"ask": 0.063,
+"ask_shares": 5.0,
+"fee": 0.01,
+"cond": "0x024ca7da81b1955ce627d5fcc40aa2c31a000b00000000000000000000000600"
+},
+{
+"lo": 50,
+"hi": 51,
+"bid": 0.002,
+"ask": 0.005,
+"ask_shares": 51.11,
+"fee": 0.01,
+"cond": "0x024ca7da81b1955ce627d5fcc40aa2c31a000b00000000000000000000000700"
+},
+{
+"lo": 52,
+"hi": 53,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 10.0,
+"fee": 0.01,
+"cond": "0x024ca7da81b1955ce627d5fcc40aa2c31a000b00000000000000000000000800"
+},
+{
+"lo": 54,
+"hi": 55,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 128.72,
+"fee": 0.01,
+"cond": "0x024ca7da81b1955ce627d5fcc40aa2c31a000b00000000000000000000000900"
+},
+{
+"lo": 56,
+"hi": 999,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 123.7,
+"fee": 0.01,
+"cond": "0x024ca7da81b1955ce627d5fcc40aa2c31a000b00000000000000000000000a00"
+}
+],
+"kalshi": [
+{
+"lo": -999,
+"hi": 43,
+"bid": 0.3,
+"ask": 0.35,
+"ticker": "KXHIGHCHI-26DEC31-T44"
+},
+{
+"lo": 44,
+"hi": 45,
+"bid": 0.55,
+"ask": 0.56,
+"ticker": "KXHIGHCHI-26DEC31-B44.5"
+},
+{
+"lo": 46,
+"hi": 47,
+"bid": 0.11,
+"ask": 0.15,
+"ticker": "KXHIGHCHI-26DEC31-B46.5"
+},
+{
+"lo": 48,
+"hi": 49,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHCHI-26DEC31-B48.5"
+},
+{
+"lo": 50,
+"hi": 51,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHCHI-26DEC31-B50.5"
+},
+{
+"lo": 52,
+"hi": 999,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHCHI-26DEC31-T51"
+}
+]
+},
+{
+"city": "dallas",
+"day": "26DEC31",
+"read": 1798696686.0208273,
+"poly_slug": "highest-temperature-in-dallas-on-december-31-2026",
+"poly_station": "Dallas Love Field (KDAL)",
+"kalshi_rule": "If the maximum temperature recorded at Dallas (CLIDFW) for Dec 31, 2026, is less than 68\u00b0 fahrenheit according to The Weather Company, then the market resolves ",
+"same_station": false,
+"poly": [
+{
+"lo": -999,
+"hi": 61,
+"bid": 0.006,
+"ask": 0.026,
+"ask_shares": 5.0,
+"fee": 0.01,
+"cond": "0x024d6d1c00000de977c346113dc5d3b840000b00000000000000000000000000"
+},
+{
+"lo": 62,
+"hi": 63,
+"bid": 0.061,
+"ask": 0.071,
+"ask_shares": 20.0,
+"fee": 0.01,
+"cond": "0x024d6d1c00000de977c346113dc5d3b840000b00000000000000000000000100"
+},
+{
+"lo": 64,
+"hi": 65,
+"bid": 0.18,
+"ask": 0.2,
+"ask_shares": 83.8,
+"fee": 0.01,
+"cond": "0x024d6d1c00000de977c346113dc5d3b840000b00000000000000000000000200"
+},
+{
+"lo": 66,
+"hi": 67,
+"bid": 0.36,
+"ask": 0.4,
+"ask_shares": 80.0,
+"fee": 0.01,
+"cond": "0x024d6d1c00000de977c346113dc5d3b840000b00000000000000000000000300"
+},
+{
+"lo": 68,
+"hi": 69,
+"bid": 0.23,
+"ask": 0.28,
+"ask_shares": 100.0,
+"fee": 0.01,
+"cond": "0x024d6d1c00000de977c346113dc5d3b840000b00000000000000000000000400"
+},
+{
+"lo": 70,
+"hi": 71,
+"bid": 0.072,
+"ask": 0.089,
+"ask_shares": 8.17,
+"fee": 0.01,
+"cond": "0x024d6d1c00000de977c346113dc5d3b840000b00000000000000000000000500"
+},
+{
+"lo": 72,
+"hi": 73,
+"bid": 0.003,
+"ask": 0.006,
+"ask_shares": 39.08,
+"fee": 0.01,
+"cond": "0x024d6d1c00000de977c346113dc5d3b840000b00000000000000000000000600"
+},
+{
+"lo": 74,
+"hi": 75,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 176.78,
+"fee": 0.01,
+"cond": "0x024d6d1c00000de977c346113dc5d3b840000b00000000000000000000000700"
+},
+{
+"lo": 76,
+"hi": 77,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 399.16,
+"fee": 0.01,
+"cond": "0x024d6d1c00000de977c346113dc5d3b840000b00000000000000000000000800"
+},
+{
+"lo": 78,
+"hi": 79,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 231.2,
+"fee": 0.01,
+"cond": "0x024d6d1c00000de977c346113dc5d3b840000b00000000000000000000000900"
+},
+{
+"lo": 80,
+"hi": 999,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 311.2,
+"fee": 0.01,
+"cond": "0x024d6d1c00000de977c346113dc5d3b840000b00000000000000000000000a00"
+}
+],
+"kalshi": [
+{
+"lo": -999,
+"hi": 67,
+"bid": 0.66,
+"ask": 0.69,
+"ticker": "KXHIGHTDAL-26DEC31-T68"
+},
+{
+"lo": 68,
+"hi": 69,
+"bid": 0.22,
+"ask": 0.27,
+"ticker": "KXHIGHTDAL-26DEC31-B68.5"
+},
+{
+"lo": 70,
+"hi": 71,
+"bid": 0.05,
+"ask": 0.06,
+"ticker": "KXHIGHTDAL-26DEC31-B70.5"
+},
+{
+"lo": 72,
+"hi": 73,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHTDAL-26DEC31-B72.5"
+},
+{
+"lo": 74,
+"hi": 75,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHTDAL-26DEC31-B74.5"
+},
+{
+"lo": 76,
+"hi": 999,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHTDAL-26DEC31-T75"
+}
+]
+},
+{
+"city": "denver",
+"day": "26DEC31",
+"read": 1798696686.0208273,
+"poly_slug": "highest-temperature-in-denver-on-december-31-2026",
+"poly_station": "Denver International Airport (KDEN)",
+"kalshi_rule": "If the maximum temperature recorded at Denver (CLIDEN) for Dec 31, 2026, is less than 57\u00b0 fahrenheit according to The Weather Company, then the market resolves ",
+"same_station": true,
+"poly": [
+{
+"lo": -999,
+"hi": 49,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 115.0,
+"fee": 0.01,
+"cond": "0x0208b785595a85068db495f3e74a960b1b000b00000000000000000000000000"
+},
+{
+"lo": 50,
+"hi": 51,
+"bid": 0.002,
+"ask": 0.01,
+"ask_shares": 20.0,
+"fee": 0.01,
+"cond": "0x0208b785595a85068db495f3e74a960b1b000b00000000000000000000000100"
+},
+{
+"lo": 52,
+"hi": 53,
+"bid": 0.002,
+"ask": 0.016,
+"ask_shares": 18.0,
+"fee": 0.01,
+"cond": "0x0208b785595a85068db495f3e74a960b1b000b00000000000000000000000200"
+},
+{
+"lo": 54,
+"hi": 55,
+"bid": 0.005,
+"ask": 0.028,
+"ask_shares": 5.0,
+"fee": 0.01,
+"cond": "0x0208b785595a85068db495f3e74a960b1b000b00000000000000000000000300"
+},
+{
+"lo": 56,
+"hi": 57,
+"bid": 0.077,
+"ask": 0.13,
+"ask_shares": 5.0,
+"fee": 0.01,
+"cond": "0x0208b785595a85068db495f3e74a960b1b000b00000000000000000000000400"
+},
+{
+"lo": 58,
+"hi": 59,
+"bid": 0.29,
+"ask": 0.34,
+"ask_shares": 20.0,
+"fee": 0.01,
+"cond": "0x0208b785595a85068db495f3e74a960b1b000b00000000000000000000000500"
+},
+{
+"lo": 60,
+"hi": 61,
+"bid": 0.38,
+"ask": 0.45,
+"ask_shares": 60.0,
+"fee": 0.01,
+"cond": "0x0208b785595a85068db495f3e74a960b1b000b00000000000000000000000600"
+},
+{
+"lo": 62,
+"hi": 63,
+"bid": 0.13,
+"ask": 0.17,
+"ask_shares": 12.05,
+"fee": 0.01,
+"cond": "0x0208b785595a85068db495f3e74a960b1b000b00000000000000000000000700"
+},
+{
+"lo": 64,
+"hi": 65,
+"bid": 0.018,
+"ask": 0.042,
+"ask_shares": 300.0,
+"fee": 0.01,
+"cond": "0x0208b785595a85068db495f3e74a960b1b000b00000000000000000000000800"
+},
+{
+"lo": 66,
+"hi": 67,
+"bid": 0.001,
+"ask": 0.009,
+"ask_shares": 40.0,
+"fee": 0.01,
+"cond": "0x0208b785595a85068db495f3e74a960b1b000b00000000000000000000000900"
+},
+{
+"lo": 68,
+"hi": 999,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 115.0,
+"fee": 0.01,
+"cond": "0x0208b785595a85068db495f3e74a960b1b000b00000000000000000000000a00"
+}
+],
+"kalshi": [
+{
+"lo": -999,
+"hi": 56,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHDEN-26DEC31-T57"
+},
+{
+"lo": 57,
+"hi": 58,
+"bid": 0.14,
+"ask": 0.15,
+"ticker": "KXHIGHDEN-26DEC31-B57.5"
+},
+{
+"lo": 59,
+"hi": 60,
+"bid": 0.4,
+"ask": 0.42,
+"ticker": "KXHIGHDEN-26DEC31-B59.5"
+},
+{
+"lo": 61,
+"hi": 62,
+"bid": 0.36,
+"ask": 0.37,
+"ticker": "KXHIGHDEN-26DEC31-B61.5"
+},
+{
+"lo": 63,
+"hi": 64,
+"bid": 0.08,
+"ask": 0.11,
+"ticker": "KXHIGHDEN-26DEC31-B63.5"
+},
+{
+"lo": 65,
+"hi": 999,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHDEN-26DEC31-T64"
+}
+]
+},
+{
+"city": "houston",
+"day": "26DEC31",
+"read": 1798696686.0208273,
+"poly_slug": "highest-temperature-in-houston-on-december-31-2026",
+"poly_station": "William P. Hobby Airport (KHOU)",
+"kalshi_rule": "If the maximum temperature recorded at Houston (CLIHOU) for Dec 31, 2026, is less than 71\u00b0 fahrenheit according to The Weather Company, then the market resolves",
+"same_station": true,
+"poly": [
+{
+"lo": -999,
+"hi": 63,
+"bid": null,
+"ask": 0.003,
+"ask_shares": 20.1,
+"fee": 0.01,
+"cond": "0x0299ed546eb4b33191658c8defbb666f89000b00000000000000000000000000"
+},
+{
+"lo": 64,
+"hi": 65,
+"bid": null,
+"ask": 0.004,
+"ask_shares": 40.1,
+"fee": 0.01,
+"cond": "0x0299ed546eb4b33191658c8defbb666f89000b00000000000000000000000100"
+},
+{
+"lo": 66,
+"hi": 67,
+"bid": 0.002,
+"ask": 0.003,
+"ask_shares": 30.1,
+"fee": 0.01,
+"cond": "0x0299ed546eb4b33191658c8defbb666f89000b00000000000000000000000200"
+},
+{
+"lo": 68,
+"hi": 69,
+"bid": 0.066,
+"ask": 0.097,
+"ask_shares": 20.0,
+"fee": 0.01,
+"cond": "0x0299ed546eb4b33191658c8defbb666f89000b00000000000000000000000300"
+},
+{
+"lo": 70,
+"hi": 71,
+"bid": 0.28,
+"ask": 0.34,
+"ask_shares": 130.1,
+"fee": 0.01,
+"cond": "0x0299ed546eb4b33191658c8defbb666f89000b00000000000000000000000400"
+},
+{
+"lo": 72,
+"hi": 73,
+"bid": 0.43,
+"ask": 0.46,
+"ask_shares": 2.826086,
+"fee": 0.01,
+"cond": "0x0299ed546eb4b33191658c8defbb666f89000b00000000000000000000000500"
+},
+{
+"lo": 74,
+"hi": 75,
+"bid": 0.12,
+"ask": 0.15,
+"ask_shares": 60.0,
+"fee": 0.01,
+"cond": "0x0299ed546eb4b33191658c8defbb666f89000b00000000000000000000000600"
+},
+{
+"lo": 76,
+"hi": 77,
+"bid": 0.02,
+"ask": 0.026,
+"ask_shares": 20.1,
+"fee": 0.01,
+"cond": "0x0299ed546eb4b33191658c8defbb666f89000b00000000000000000000000700"
+},
+{
+"lo": 78,
+"hi": 79,
+"bid": 0.001,
+"ask": 0.002,
+"ask_shares": 37.4,
+"fee": 0.01,
+"cond": "0x0299ed546eb4b33191658c8defbb666f89000b00000000000000000000000800"
+},
+{
+"lo": 80,
+"hi": 81,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 330.312,
+"fee": 0.01,
+"cond": "0x0299ed546eb4b33191658c8defbb666f89000b00000000000000000000000900"
+},
+{
+"lo": 82,
+"hi": 999,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 323.99,
+"fee": 0.01,
+"cond": "0x0299ed546eb4b33191658c8defbb666f89000b00000000000000000000000a00"
+}
+],
+"kalshi": [
+{
+"lo": -999,
+"hi": 70,
+"bid": 0.14,
+"ask": 0.15,
+"ticker": "KXHIGHTHOU-26DEC31-T71"
+},
+{
+"lo": 71,
+"hi": 72,
+"bid": 0.4,
+"ask": 0.41,
+"ticker": "KXHIGHTHOU-26DEC31-B71.5"
+},
+{
+"lo": 73,
+"hi": 74,
+"bid": 0.42,
+"ask": 0.43,
+"ticker": "KXHIGHTHOU-26DEC31-B73.5"
+},
+{
+"lo": 75,
+"hi": 76,
+"bid": 0.03,
+"ask": 0.04,
+"ticker": "KXHIGHTHOU-26DEC31-B75.5"
+},
+{
+"lo": 77,
+"hi": 78,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHTHOU-26DEC31-B77.5"
+},
+{
+"lo": 79,
+"hi": 999,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHTHOU-26DEC31-T78"
+}
+]
+},
+{
+"city": "los-angeles",
+"day": "26DEC31",
+"read": 1798696686.0208273,
+"poly_slug": "highest-temperature-in-los-angeles-on-december-31-2026",
+"poly_station": "Los Angeles International Airport (KLAX)",
+"kalshi_rule": "If the maximum temperature recorded at Los Angeles (CLILAX) for Dec 31, 2026, is less than 64\u00b0 fahrenheit according to The Weather Company, then the market reso",
+"same_station": true,
+"poly": [
+{
+"lo": -999,
+"hi": 55,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 285.55,
+"fee": 0.01,
+"cond": "0x0203148b53855b8d823a7b853f9c3c2d8c000b00000000000000000000000000"
+},
+{
+"lo": 56,
+"hi": 57,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 28.49,
+"fee": 0.01,
+"cond": "0x0203148b53855b8d823a7b853f9c3c2d8c000b00000000000000000000000100"
+},
+{
+"lo": 58,
+"hi": 59,
+"bid": 0.001,
+"ask": 0.007,
+"ask_shares": 21.39,
+"fee": 0.01,
+"cond": "0x0203148b53855b8d823a7b853f9c3c2d8c000b00000000000000000000000200"
+},
+{
+"lo": 60,
+"hi": 61,
+"bid": 0.003,
+"ask": 0.027,
+"ask_shares": 35.0,
+"fee": 0.01,
+"cond": "0x0203148b53855b8d823a7b853f9c3c2d8c000b00000000000000000000000300"
+},
+{
+"lo": 62,
+"hi": 63,
+"bid": 0.31,
+"ask": 0.36,
+"ask_shares": 180.0,
+"fee": 0.01,
+"cond": "0x0203148b53855b8d823a7b853f9c3c2d8c000b00000000000000000000000400"
+},
+{
+"lo": 64,
+"hi": 65,
+"bid": 0.56,
+"ask": 0.61,
+"ask_shares": 5.0,
+"fee": 0.01,
+"cond": "0x0203148b53855b8d823a7b853f9c3c2d8c000b00000000000000000000000500"
+},
+{
+"lo": 66,
+"hi": 67,
+"bid": 0.04,
+"ask": 0.07,
+"ask_shares": 20.0,
+"fee": 0.01,
+"cond": "0x0203148b53855b8d823a7b853f9c3c2d8c000b00000000000000000000000600"
+},
+{
+"lo": 68,
+"hi": 69,
+"bid": 0.003,
+"ask": 0.007,
+"ask_shares": 33.47,
+"fee": 0.01,
+"cond": "0x0203148b53855b8d823a7b853f9c3c2d8c000b00000000000000000000000700"
+},
+{
+"lo": 70,
+"hi": 71,
+"bid": 0.002,
+"ask": 0.005,
+"ask_shares": 7.41,
+"fee": 0.01,
+"cond": "0x0203148b53855b8d823a7b853f9c3c2d8c000b00000000000000000000000800"
+},
+{
+"lo": 72,
+"hi": 73,
+"bid": 0.001,
+"ask": 0.006,
+"ask_shares": 20.0,
+"fee": 0.01,
+"cond": "0x0203148b53855b8d823a7b853f9c3c2d8c000b00000000000000000000000900"
+},
+{
+"lo": 74,
+"hi": 999,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 285.55,
+"fee": 0.01,
+"cond": "0x0203148b53855b8d823a7b853f9c3c2d8c000b00000000000000000000000a00"
+}
+],
+"kalshi": [
+{
+"lo": -999,
+"hi": 63,
+"bid": 0.25,
+"ask": 0.27,
+"ticker": "KXHIGHLAX-26DEC31-T64"
+},
+{
+"lo": 64,
+"hi": 65,
+"bid": 0.62,
+"ask": 0.63,
+"ticker": "KXHIGHLAX-26DEC31-B64.5"
+},
+{
+"lo": 66,
+"hi": 67,
+"bid": 0.09,
+"ask": 0.1,
+"ticker": "KXHIGHLAX-26DEC31-B66.5"
+},
+{
+"lo": 68,
+"hi": 69,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHLAX-26DEC31-B68.5"
+},
+{
+"lo": 70,
+"hi": 71,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHLAX-26DEC31-B70.5"
+},
+{
+"lo": 72,
+"hi": 999,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHLAX-26DEC31-T71"
+}
+]
+},
+{
+"city": "miami",
+"day": "26DEC31",
+"read": 1798696686.0208273,
+"poly_slug": "highest-temperature-in-miami-on-december-31-2026",
+"poly_station": "Miami Intl Airport (KMIA)",
+"kalshi_rule": "If the maximum temperature recorded at Miami (CLIMIA) for Dec 31, 2026, is less than 70\u00b0 fahrenheit according to The Weather Company, then the market resolves t",
+"same_station": true,
+"poly": [
+{
+"lo": -999,
+"hi": 63,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 288.596,
+"fee": 0.01,
+"cond": "0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000000"
+},
+{
+"lo": 64,
+"hi": 65,
+"bid": null,
+"ask": 0.005,
+"ask_shares": 251.11,
+"fee": 0.01,
+"cond": "0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000100"
+},
+{
+"lo": 66,
+"hi": 67,
+"bid": null,
+"ask": 0.011,
+"ask_shares": 74.25,
+"fee": 0.01,
+"cond": "0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000200"
+},
+{
+"lo": 68,
+"hi": 69,
+"bid": 0.006,
+"ask": 0.021,
+"ask_shares": 12.02,
+"fee": 0.01,
+"cond": "0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000300"
+},
+{
+"lo": 70,
+"hi": 71,
+"bid": 0.118,
+"ask": 0.149,
+"ask_shares": 5.0,
+"fee": 0.01,
+"cond": "0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000400"
+},
+{
+"lo": 72,
+"hi": 73,
+"bid": 0.47,
+"ask": 0.51,
+"ask_shares": 440.0,
+"fee": 0.01,
+"cond": "0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000500"
+},
+{
+"lo": 74,
+"hi": 75,
+"bid": 0.3,
+"ask": 0.35,
+"ask_shares": 5.0,
+"fee": 0.01,
+"cond": "0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000600"
+},
+{
+"lo": 76,
+"hi": 77,
+"bid": 0.017,
+"ask": 0.033,
+"ask_shares": 20.0,
+"fee": 0.01,
+"cond": "0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000700"
+},
+{
+"lo": 78,
+"hi": 79,
+"bid": 0.001,
+"ask": 0.003,
+"ask_shares": 67.81,
+"fee": 0.01,
+"cond": "0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000800"
+},
+{
+"lo": 80,
+"hi": 81,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 133.541,
+"fee": 0.01,
+"cond": "0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000900"
+},
+{
+"lo": 82,
+"hi": 999,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 210.6,
+"fee": 0.01,
+"cond": "0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000a00"
+}
+],
+"kalshi": [
+{
+"lo": -999,
+"hi": 69,
+"bid": 0.01,
+"ask": 0.02,
+"ticker": "KXHIGHMIA-26DEC31-T70"
+},
+{
+"lo": 70,
+"hi": 71,
+"bid": 0.11,
+"ask": 0.13,
+"ticker": "KXHIGHMIA-26DEC31-B70.5"
+},
+{
+"lo": 72,
+"hi": 73,
+"bid": 0.3,
+"ask": 0.35,
+"ticker": "KXHIGHMIA-26DEC31-B72.5"
+},
+{
+"lo": 74,
+"hi": 75,
+"bid": 0.5,
+"ask": 0.57,
+"ticker": "KXHIGHMIA-26DEC31-B74.5"
+},
+{
+"lo": 76,
+"hi": 77,
+"bid": 0.01,
+"ask": 0.02,
+"ticker": "KXHIGHMIA-26DEC31-B76.5"
+},
+{
+"lo": 78,
+"hi": 999,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHMIA-26DEC31-T77"
+}
+]
+},
+{
+"city": "nyc",
+"day": "26DEC31",
+"read": 1798696686.0208273,
+"poly_slug": "highest-temperature-in-nyc-on-december-31-2026",
+"poly_station": "LaGuardia Airport (KLGA)",
+"kalshi_rule": "If the maximum temperature recorded at New York City (CLINYC) for Dec 31, 2026, is less than 42\u00b0 fahrenheit according to The Weather Company, then the market re",
+"same_station": false,
+"poly": [
+{
+"lo": -999,
+"hi": 35,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 2429.15,
+"fee": 0.01,
+"cond": "0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000000"
+},
+{
+"lo": 36,
+"hi": 37,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 297.12,
+"fee": 0.01,
+"cond": "0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000100"
+},
+{
+"lo": 38,
+"hi": 39,
+"bid": null,
+"ask": 0.008,
+"ask_shares": 120.56,
+"fee": 0.01,
+"cond": "0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000200"
+},
+{
+"lo": 40,
+"hi": 41,
+"bid": null,
+"ask": 0.004,
+"ask_shares": 101.06,
+"fee": 0.01,
+"cond": "0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000300"
+},
+{
+"lo": 42,
+"hi": 43,
+"bid": 0.026,
+"ask": 0.044,
+"ask_shares": 5.0,
+"fee": 0.01,
+"cond": "0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000400"
+},
+{
+"lo": 44,
+"hi": 45,
+"bid": 0.48,
+"ask": 0.52,
+"ask_shares": 293.76,
+"fee": 0.01,
+"cond": "0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000500"
+},
+{
+"lo": 46,
+"hi": 47,
+"bid": 0.44,
+"ask": 0.48,
+"ask_shares": 5.0,
+"fee": 0.01,
+"cond": "0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000600"
+},
+{
+"lo": 48,
+"hi": 49,
+"bid": 0.01,
+"ask": 0.02,
+"ask_shares": 9.97,
+"fee": 0.01,
+"cond": "0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000700"
+},
+{
+"lo": 50,
+"hi": 51,
+"bid": 0.001,
+"ask": 0.004,
+"ask_shares": 219.51,
+"fee": 0.01,
+"cond": "0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000800"
+},
+{
+"lo": 52,
+"hi": 53,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 340.69,
+"fee": 0.01,
+"cond": "0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000900"
+},
+{
+"lo": 54,
+"hi": 999,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 457.17,
+"fee": 0.01,
+"cond": "0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000a00"
+}
+],
+"kalshi": [
+{
+"lo": -999,
+"hi": 41,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHNY-26DEC31-T42"
+},
+{
+"lo": 42,
+"hi": 43,
+"bid": 0.11,
+"ask": 0.12,
+"ticker": "KXHIGHNY-26DEC31-B42.5"
+},
+{
+"lo": 44,
+"hi": 45,
+"bid": 0.37,
+"ask": 0.4,
+"ticker": "KXHIGHNY-26DEC31-B44.5"
+},
+{
+"lo": 46,
+"hi": 47,
+"bid": 0.45,
+"ask": 0.47,
+"ticker": "KXHIGHNY-26DEC31-B46.5"
+},
+{
+"lo": 48,
+"hi": 49,
+"bid": 0.05,
+"ask": 0.06,
+"ticker": "KXHIGHNY-26DEC31-B48.5"
+},
+{
+"lo": 50,
+"hi": 999,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHNY-26DEC31-T49"
+}
+]
+},
+{
+"city": "seattle",
+"day": "26DEC31",
+"read": 1798696686.0208273,
+"poly_slug": "highest-temperature-in-seattle-on-december-31-2026",
+"poly_station": "Seattle-Tacoma International Airport (KSEA)",
+"kalshi_rule": "If the maximum temperature recorded at Seattle (CLISEA) for Dec 31, 2026, is less than 44\u00b0 fahrenheit according to The Weather Company, then the market resolves",
+"same_station": true,
+"poly": [
+{
+"lo": -999,
+"hi": 37,
+"bid": null,
+"ask": 0.004,
+"ask_shares": 16.68,
+"fee": 0.01,
+"cond": "0x028ce42950166ec77e833242e391472b1b000b00000000000000000000000000"
+},
+{
+"lo": 38,
+"hi": 39,
+"bid": 0.002,
+"ask": 0.012,
+"ask_shares": 16.68,
+"fee": 0.01,
+"cond": "0x028ce42950166ec77e833242e391472b1b000b00000000000000000000000100"
+},
+{
+"lo": 40,
+"hi": 41,
+"bid": 0.001,
+"ask": 0.014,
+"ask_shares": 20.0,
+"fee": 0.01,
+"cond": "0x028ce42950166ec77e833242e391472b1b000b00000000000000000000000200"
+},
+{
+"lo": 42,
+"hi": 43,
+"bid": 0.006,
+"ask": 0.022,
+"ask_shares": 29.0,
+"fee": 0.01,
+"cond": "0x028ce42950166ec77e833242e391472b1b000b00000000000000000000000300"
+},
+{
+"lo": 44,
+"hi": 45,
+"bid": 0.11,
+"ask": 0.14,
+"ask_shares": 21.63,
+"fee": 0.01,
+"cond": "0x028ce42950166ec77e833242e391472b1b000b00000000000000000000000400"
+},
+{
+"lo": 46,
+"hi": 47,
+"bid": 0.37,
+"ask": 0.44,
+"ask_shares": 10.0,
+"fee": 0.01,
+"cond": "0x028ce42950166ec77e833242e391472b1b000b00000000000000000000000500"
+},
+{
+"lo": 48,
+"hi": 49,
+"bid": 0.35,
+"ask": 0.4,
+"ask_shares": 50.0,
+"fee": 0.01,
+"cond": "0x028ce42950166ec77e833242e391472b1b000b00000000000000000000000600"
+},
+{
+"lo": 50,
+"hi": 51,
+"bid": 0.079,
+"ask": 0.109,
+"ask_shares": 50.0,
+"fee": 0.01,
+"cond": "0x028ce42950166ec77e833242e391472b1b000b00000000000000000000000700"
+},
+{
+"lo": 52,
+"hi": 53,
+"bid": 0.003,
+"ask": 0.007,
+"ask_shares": 92.0,
+"fee": 0.01,
+"cond": "0x028ce42950166ec77e833242e391472b1b000b00000000000000000000000800"
+},
+{
+"lo": 54,
+"hi": 55,
+"bid": 0.001,
+"ask": 0.004,
+"ask_shares": 20.0,
+"fee": 0.01,
+"cond": "0x028ce42950166ec77e833242e391472b1b000b00000000000000000000000900"
+},
+{
+"lo": 56,
+"hi": 999,
+"bid": null,
+"ask": 0.001,
+"ask_shares": 131.67,
+"fee": 0.01,
+"cond": "0x028ce42950166ec77e833242e391472b1b000b00000000000000000000000a00"
+}
+],
+"kalshi": [
+{
+"lo": -999,
+"hi": 43,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHTSEA-26DEC31-T44"
+},
+{
+"lo": 44,
+"hi": 45,
+"bid": 0.05,
+"ask": 0.07,
+"ticker": "KXHIGHTSEA-26DEC31-B44.5"
+},
+{
+"lo": 46,
+"hi": 47,
+"bid": 0.35,
+"ask": 0.36,
+"ticker": "KXHIGHTSEA-26DEC31-B46.5"
+},
+{
+"lo": 48,
+"hi": 49,
+"bid": 0.41,
+"ask": 0.48,
+"ticker": "KXHIGHTSEA-26DEC31-B48.5"
+},
+{
+"lo": 50,
+"hi": 51,
+"bid": 0.11,
+"ask": 0.12,
+"ticker": "KXHIGHTSEA-26DEC31-B50.5"
+},
+{
+"lo": 52,
+"hi": 999,
+"bid": 0.0,
+"ask": 0.01,
+"ticker": "KXHIGHTSEA-26DEC31-T51"
+}
+]
+}
+],
+"calls": [
+{
+"city": "chicago",
+"day": "26DEC31",
+"same_station": false,
+"what": "bin 44-45 yes",
+"edge": 0.07750900000000005,
+"legs": [
+[
+"0x024ca7da81b1955ce627d5fcc40aa2c31a000b00000000000000000000000400",
+"yes",
+0.472491
+]
+]
+},
+{
+"city": "chicago",
+"day": "26DEC31",
+"same_station": false,
+"what": "bin 48-49 no",
+"edge": 0.03500000000000003,
+"legs": [
+[
+"0x024ca7da81b1955ce627d5fcc40aa2c31a000b00000000000000000000000600",
+"no",
+0.955
+]
+]
+},
+{
+"city": "miami",
+"day": "26DEC31",
+"same_station": true,
+"what": "74F or higher",
+"edge": 0.11935600000000002,
+"legs": [
+[
+"0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000600",
+"yes",
+0.352275
+],
+[
+"0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000700",
+"yes",
+0.03331911
+],
+[
+"0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000800",
+"yes",
+0.0030299100000000002
+],
+[
+"0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000900",
+"yes",
+0.00100999
+],
+[
+"0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000a00",
+"yes",
+0.00100999
+]
+]
+},
+{
+"city": "miami",
+"day": "26DEC31",
+"same_station": true,
+"what": "bin 72-73 no",
+"edge": 0.12,
+"legs": [
+[
+"0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000500",
+"no",
+0.53
+]
+]
+},
+{
+"city": "miami",
+"day": "26DEC31",
+"same_station": true,
+"what": "bin 74-75 yes",
+"edge": 0.147725,
+"legs": [
+[
+"0x0284e40cdb7c4016f89bd8d97dc07835ba000b00000000000000000000000600",
+"yes",
+0.352275
+]
+]
+},
+{
+"city": "nyc",
+"day": "26DEC31",
+"same_station": false,
+"what": "under 44F",
+"edge": 0.05144018,
+"legs": [
+[
+"0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000000",
+"yes",
+0.00100999
+],
+[
+"0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000100",
+"yes",
+0.00100999
+],
+[
+"0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000200",
+"yes",
+0.00807936
+],
+[
+"0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000300",
+"yes",
+0.00403984
+],
+[
+"0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000400",
+"yes",
+0.04442064
+]
+]
+},
+{
+"city": "nyc",
+"day": "26DEC31",
+"same_station": false,
+"what": "48F or higher",
+"edge": 0.023744180000000004,
+"legs": [
+[
+"0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000700",
+"yes",
+0.020196
+],
+[
+"0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000800",
+"yes",
+0.00403984
+],
+[
+"0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000900",
+"yes",
+0.00100999
+],
+[
+"0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000a00",
+"yes",
+0.00100999
+]
+]
+},
+{
+"city": "nyc",
+"day": "26DEC31",
+"same_station": false,
+"what": "bin 42-43 yes",
+"edge": 0.06557936,
+"legs": [
+[
+"0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000400",
+"yes",
+0.04442064
+]
+]
+},
+{
+"city": "nyc",
+"day": "26DEC31",
+"same_station": false,
+"what": "bin 44-45 no",
+"edge": 0.07999999999999996,
+"legs": [
+[
+"0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000500",
+"no",
+0.52
+]
+]
+},
+{
+"city": "nyc",
+"day": "26DEC31",
+"same_station": false,
+"what": "bin 48-49 yes",
+"edge": 0.029804000000000004,
+"legs": [
+[
+"0x028b93e663d8f710fb6f9c42a52bb1d543000b00000000000000000000000700",
+"yes",
+0.020196
+]
+]
+},
+{
+"city": "seattle",
+"day": "26DEC31",
+"same_station": true,
+"what": "bin 44-45 no",
+"edge": 0.039999999999999925,
+"legs": [
+[
+"0x028ce42950166ec77e833242e391472b1b000b00000000000000000000000400",
+"no",
+0.89
+]
+]
+}
+]
+}
