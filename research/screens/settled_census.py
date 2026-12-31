@@ -1,15 +1,21 @@
-"""Collection for the round 6 screens: every settled market of the last months outside the "Up or Down" recurring series.
-Usage: settled_census.py OUTDIR [SINCE=2026-08-25] [MIN_VOLUME=5000] [UNTIL]   (public Gamma only; writes settled.jsonl, one row a
+"""Collection for the settled-market screens: every settled market of a period outside the "Up or Down" recurring series.
+Usage: settled_census.py OUTDIR [SINCE=2026-08-25] [MIN_VOLUME=0] [UNTIL]   (public Gamma only; writes settled.jsonl, one row a
 market. With UNTIL the pull stops at that end date, so several stretches can be collected at once into separate directories.)
+
+MIN_VOLUME is a floor on the dollars traded over a market's whole life, and it must stay at 0 for anything that measures
+who won. Rounds 6 and 7 ran it at 5000 and that bent their numbers: a market that ends up near the result goes on
+trading and clears the floor, one the result has left does not, so the kept markets are more often the ones whose cheap
+side won (research/tails/PLAN_FLOOR.txt, reports/2026-12-31/volume-floor.txt). Without the floor a period is about ten
+times as many markets, nearly all of them games; filter by tag after collecting, never by volume.
 
 Pages Gamma /events?closed=true by end date, a day at a time from SINCE (Gamma serves no offset past about 2,000, so a full
 window is split in two), with the tag "Up or Down" (102127) excluded, and keeps the
-markets that are closed, have a 0/1 outcome and at least MIN_VOLUME dollars traded. A row carries what the screens need and
+markets that are closed and have a 0/1 outcome. A row carries what the screens need and
 nothing else: event and series slugs, tag labels, the market's slug, condition and token ids, its start, end and close times,
 volume, fee, outcome, the list of UMA resolution states and whether it is one leg of a many-outcome event."""
 import sys, json, time, datetime as dt, requests
 
-OUT = sys.argv[1]; SINCE = sys.argv[2] if len(sys.argv) > 2 else "2026-08-25"; MINV = float(sys.argv[3]) if len(sys.argv) > 3 else 5000.0
+OUT = sys.argv[1]; SINCE = sys.argv[2] if len(sys.argv) > 2 else "2026-08-25"; MINV = float(sys.argv[3]) if len(sys.argv) > 3 else 0.0
 UNTIL = sys.argv[4] if len(sys.argv) > 4 else None
 G = "https://gamma-api.polymarket.com"; s = requests.Session(); s.headers["User-Agent"] = "research-screen/0.1"
 
@@ -60,7 +66,7 @@ def window(lo, hi, f):
             f.write(json.dumps({"event": e["slug"], "series": series, "tags": tags, "n_markets": len(e.get("markets") or []),
                                 "slug": m["slug"], "cond": m["conditionId"], "tokens": tokens, "start": m.get("startDate"),
                                 "end": m.get("endDate"), "closed": m.get("closedTime"), "uma_end": m.get("umaEndDate"),
-                                "volume": float(m["volumeNum"]), "fee": (m.get("feeSchedule") or {}).get("rate") if m.get("feesEnabled") else 0,
+                                "volume": float(m.get("volumeNum") or 0), "fee": (m.get("feeSchedule") or {}).get("rate") if m.get("feesEnabled") else 0,
                                 "yes": p[0], "uma": loads(m.get("umaResolutionStatuses"), []), "neg_risk": bool(m.get("negRisk")),
                                 "outcomes": loads(m.get("outcomes"), [])}) + "\n"); n_rows += 1
 

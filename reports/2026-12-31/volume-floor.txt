@@ -1,0 +1,96 @@
+THE $5,000 FLOOR: WHAT IT DID TO ROUNDS 6 AND 7, AND TRIALS 52 TO 54
+2026-12-31. Plan: research/tails/PLAN_FLOOR.txt (committed before any of the data below was read).
+
+VERDICT
+The settled-market collection of rounds 6 and 7 kept only markets with $5,000 or more traded over their whole life.
+That floor picks winners. On every settled market of a period, without the floor, the three ladder rules fail, and the
+one lead round 7 left (idea 91) turns from +$1,294 to -$501. Idea 91 and idea 73 are dropped. No earlier decision is
+reversed, because every trial on that collection had already failed; what changes is that their numbers were too kind
+to the cheap side by about half, and the collection script now takes no floor.
+
+HOW IT WAS FOUND
+Round 8's screen of games (screens/game_dogs.py, 29,708 games ending 2026-11-28 to 2026-12-30, from the floored
+collection): before the start, the buyer of a side at 5c to 30c looked far ahead. An equal-dollar follower (the buy
+after the first buy in that band, fee in): 8,906 bets, +26.1% a bet (t 7.9), 25.2% won at a mean price of 19.6c.
+No sports market is 26% wrong, so the bets were cut by something known before the game, the taker dollars the market
+had seen before the start:
+  under $500 before the start        3,605 bets   +56.5% a bet (t 10.4)
+  $500 to $2,500                     2,798 bets   +10.9% (t 2.2)
+  $2,500 to $5,000                     926 bets    -4.5% (t -0.6)
+  $5,000 to $20,000                  1,008 bets    -3.7% (t -0.5)
+  $20,000 or more                      569 bets   +10.5% (t 1.0)
+and by the dollars it saw after the start: under $2,500 in play, -33.4% (1,689 bets); $10,000 to $50,000, +54.4%.
+A market that had seen $300 before the game is in the sample only because it traded thousands during it, and a side
+priced at 20c trades thousands during the game when it is coming back. The floor chose the games the cheap side won.
+The outcome index of the tape was checked against the settled outcome first: the last prints agree with it in 99.2%
+to 99.9% of games by market type, so it is not a labelling fault.
+The trap was already on file, and against the rules. Rule 4 in research/README.md: "Nothing from after the decision may
+choose what is tested. No selecting markets on final volume." The obscure-markets study notes that sorting by final
+volume "shows a false +12c to +16c". Round 6 broke the rule with a floor in the collection script instead of a sort,
+and rounds 6 and 7 were built on it. The rule now names the floor.
+
+THE SAME FLOOR ON LADDERS
+A rung near the final number trades to the end; a rung the number has left stops. Numeric markets in events ending
+2026-10-01 to 2026-12-11, collected with no floor: 86,890, of which 10,721 (12%) clear $5,000. By family: shares and
+indices 1,033 of 16,901 (6%), weather 8,218 of 66,815 (12%), economy 474 of 999, tweet counts 996 of 2,175.
+Listed four days or more before the end and open 72 hours before it (the trials' markets): 12,161, of which 1,947 clear
+the floor. The whole collection for the period is 2,062,475 settled markets, nearly all of them games.
+One look before the plan, on events ending 2026-12-12 to 2026-12-24: numeric sides bought at 5c to 30c in the window
+won 11 of 38 where the market cleared $5,000 and 5 of 38 where it did not, at the same mean price (16c).
+
+TRIAL 52: trial 46's cell, no floor (tails/follow.py; numeric, first buy at 0.05 to 0.30, the next buy 600 s on)
+  no floor       1,243 bets, 1,226 markets, 526 events, mean price 13.2c: +1.83c a share (se 0.99, t 1.85); halves
+                 +2.10c and +1.56c; +0.83c with a cent added (t 0.84); +1.59c without the largest event (t 1.65);
+                 190 won; 59 bets a week; +$978 at $25 or the fill's own dollars (median fill $3).
+                 By family: shares and indices 620 bets +2.40c; tweet counts 373 -0.43c; economy 193 +3.72c; weather 57 +3.99c.
+  with the floor 677 bets, 285 events: +3.58c a share (se 1.29, t 2.77); halves +3.97c and +3.19c.
+  Bar: t of 3 or more: no (1.85). FAILED. The floor doubled the number.
+
+TRIAL 53: the same rule on the favourite, no floor (first buy at 0.70 to 0.95)
+  no floor       1,242 bets, 1,179 markets, 544 events, mean price 75.1c: -1.46c a share (se 1.10, t -1.34); halves
+                 +1.03c and -3.96c; -2.46c with a cent added; 919 won.
+                 By family: shares and indices 653 bets -2.13c; tweet counts 350 +0.20c; economy 182 -2.47c; weather 57 -0.83c.
+  with the floor 654 bets: -2.65c a share (t -2.03).
+  Bar: above zero: no. FAILED. The favourite is not the cheap one either; the floor only made it look worse.
+
+TRIAL 54: idea 91, no floor (tails/rest.py for the tapes, tails/front.py; tweet counts, shares and indices, economy;
+a bid for the cheap side one tick inside, 100 shares a market, filled by every buyer of the favourite at 0.85 to 0.99)
+  no floor       3,042 markets, 873 events, mean cost 6.9c: -$501 on $13,760 of fills (t -0.46); halves +$333 and
+                 -$834; by market +0.47c a share (t 0.96); 569 filled markets a month.
+                 The front of the queue itself: +1.23c a share by market (t 2.51), +$2,120 at a $25 cap (t 0.72).
+                 A bid the price must trade through (all numeric): 1,977 bids, -2.13c a share (t -4.61), -$7,197.
+  with the floor 914 markets, 345 events: +$1,294 on $6,002 (t 1.80), by market +2.73c (t 2.99); the front of the
+                 queue +3.58c (t 3.91). This is the shape round 7 saw on three periods and called a lead.
+  Bar: dollars above zero: no. FAILED. Idea 91 is dropped: its three positive periods were the floor.
+
+THE REAL ASKS AGREE
+tails/shadow.py read the order books forward for idea 73: every cheap side of a numeric ladder offered at 5c to 30c
+one to three days before the end. Two reads, 42 sides, 30 settled: 0 of 30 won at a mean ask of 15.2c, -15.45c a
+share over 10 events, -$579 on $567. A standing offer on a rung is not a price somebody is paying. The reads stop here.
+
+WHAT ELSE THE FLOOR TOUCHED
+  Round 6's census cells and round 7's tape cuts (screens/taker_bands.py, taker_band_cuts.py, tape_cuts.py): every
+    "by market" figure leans toward the cheap side and against the favourite. Ideas dropped there for want of anything
+    (68, 70, 71, 74 to 79, 81, 82, 86 to 88) were dropped for nothing found, which a lean toward the cheap side does
+    not undo on that side; on the favourite's side trial 53 is the check for ladders, and it fails without the floor.
+  Trials 46 to 51: all failed with the floor helping the cheap side. They stay failed.
+  Round 8's own tape screens (screens/last_days.py, ideas 92 to 94) ran on the floored collection before this was
+    found. Their "by market" columns carry the same lean and are not used; see screen-round-8.txt.
+  screens/first_hours.py keeps markets with $5,000 traded too. It marks to a midpoint a day later, not to the outcome,
+    so the direction of any lean is not obvious, but its first-hour figure did not repeat on another month (idea 89).
+  The near-certain-outcomes study (calibration/collect.py) kept markets with $50,000 traded: its "no edge at 0.95 and
+    above" was measured with the lean against the favourite. Trial 53's 0.95 to 0.99 row without a floor, for ladders:
+    -0.60c a share (t -0.65) against -2.94c with one. Still nothing there.
+  Not touched: the options rule (opt1), the 5- and 15-minute studies, the earthquake weeks, farm runs, close1.
+  To check before its paper result is trusted: trial 43 (clarification notes, PR 90) takes, for a note posted on several
+    markets of one event, the market with the most volume over its life. That is a choice made with later knowledge of
+    the same kind. The paper run itself picks nothing by volume, so the paper trial is the clean test.
+
+WHAT CHANGES
+  screens/settled_census.py: the floor is 0 unless asked for, and the script says why. A period without it is about ten
+    times the markets, nearly all games; filter by tag after collecting.
+  The rule for every later screen and trial: a sample may be cut by anything known when the bet is made, and by nothing
+    that happens after it. Lifetime volume happens after it.
+
+TRIES
+Three cells (52 to 54), each beside the same run with the floor. Before them, round 8's screens: about 330 rows.

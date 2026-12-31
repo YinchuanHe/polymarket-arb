@@ -1,0 +1,141 @@
+DISCOVERY, ROUND 8
+2026-12-31. Scheduled pass. Nine ideas screened, three backtests run (trials 52 to 54), all three failed.
+
+VERDICT
+Nothing passed, and the round's main finding is about our own data. The collection of settled markets that rounds 6
+and 7 worked from kept only markets with $5,000 traded over their life, and that floor selects the markets whose cheap
+side won. It was caught on a games screen that looked 26% ahead and was not. With every settled market counted, the
+cheap side of a ladder is +1.83c a share for a follower (t 1.85, trial 52), the favourite is -1.46c (trial 53), and the
+one lead round 7 left, a bid one tick inside (idea 91), goes from +$1,294 with the floor to -$501 without (trial 54).
+Ideas 73 and 91 are dropped; the forward read of real asks ends at 0 wins in 30. The collection script now takes no
+floor (reports/2026-12-31/volume-floor.txt).
+Of the nine screens, eight are dropped and one waits for its markets to settle (Kalshi's temperature prices).
+
+THE POOL BEFORE THE ROUND
+20 ideas: 3 unscreened (51, 89, 90), 15 waiting, 2 to backtest (35, 62). In backtest: 25 (no data) and 50 (passed,
+waits for its paper deploy, PR 90). On paper: farm2, halted. Live: opt1.
+
+WIDENING
+New series since 2026-12-28 (screens/new_series.py): 26, of which 24 are token-launch and FDV series with no volume yet. One
+trades: a daily series on the Six Kings exhibition tennis matches, $165,000 a day, fee rate 0.05. A South Korea
+inflation series opened with no volume. A family of 11 BAFTA award events carries $307 a day of rewards on $6,800 of
+volume, 181 open markets (idea 64's kind).
+Exchange changelog: no entry since 2026-12-15. From 2026-12-29 only maximum pUSD approvals are accepted.
+Perpetuals: 89 listed; no delisting since 2026-12-10 (idea 51 still has nothing to measure).
+Leaderboard (screens/leaderboard.py, 3,436 accounts in the month's top 400 of 11 categories): the weather board again
+holds the most small steady winners, 56, then tech 41 and culture 35; the 50th account of the weather board made
+$2,707 in the month. That gave idea 95.
+From the round's own tables: ideas 92 to 99. Nothing came from the owner this round.
+
+THE SCREENS
+
+89. Opening prices of a recurring series: can the first hour's takers be followed? (screens/first_hours.py and
+first_follow.py; 1,478 markets that started 2026-11-10 to 2026-12-08, a month round 7 did not read.)
+  Round 7 had takers 2.3c a share ahead of the midpoint a day later on fills in a market's first hour. On this month
+  the same cell is 0.66c by dollars (t 0.8) and 0.44c by market (t 0.6), in 471 markets.
+  The rule: the side takers lean to in the first hour by $50 or more, bought at the next taker fill on that side one
+  to six hours in, marked to the midpoint a day later, fee not in.
+    the first hour's takers on that side     167 markets, 92 events: -0.67c a share (t -0.45)
+    the follower                             107 markets, 64 events: -2.92c a share (t -1.47), ahead in 49%
+  The first-hour edge does not repeat and a follower is behind before the fee. Dropped.
+
+90. Pre-IPO perpetuals against Polymarket's valuation markets (one read; docs.polymarket.com on pre-IPO perpetuals).
+  The OpenAI perpetual is priced in valuation units from Binance's pre-IPO mark: index 1,387, that is $1.387 trillion.
+  Polymarket's "OpenAI's valuation, end of December" settles on Nasdaq Private Market's daily valuation figure, and its
+  book has $1.15 to $1.30 trillion as the likely rung (bid 0.42, ask 0.77) and $1.30 to $1.45 trillion under a cent. The
+  two numbers are 10 to 20% apart: different sources, not a line for each other. The other private names (Perplexity,
+  Anduril, Stripe and the rest) are priced from the perpetual's own order book, with no outside feed at all.
+  Nasdaq Private Market's public page showed a figure dated 2026-12-15; the daily number the market settles on is not
+  on it. We would be the side without the data. About 100 open events match a search for valuation and IPO markets,
+  most under $1,000 a day.
+  Dropped. Noted for idea 64: the December valuation market listed $100 a day of rewards on two rungs 35c wide.
+
+84. Temperature bins against Kalshi's price for the same city (screens/kalshi_temps.py, one slow read, saved in
+screens/kalshi_temps/2026-12-31.json; Kalshi read once every four seconds, which its public API accepts).
+  10 city-days are open on both venues, 7 on the same airport (Chicago and Dallas use different airports on the two
+  venues, New York uses LaGuardia on Polymarket and Central Park on Kalshi). 30 shared boundaries, 24 shared rungs.
+  11 Polymarket prices are under Kalshi's bid for the same thing by 2c or more, up to 14.8c: Miami's 74 to 75 rung is
+  0.30 to 0.35 on Polymarket and 0.51 to 0.58 on Kalshi; Seattle, Chicago and New York have smaller ones.
+  They all lean one way: Kalshi's ladder sits higher. The rules give a reason. Polymarket takes the highest hourly
+  reading in the routine airport reports; Kalshi takes the day's maximum as The Weather Company reports it for the
+  station, which is not tied to the hourly reports and would normally be that or more. So a gap is not a mispricing
+  until it is larger than the difference between the two readings, and one read cannot say which it is.
+  The script now has a score mode that settles the saved calls on Polymarket's outcomes.
+  Waiting: the score of the saved calls, and of a read at each pass, until 100 calls have settled.
+
+92. Buying the side priced at 0.99 or more and waiting for the close (screens/last_days.py; 40,483 settled markets in
+events ending 2026-11-28 to 2026-12-30, every taker print from 72 hours before the end to the close, 8.1 million).
+  $73.8 million was bought at 0.99 or more in 25,077 markets. By dollars +0.08% (t 1.2); with every market counted
+  once +0.02c a share (t 0.6). The side lost in 259 markets, 1.0%. After the scheduled end at 0.990 to 0.995: +0.36%
+  of dollars (t 3.1) but +0.07c by market (t 0.8), the money waiting 0.11 days. The large buyers after the end are
+  ahead and a small equal stake is not: one loss in a hundred takes the half cent. This sample had the floor, which
+  leans against the favourite; trial 53's row at 0.95 to 0.99 without it is -0.60c (t -0.65). Dropped.
+
+93. A resting bid that buys from sellers who leave before the end (same collection; the maker's side of taker sells
+in the last 72 hours).
+  Where a taker sold the dearer side to the bid at 0.50 to 0.85, the maker made +3.89c a share by market (t 10.0),
+  in every group. But a bid for one outcome is the same order as an offer of the other, and the same resting bid was
+  also filled by takers buying the cheaper side, against whom it lost 1.25c (t -4.0) in twice as many markets. Both
+  together: -1.09c a share by market at 0.50 to 0.85 (t -3.6), -1.82c at 0.85 to 0.95. The bid cannot choose who
+  fills it. By dollars nothing is different from zero. Dropped. (Floored sample: the by-market figures are not safe.)
+
+94. A bid 10c under the last prices, for whoever sells in a hurry (same collection; a bid 10c under the median of
+the last five prints, $25, one fill a market in six hours).
+  Fills in 6,517 markets, $162,664: -1.81% of dollars (t -1.9), -2.14c a share by market (t -5.6); the next
+  five prints sit at the bid, not above it. In games -2.95c (t -5.2), crypto -3.25c, numeric ladders -0.12c. A print
+  10c away from the last prices is news, not a hurry. Dropped.
+
+95. What the small steady winners of the weather board do (screens/weather_winners.py; the 56 accounts, their last
+1,500 fills each, 65,847 temperature fills, $966,000; accounts are counted and not named).
+  71% of their dollars are taken, not rested (median account 65%). Half is traded on the day the temperature is
+  measured and 37% the day before; 12% earlier. 90% is on the highest-temperature markets. The largest cells: taking
+  Yes at 0.15 to 0.50 (17% of dollars, 27 accounts), taking No at 0.50 to 0.85 (16%), taking No at 0.85 or more (8%).
+  Median fill $9. They are not collecting a spread or a reward; they take mid-priced rungs on the day, which is a
+  forecast of that day's maximum better than the book's. There is no pattern to copy without the forecast. Folded
+  into idea 17, which now says what the forecast has to beat: the book on the day itself, not days ahead.
+
+96. The cheaper side in games before the start (screens/game_dogs.py; 29,708 games of the same collection with a
+start time).
+  By market the buyer of a side at 0.15 to 0.30 before the start was +6.39c a share (t 10.0) and the buyer at 0.70 to
+  0.85 was -8.22c (t -13.4); a follower made +26% a bet (t 7.9). By dollars nothing. It is not real: it is the $5,000
+  floor of the collection, which keeps a thinly traded game only if it traded heavily in play, and that is when the
+  cheap side was coming back. Where the market had $2,500 or more before the start the follower made -4%.
+  Dropped. This screen is how the floor was found (volume-floor.txt).
+
+97. Round 6's follower outside ladders, without the floor (tails/follow.py on a sample of 7,646 of the 21,776
+other non-game, non-crypto markets of events ending 2026-10-01 to 2026-12-11).
+  Deadline markets: cheap side 0.05 to 0.30 +2.59c a share (t 0.8, 144 bets); favourite 0.70 to 0.95 -1.61c (t -0.5).
+  The rest: cheap side +1.79c (t 1.0, 452 bets); favourite +0.69c (t 0.4, 484 bets). The largest t above zero in 20 rows is 2.3
+  (deadline favourites at 0.95 to 0.99, +2.82c on 72 bets) and 2.2 (the rest at 0.30 to 0.50, +5.61c on 309 bets),
+  which is what 20 rows give by chance. Dropped.
+
+64, read again (screens/pool_vs_volume.py, one read): 1,712 markets list $23,768 a day of rewards on $18,712 of
+volume; $1,000 in minimum-size quotes on the 20 best-paying markets where somebody already scores is $114 a day by the
+formula, $55 at the share an earlier paper run kept. farm2, which is that rule on paper, stands at -$56.78 after
+$232.56 of formula rewards, halted. No change: it waits.
+
+THE BACKTESTS
+Trials 52 to 54, plan research/tails/PLAN_FLOOR.txt, report reports/2026-12-31/volume-floor.txt. Events ending
+2026-10-01 to 2026-12-11, every settled market, 12,161 numeric markets under the trials' four-day rule.
+  52  trial 46's cell, the cheap side as a follower: 1,243 bets, +1.83c a share (t 1.85). With the floor +3.58c. Failed.
+  53  the same rule on the favourite: 1,242 bets, -1.46c a share (t -1.34). Failed.
+  54  idea 91, a bid one tick inside without weather: 3,042 markets, -$501 on $13,760 (t -0.46). With the floor
+      +$1,294 (t 1.80). Failed.
+
+PAPER AND LIVE
+farm2: halted, equity $943.22 (-$56.78), $349 in 25 markets it no longer quotes; it was -$15.47 on 2026-12-28.
+opt1: live at tier 1; its journal is on the worker and cannot be read from here.
+note1 (trial 43, PR 90) is not deployed. One caution added to it: for a note posted on several markets of an event the
+trial took the market with the most lifetime volume, a choice of the same kind as the floor. The paper run picks
+nothing by volume, so the paper trial is the clean test.
+
+THE POOL AFTER THE ROUND
+18 ideas: 3 unscreened (51 the next perpetual delisting; 98 month-end market-cap rungs of listed companies priced from
+the share price; 99 Kalshi's prices as the line for culture markets both venues list), 13 waiting (1, 10, 12, 17, 23,
+44, 46, 56, 60, 64, 69, 72, 84), 2 to backtest (35, 62). In backtest: 25 (no data), 50 (waits for PR 90's deploy).
+On paper: farm2 (halted). Live: opt1.
+Dropped this round: 73, 89, 90, 91 and 92 to 97.
+
+TRIES
+Screens: about 330 rows in last_days.py and game_dogs.py, 13 in first_follow.py, 20 in idea 97's run. Trials: three
+cells. Scripts are in research/screens and research/tails.
