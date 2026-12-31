@@ -1,0 +1,49 @@
+TRIALS 52, 53 AND 54: THE LADDER TRIALS AGAIN, ON EVERY SETTLED MARKET INSTEAD OF THOSE WITH $5,000 TRADED
+Written 2026-12-31, before any tape of a market that ended from 2026-10-01 to 2026-12-11 and traded under $5,000 was read.
+
+WHAT WENT WRONG IN ROUNDS 6 AND 7
+screens/settled_census.py kept a settled market only if $5,000 or more had been traded in it over its whole life. That
+is a filter on something that happens after the bet. A rung of a ladder that turns out to be near the final number goes
+on trading until the end; a rung the number has left stops. So the rungs that clear $5,000 are more often the rungs that
+won, and a sample of them makes the cheap side of a ladder look better than it was and the favourite look worse.
+How it was found (round 8, screens/game_dogs.py): in games, buyers of the cheaper side before the start looked 26% ahead
+(t 7.9, 8,906 bets). Cut by the dollars a market had seen BEFORE the start, which is known before the game: +56% where
+that was under $500 and nothing where it was $2,500 or more. The whole of it was markets that cleared $5,000 only
+because of what happened in play.
+What it touches: round 6's census cells, trials 46 to 51, idea 73, idea 91 and round 7's tape cuts. All of those trials
+failed, so no decision is reversed, but the signs they left are not safe: "the cheap side is underpriced, the favourite
+overpriced" is the direction the filter pushes. The forward read of real asks (tails/shadow.py) has the cheap side
+winning 0 times in 30 at a mean ask of 15c.
+One look already taken, on events ending 2026-12-12 to 2026-12-24 collected with no floor: numeric sides bought at 0.05
+to 0.30 in the window won 11 of 38 where the market cleared $5,000 and 5 of 38 where it did not, at the same mean price
+(16c). That period is kept out of the trials below.
+
+DATA
+Every settled market with a 0 or 1 outcome in events ending 2026-10-01 to 2026-12-11, no volume floor (settled_census.py
+with MIN_VOLUME 0). Round 6's census read this period with the floor, for taker buys 72 to 24 hours before the end;
+rest.py and front.py have never read it; no market under $5,000 has been read by anything.
+
+THE RULES (each exactly as its earlier trial fixed it; only the sample changes)
+  Markets   listed at least four days before the scheduled end, open 72 hours before it. Window: 72 to 24 hours before it.
+  Trial 52  trial 46's cell (PLAN.txt): the numeric group, a side whose first taker buy in the window is at 0.05 up to
+            0.30; the bet is the next taker buy of that side 600 seconds or more later at a price no higher, one share,
+            fee in, held to settlement. Does the cheap side's follower keep anything without the floor?
+  Trial 53  the same rule on the other side: the numeric group, a side whose first taker buy in the window is at 0.70 up
+            to 0.95. If the cheap side is overpriced, this is the side to buy, and it can be bought as a taker.
+  Trial 54  idea 91, the cut made after the fact in round 7 (PLAN_FRONT.txt's order): tweet counts, shares and indices
+            and economy, no weather; a bid for the cheap side one tick inside, 100 shares a market, filled share for
+            share by every taker buy of the favourite at 0.85 up to 0.99. front.py's row "numeric, no weather".
+Beside each, the same run on the markets that clear $5,000, to size what the floor did. That row is not a trial.
+
+THE BAR (each trial on its own, as before)
+  1. Above zero with t of 3 or more, standard error clustered by event (cents a share for 52 and 53; dollars a market
+     for 54).
+  2. The earlier and the later half by end date both above zero.
+  3. Above zero without the largest event, and at least two families above zero.
+  4. Tradable with $1,000: 20 bets or filled markets a month or more; trial 53 also with 1c added to every price.
+A pass of 53 goes to paper as a taker rule in a pull request left for the owner. A pass of 54 goes to paper as the
+quoting rule round 7 described. A fail of 54 drops idea 91; a fail of 52 with 53 not passing drops idea 73.
+
+TRIES COUNTED
+Three cells. Before them: everything PLAN_FRONT.txt lists, trials 50 and 51, and round 8's screens (about 330 rows in
+last_days.py and game_dogs.py, none of them on numeric ladders without the floor except the 76 sides above).
